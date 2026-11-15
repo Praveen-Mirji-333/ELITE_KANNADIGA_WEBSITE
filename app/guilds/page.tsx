@@ -7,6 +7,7 @@ import { Shield, Plus, Edit2, Trash2, X, ShieldCheck, Swords, Search, CheckCircl
 import {
   fetchAllGuilds,
   fetchGuildWithMembers,
+  createGuild,
   fetchEliteArmyGuild,
   fetchSiteSetting,
   getUserProfile,
@@ -46,6 +47,11 @@ export default function GuildsPage() {
 
   // Admin Modals & Controls State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+  const [isCreateGuildModalOpen, setIsCreateGuildModalOpen] = useState(false)
+  const [createGuildName, setCreateGuildName] = useState('')
+  const [createGuildDesc, setCreateGuildDesc] = useState('')
+  const [createGuildGlory, setCreateGuildGlory] = useState('0')
+  const [creatingGuild, setCreatingGuild] = useState(false)
   const [editingMember, setEditingMember] = useState<GuildMember | null>(null)
   const [selectedPlayerId, setSelectedPlayerId] = useState('')
   const [playerSearchQuery, setPlayerSearchQuery] = useState('')
@@ -163,6 +169,37 @@ export default function GuildsPage() {
       }
     } else if (prevSelected && prevSelected.free_fire_uid?.trim() && prevSelected.free_fire_uid.trim() !== trimmed) {
       setSelectedPlayerId('')
+    }
+  }
+
+  // Admin: Create Guild Handler
+  const handleCreateGuild = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!createGuildName.trim()) {
+      showNotification('Guild name is required', 'error')
+      return
+    }
+    setCreatingGuild(true)
+    const res = await createGuild({
+      name: createGuildName.trim(),
+      description: createGuildDesc.trim(),
+      glory_points: parseInt(createGuildGlory) || 0,
+    })
+    setCreatingGuild(false)
+    if (res.success && res.guild) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('site_settings_updated'))
+      }
+      showNotification(`Guild "${res.guild.name}" created successfully!`)
+      setCreateGuildName('')
+      setCreateGuildDesc('')
+      setCreateGuildGlory('0')
+      setIsCreateGuildModalOpen(false)
+      const freshGuilds = await fetchAllGuilds()
+      setAllGuilds(freshGuilds)
+      await handleSelectGuild(res.guild.id)
+    } else {
+      showNotification(res.error || 'Failed to create guild', 'error')
     }
   }
 
@@ -452,31 +489,47 @@ export default function GuildsPage() {
           }
           actions={
             isAdmin ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setNewRanking(String((guildInfo?.members?.length || 0) + 1))
-                  setIsAddModalOpen(true)
-                }}
-                className="btn-primary"
-              >
-                <Plus size={16} />
-                Add member
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateGuildModalOpen(true)}
+                  className="btn-primary"
+                >
+                  <Plus size={16} />
+                  Create new guild
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewRanking(String((guildInfo?.members?.length || 0) + 1))
+                    setIsAddModalOpen(true)
+                  }}
+                  className="btn-secondary"
+                >
+                  <Plus size={16} />
+                  Add member
+                </button>
+              </div>
             ) : undefined
           }
         />
 
         {/* Multi-Guild Directory & Selector */}
         <div className="mb-8">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
             <h2 className="text-xs font-black uppercase tracking-wider text-ink-muted flex items-center gap-2">
               <Shield size={14} className="text-brand-bright" />
               SELECT SQUAD TO BROWSE ({allGuilds.length} GUILDS)
             </h2>
-            <span className="text-xs text-ink-subtle hidden sm:inline">
-              Click any guild to view its specific roster &amp; hierarchy
-            </span>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setIsCreateGuildModalOpen(true)}
+                className="btn-primary btn-sm flex items-center gap-1.5"
+              >
+                <Plus size={14} /> + Create New Guild
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -1564,6 +1617,93 @@ export default function GuildsPage() {
                 >
                   <Swords size={15} />
                   {submittingChallenge ? 'Sending...' : 'Send challenge'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin: Create Guild Modal */}
+      {isCreateGuildModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal-panel relative max-w-md p-6 space-y-4 text-ink">
+            <button
+              type="button"
+              onClick={() => setIsCreateGuildModalOpen(false)}
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close modal"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="border-b border-line-subtle pb-3">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-ink uppercase">
+                <ShieldCheck size={20} className="text-brand-bright" />
+                CREATE NEW GUILD
+              </h3>
+              <p className="mt-1 text-xs text-ink-muted">
+                Create a new official Free Fire competitive squad. You can then add members specifically to this guild.
+              </p>
+            </div>
+
+            <form onSubmit={handleCreateGuild} className="space-y-4">
+              <div>
+                <label className="mb-1 block label !text-brand-bright font-black">
+                  GUILD NAME *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. ELITE TITANS"
+                  value={createGuildName}
+                  onChange={(e) => setCreateGuildName(e.target.value)}
+                  className="field h-10 font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block label font-black">
+                  INITIAL GLORY POINTS
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  value={createGuildGlory}
+                  onChange={(e) => setCreateGuildGlory(e.target.value)}
+                  className="field h-10 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block label font-black">
+                  DESCRIPTION (OPTIONAL)
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Official tournament secondary roster..."
+                  value={createGuildDesc}
+                  onChange={(e) => setCreateGuildDesc(e.target.value)}
+                  className="w-full border border-line bg-surface-2 p-2.5 text-xs text-ink focus:outline-none rounded"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-line-subtle">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateGuildModalOpen(false)}
+                  className="btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingGuild}
+                  className="btn-primary"
+                >
+                  <Plus size={16} />
+                  {creatingGuild ? 'Creating...' : 'Create Guild'}
                 </button>
               </div>
             </form>

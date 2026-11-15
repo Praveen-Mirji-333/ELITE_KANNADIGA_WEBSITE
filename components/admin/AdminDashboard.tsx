@@ -1507,7 +1507,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     { id: 'LEADERBOARD', label: 'Leaderboard', icon: Layers },
     {
       id: 'GUILD',
-      label: `Elite Army Guild${!showGuildSection ? ' · Hidden' : ''}`,
+      label: `Guilds (Create & Manage)${!showGuildSection ? ' · Hidden' : ''}`,
       icon: ShieldCheck,
     },
     { id: 'ACHIEVEMENTS', label: 'Achievements', icon: Award },
@@ -2335,15 +2335,111 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* ============================================================ */}
           {activeTab === 'GUILD' && (
             <div className="space-y-6">
-              {/* Guild Switcher & Top Controls */}
+              {/* ============================================================ */}
+              {/* 1. DIRECT INLINE FORM: CREATE A NEW GUILD */}
+              {/* ============================================================ */}
+              <div className="border-2 border-brand-border bg-surface-2 p-5 rounded-xl space-y-4 shadow-md">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line-subtle pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="text-brand-bright shrink-0" size={26} />
+                    <div>
+                      <h4 className="font-display text-xl font-black text-ink uppercase tracking-wide">
+                        CREATE A NEW GUILD
+                      </h4>
+                      <p className="text-xs text-ink-muted">
+                        Register a new official competitive guild. Once created, you can insert players into this guild below.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="badge badge-brand self-start sm:self-auto font-black">
+                    ADMIN SQUAD SETUP
+                  </span>
+                </div>
+
+                <form onSubmit={handleCreateGuild} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="sm:col-span-1">
+                      <label className="mb-1 block label !text-brand-bright font-black">
+                        1. GUILD NAME *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. ELITE TITANS"
+                        value={newGuildName}
+                        onChange={(e) => setNewGuildName(e.target.value)}
+                        className="field h-10 font-bold text-ink"
+                      />
+                      <span className="text-[11px] text-ink-subtle">Unique squad title</span>
+                    </div>
+
+                    <div className="sm:col-span-1">
+                      <label className="mb-1 block label font-black">
+                        2. INITIAL GLORY POINTS
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={newGuildGlory}
+                        onChange={(e) => setNewGuildGlory(e.target.value)}
+                        className="field h-10 font-mono text-ink"
+                      />
+                      <span className="text-[11px] text-ink-subtle">Starting squad glory</span>
+                    </div>
+
+                    <div className="sm:col-span-1">
+                      <label className="mb-1 block label font-black">
+                        3. DESCRIPTION (OPTIONAL)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Official tournament squad..."
+                        value={newGuildDesc}
+                        onChange={(e) => setNewGuildDesc(e.target.value)}
+                        className="field h-10 text-ink"
+                      />
+                      <span className="text-[11px] text-ink-subtle">Guild overview or bio</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="submit"
+                      disabled={creatingGuild}
+                      className="btn-primary flex items-center gap-2 px-6 py-2.5 text-xs font-black uppercase tracking-wider shadow-lg disabled:opacity-60"
+                    >
+                      <Plus size={16} />
+                      {creatingGuild ? 'CREATING GUILD...' : 'CREATE NEW GUILD NOW'}
+                    </button>
+                    {newGuildName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewGuildName('')
+                          setNewGuildDesc('')
+                          setNewGuildGlory('0')
+                        }}
+                        className="btn-secondary text-xs"
+                      >
+                        Clear Form
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+
+              {/* ============================================================ */}
+              {/* 2. SELECT & MANAGE EXISTING GUILDS */}
+              {/* ============================================================ */}
               <div className="border border-brand-border bg-brand-muted p-5 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <ShieldCheck className="text-brand-bright" size={32} />
+                    <ShieldCheck className="text-brand-bright" size={28} />
                     <div>
-                      <h4 className="font-display text-2xl font-extrabold text-ink">GUILDS MANAGEMENT</h4>
+                      <h4 className="font-display text-xl font-extrabold text-ink">ACTIVE SQUAD MANAGEMENT</h4>
                       <p className="text-xs font-bold tracking-widest text-brand-bright">
-                        MULTI-GUILD SYSTEM • CREATE GUILDS & INSERT PLAYERS INTO SPECIFIC GUILDS
+                        SELECT A GUILD TO MANAGE ROSTER &amp; CHALLENGES ({allGuilds.length} GUILDS TOTAL)
                       </p>
                     </div>
                   </div>
@@ -2355,7 +2451,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       onClick={() => setShowCreateGuildModal(true)}
                       className="btn-primary flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold"
                     >
-                      <Plus size={14} /> CREATE NEW GUILD
+                      <Plus size={14} /> + CREATE GUILD
                     </button>
 
                     {guildInfo && (
@@ -2365,7 +2461,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           onClick={handleOpenEditGuild}
                           className="btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs font-bold"
                         >
-                          <Edit2 size={13} /> EDIT GUILD
+                          <Edit2 size={13} /> EDIT ACTIVE GUILD
                         </button>
                         <button
                           type="button"

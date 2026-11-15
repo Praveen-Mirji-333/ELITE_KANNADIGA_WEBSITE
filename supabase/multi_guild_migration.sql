@@ -59,3 +59,4 @@ VALUES (
   0
 )
 ON CONFLICT (name) DO NOTHING;
+
