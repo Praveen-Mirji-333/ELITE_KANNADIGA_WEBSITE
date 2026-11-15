@@ -5,6 +5,8 @@ import { SitePage } from '../../components/layout/SitePage'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { Shield, Plus, Edit2, Trash2, X, ShieldCheck, Swords, Search, CheckCircle2, AlertCircle, Crown, Trophy, Flame } from 'lucide-react'
 import {
+  fetchAllGuilds,
+  fetchGuildWithMembers,
   fetchEliteArmyGuild,
   fetchSiteSetting,
   getUserProfile,
@@ -20,7 +22,7 @@ import {
   normalizeGuildRole,
 } from '../../lib/supabase'
 import { UserAvatar } from '../../components/ui/UserAvatar'
-import { Profile, GuildMember, GuildChallenge, GuildChallengeStatus } from '../../lib/types'
+import { Profile, Guild, GuildMember, GuildChallenge, GuildChallengeStatus } from '../../lib/types'
 import {
   MIN_CHALLENGE_GLORY,
   GUILD_RANK_TIERS,
@@ -31,8 +33,11 @@ import {
 } from '../../lib/guild-challenges'
 
 export default function GuildsPage() {
-  const [guildInfo, setGuildInfo] = useState<{ guild: any; members: GuildMember[] } | null>(null)
+  const [allGuilds, setAllGuilds] = useState<Guild[]>([])
+  const [selectedGuildId, setSelectedGuildId] = useState<string>('')
+  const [guildInfo, setGuildInfo] = useState<{ guild: Guild | null; members: GuildMember[] } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadingGuild, setLoadingGuild] = useState(false)
   const [showGuildSection, setShowGuildSection] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
   const [currentUserProfile, setCurrentUserProfile] = useState<Profile | null>(null)
@@ -63,22 +68,49 @@ export default function GuildsPage() {
     setTimeout(() => setNotification(null), 4000)
   }
 
+  const handleSelectGuild = async (targetId: string) => {
+    if (!targetId || targetId === selectedGuildId) return
+    setSelectedGuildId(targetId)
+    setLoadingGuild(true)
+    try {
+      const [guildData, challengeList] = await Promise.all([
+        fetchGuildWithMembers(targetId),
+        fetchGuildChallenges(targetId),
+      ])
+      setGuildInfo(guildData)
+      setChallenges(challengeList || [])
+      setNewRanking(String((guildData?.members?.length || 0) + 1))
+    } finally {
+      setLoadingGuild(false)
+    }
+  }
+
   async function load() {
     try {
-      const [isVisible, prof, data, players] = await Promise.all([
+      const [isVisible, prof, guildsList, players] = await Promise.all([
         fetchSiteSetting('show_guild_section', 'true'),
         getUserProfile(),
-        fetchEliteArmyGuild(),
+        fetchAllGuilds(),
         fetchRegisteredPlayers(),
       ])
-      const challengeList = await fetchGuildChallenges(data?.guild?.id)
       setShowGuildSection(isVisible)
       setCurrentUserProfile(prof)
       setIsAdmin(prof?.role === 'admin')
-      setGuildInfo(data as any)
+      setAllGuilds(guildsList)
       setRegisteredPlayers(players || [])
+
+      const activeGId = selectedGuildId && guildsList.some((g) => g.id === selectedGuildId)
+        ? selectedGuildId
+        : (guildsList[0]?.id || '')
+      setSelectedGuildId(activeGId)
+
+      const [guildData, challengeList] = await Promise.all([
+        fetchGuildWithMembers(activeGId),
+        fetchGuildChallenges(activeGId),
+      ])
+      setGuildInfo(guildData)
       setChallenges(challengeList || [])
-      setNewRanking(String((data?.members?.length || 0) + 1))
+      setNewRanking(String((guildData?.members?.length || 0) + 1))
       setLoading(false)
     } catch (err) {
       setLoading(false)
@@ -169,8 +201,8 @@ export default function GuildsPage() {
       }
       showNotification(
         res.wasNewlyRegistered
-          ? `UID ${newUid.trim()} automatically registered as ${res.playerName || newPlayerName.trim()} and added to ELITE ARMY!`
-          : `Player ${res.playerName || newPlayerName.trim()} added to ELITE ARMY!`
+          ? `UID ${newUid.trim()} registered as ${res.playerName || newPlayerName.trim()} and added to ${guildInfo.guild.name}!`
+          : `Player ${res.playerName || newPlayerName.trim()} added to ${guildInfo.guild.name}!`
       )
       setIsAddModalOpen(false)
       setSelectedPlayerId('')
@@ -178,7 +210,9 @@ export default function GuildsPage() {
       setNewUid('')
       setNewPlayerName('')
       setNewGlory('1000')
-      load()
+      await handleSelectGuild(guildInfo.guild.id)
+      const freshGuilds = await fetchAllGuilds()
+      setAllGuilds(freshGuilds)
     } else {
       showNotification(res.error || 'Failed to add player to guild', 'error')
     }
@@ -206,7 +240,9 @@ export default function GuildsPage() {
       }
       showNotification('Guild member details updated successfully!')
       setEditingMember(null)
-      load()
+      if (guildInfo?.guild?.id) {
+        await handleSelectGuild(guildInfo.guild.id)
+      }
     } else {
       showNotification(res.error || 'Failed to update member', 'error')
     }
@@ -214,14 +250,18 @@ export default function GuildsPage() {
 
   // Admin: Delete Guild Member Handler
   const handleDeleteGuildPlayer = async (memberId: string, userId?: string) => {
-    if (!confirm('Are you sure you want to remove this player from the official ELITE ARMY roster?')) return
+    if (!confirm(`Are you sure you want to remove this player from ${guildInfo?.guild?.name || 'this guild'}?`)) return
     const res = await deleteGuildMember(memberId, userId)
     if (res.success) {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('site_settings_updated'))
       }
-      showNotification('Player removed from ELITE ARMY.', 'success')
-      load()
+      showNotification(`Player removed from ${guildInfo?.guild?.name || 'guild'}.`, 'success')
+      if (guildInfo?.guild?.id) {
+        await handleSelectGuild(guildInfo.guild.id)
+        const freshGuilds = await fetchAllGuilds()
+        setAllGuilds(freshGuilds)
+      }
     } else {
       showNotification(res.error || 'Failed to remove player', 'error')
     }
@@ -396,18 +436,18 @@ export default function GuildsPage() {
 
       <div className="site-container pb-20 pt-16 sm:pt-20 lg:pb-28">
         <PageHeader
-          kicker="Official competitive guild"
+          kicker="Official competitive squads"
           title={
             <>
-              ELITE <span className="text-brand-bright">ARMY</span>
+              COMPETITIVE <span className="text-brand-bright">GUILDS</span>
             </>
           }
-          description="The official competitive Free Fire squad of ELITE ಕನ್ನಡಿಗ. Members are ranked by squad position with verified kills and glory contributions."
+          description="Browse official Free Fire competitive squads, inspect roster positions, and challenge squad superiors."
           meta={
             <>
-              <span className="badge">{guildInfo?.members?.length || 0} members</span>
-              <span className="badge">Official roster</span>
-              <span className="badge">Verified stats</span>
+              <span className="badge">{allGuilds.length} squads registered</span>
+              <span className="badge">{guildInfo?.guild?.name || 'Official Guild'}</span>
+              <span className="badge">{guildInfo?.members?.length || 0} members active</span>
             </>
           }
           actions={
@@ -427,7 +467,77 @@ export default function GuildsPage() {
           }
         />
 
-        {/* Guild leader */}
+        {/* Multi-Guild Directory & Selector */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-xs font-black uppercase tracking-wider text-ink-muted flex items-center gap-2">
+              <Shield size={14} className="text-brand-bright" />
+              SELECT SQUAD TO BROWSE ({allGuilds.length} GUILDS)
+            </h2>
+            <span className="text-xs text-ink-subtle hidden sm:inline">
+              Click any guild to view its specific roster &amp; hierarchy
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {allGuilds.map((g) => {
+              const isSelected = g.id === (guildInfo?.guild?.id || selectedGuildId)
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => handleSelectGuild(g.id)}
+                  className={`flex flex-col text-left p-4 rounded-xl border transition-all duration-200 relative overflow-hidden ${
+                    isSelected
+                      ? 'border-brand bg-brand-muted/30 shadow-md ring-1 ring-brand'
+                      : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 w-full">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg font-black text-sm ${
+                        isSelected ? 'bg-brand text-ink' : 'bg-surface-3 text-brand-bright border border-line'
+                      }`}>
+                        {g.name ? g.name.substring(0, 2).toUpperCase() : 'GD'}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-display font-extrabold text-sm text-ink truncate">{g.name}</h3>
+                        <span className={`text-[11px] font-bold uppercase tracking-wider ${
+                          isSelected ? 'text-brand-bright' : 'text-ink-subtle'
+                        }`}>
+                          {isSelected ? '● VIEWING' : 'VIEW SQUAD'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {g.description && (
+                    <p className="mt-2 text-xs text-ink-muted line-clamp-1">
+                      {g.description}
+                    </p>
+                  )}
+
+                  <div className="mt-3 pt-2 border-t border-line-subtle grid grid-cols-3 gap-1 text-[11px] w-full">
+                    <div>
+                      <span className="text-ink-subtle block">Members</span>
+                      <strong className="text-ink font-semibold">{g.member_count ?? 0}</strong>
+                    </div>
+                    <div>
+                      <span className="text-ink-subtle block">Kills</span>
+                      <strong className="text-brand-bright font-semibold">{(g.total_kills ?? 0).toLocaleString()}</strong>
+                    </div>
+                    <div>
+                      <span className="text-ink-subtle block">Glory</span>
+                      <strong className="text-ink font-semibold">{(g.glory_points ?? 0).toLocaleString()}</strong>
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Guild leader for Selected Guild */}
         <div className="card mb-8 sm:mb-10">
           <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-4">
@@ -447,7 +557,7 @@ export default function GuildsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="badge badge-brand">
                     <Crown size={12} />
-                    {rosterLeader ? 'Guild leader' : 'ELITE ARMY'}
+                    {rosterLeader ? `${guildInfo?.guild?.name || 'Guild'} Leader` : (guildInfo?.guild?.name || 'Guild')}
                   </span>
                   <span className="badge">{rosterLeader ? 'Tier 1 Leader' : 'Clean Roster'}</span>
                 </div>
@@ -455,11 +565,7 @@ export default function GuildsPage() {
                 <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                   {rosterLeader
                     ? rosterLeader.player_name || rosterLeader.profiles?.ign || 'Guild Leader'
-                    : (
-                      <>
-                        ELITE <span className="font-kannada text-brand-bright">ARMY</span>
-                      </>
-                    )}
+                    : (guildInfo?.guild?.name || 'Official Guild')}
                 </h2>
 
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
@@ -473,7 +579,7 @@ export default function GuildsPage() {
                           <span aria-hidden="true">·</span>
                         </>
                       )}
-                      <span>Official guild leader</span>
+                      <span>Official guild leader of {guildInfo?.guild?.name || 'Guild'}</span>
                       {rosterLeader.profiles?.level && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -482,7 +588,7 @@ export default function GuildsPage() {
                       )}
                     </>
                   ) : (
-                    <span>No guild leader assigned yet</span>
+                    <span>No guild leader assigned yet for {guildInfo?.guild?.name || 'this guild'}</span>
                   )}
                 </p>
 
@@ -545,54 +651,84 @@ export default function GuildsPage() {
           </div>
         </div>
 
-        {/* Guild Rank Challenge Rules & Eligibility */}
-        <div className="card mb-8 p-5 sm:mb-10 sm:p-6">
+        {/* ============================================================ */}
+        {/* RANKING PRIORITY & HIERARCHY DISPLAYED FOR EVERY GUILD SECTION */}
+        {/* ============================================================ */}
+        <div className="card mb-8 p-5 sm:mb-10 sm:p-6 border-brand-border/60">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="badge badge-brand">
-                  <Swords size={12} />
-                  Rank challenges
+                  <Trophy size={12} />
+                  Ranking Priority &amp; Hierarchy
+                </span>
+                <span className="badge border-brand-border text-brand-bright">
+                  {guildInfo?.guild?.name || 'Active Guild'}
                 </span>
                 <span className="badge">
                   <Flame size={12} />
                   {MIN_CHALLENGE_GLORY.toLocaleString()}+ GP required
                 </span>
               </div>
-              <h2 className="mt-2.5 text-base font-semibold text-ink sm:text-lg">
-                1-Rank-Above Challenge Ladder
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-sm">
-                Players can challenge only <strong className="text-ink">1 rank tier above</strong> their
-                current role (only Co-Leaders can challenge the Leader). All challengers must reach{' '}
-                <strong className="text-ink">{MIN_CHALLENGE_GLORY.toLocaleString()} Glory Points</strong>, and
-                among Members only the{' '}
-                <strong className="text-ink">#1 Highest-Glory Member</strong> can challenge an Elder.
-              </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
-                {GUILD_RANK_TIERS.map((tier, idx) => {
+              <div>
+                <h2 className="text-lg font-bold text-ink sm:text-xl">
+                  Official 8-Tier Ranking Priority ({guildInfo?.guild?.name || 'Guild'})
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-sm">
+                  Members are organized strictly by squad rank priority. Challenge superiors 1 rank above to take their position upon victory.
+                </p>
+              </div>
+
+              {/* 8-Tier Visual Priority Ladder */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 pt-1">
+                {GUILD_RANK_TIERS.map((tier) => {
                   const isMine = myChallengeSummary?.myTier === tier.rank
                   return (
-                    <span key={tier.rank} className="inline-flex items-center gap-1.5">
-                      <span
-                        className={`rounded-md border px-2 py-0.5 font-medium ${
-                          isMine
-                            ? 'border-brand-border bg-brand-muted text-brand-bright'
-                            : 'border-line bg-surface-2 text-ink-muted'
-                        }`}
-                      >
-                        {tier.label}
-                        {tier.rank === 8 ? ' (#1 GP)' : ''}
+                    <div
+                      key={tier.rank}
+                      className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition ${
+                        isMine
+                          ? 'border-brand bg-brand-muted/40 shadow-sm ring-1 ring-brand'
+                          : 'border-line bg-surface-2'
+                      }`}
+                    >
+                      <span className="text-[10px] font-black uppercase text-brand-bright tracking-wider">
+                        Priority #{tier.rank}
                       </span>
-                      {idx < GUILD_RANK_TIERS.length - 1 && (
-                        <span className="text-ink-subtle" aria-hidden="true">
-                          ←
+                      <span className="text-xs font-extrabold text-ink mt-0.5 truncate w-full" title={tier.fullRole}>
+                        {tier.fullRole}
+                      </span>
+                      {isMine && (
+                        <span className="mt-1 inline-block rounded bg-brand px-1.5 py-0.2 text-[9px] font-extrabold uppercase text-ink">
+                          Your Rank
                         </span>
                       )}
-                    </span>
+                    </div>
                   )
                 })}
+              </div>
+
+              {/* Core Ranking Rules */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-line-subtle text-xs text-ink-muted">
+                <div className="flex items-start gap-2">
+                  <span className="text-brand-bright font-black">1.</span>
+                  <span>
+                    <strong className="text-ink">1-Rank-Above:</strong> Players can challenge only members strictly 1 tier above their current role.
+                  </span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-brand-bright font-black">2.</span>
+                  <span>
+                    <strong className="text-ink">1,000 GP Minimum:</strong> All challengers must possess at least {MIN_CHALLENGE_GLORY.toLocaleString()} Glory Points.
+                  </span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="text-brand-bright font-black">3.</span>
+                  <span>
+                    <strong className="text-ink">#1 Glory Member:</strong> Only the single highest-glory Member in this guild can challenge an Elder.
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -622,7 +758,7 @@ export default function GuildsPage() {
                 </div>
               ) : (
                 <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-                  Sign in with a registered ELITE ARMY roster UID to issue rank challenges.
+                  Sign in with a registered roster UID in {guildInfo?.guild?.name || 'this guild'} to issue rank challenges.
                 </p>
               )}
 
@@ -1042,10 +1178,10 @@ export default function GuildsPage() {
             <div className="border-b border-line-subtle pb-3">
               <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
                 <Plus size={19} className="text-brand-bright" />
-                Add guild member
+                Add player to {guildInfo?.guild?.name || 'Guild'}
               </h3>
               <p className="mt-1 text-xs text-ink-muted">
-                Select a registered player or enter a Free Fire UID &amp; player name. Unregistered UIDs will be registered automatically.
+                Adding player specifically to <strong>{guildInfo?.guild?.name || 'this guild'}</strong>. Unregistered UIDs will be registered automatically.
               </p>
             </div>
 

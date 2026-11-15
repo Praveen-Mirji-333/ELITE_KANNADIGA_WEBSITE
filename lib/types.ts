@@ -179,6 +179,7 @@ export interface Guild {
   leader_id?: string
   glory_points: number
   member_count?: number
+  total_kills?: number
   created_at: string
 }
 

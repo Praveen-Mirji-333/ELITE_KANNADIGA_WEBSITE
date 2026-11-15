@@ -11,7 +11,15 @@ export default function LoginPage() {
   useEffect(() => {
     async function checkUser() {
       const profile = await getUserProfile()
-      if (profile) router.replace('/dashboard')
+      if (profile) {
+        let nextPath = '/'
+        try {
+          const saved = window.sessionStorage.getItem('post_login_redirect')
+          if (saved && saved !== '/login') nextPath = saved
+          window.sessionStorage.removeItem('post_login_redirect')
+        } catch {}
+        router.replace(nextPath)
+      }
     }
     checkUser()
   }, [router])

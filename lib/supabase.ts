@@ -187,11 +187,78 @@ function isMissingRpcError(err: any): boolean {
   )
 }
 
+async function tryAutoLoginExistingUser(
+  cleanEmail: string,
+  cleanPassword: string,
+  cleanUid: string
+): Promise<{
+  success: boolean
+  loggedInExisting?: boolean
+  profile?: any
+  role?: 'admin' | 'user'
+  error?: string
+}> {
+  const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
+    email: cleanEmail,
+    password: cleanPassword,
+  })
+
+  if (loginErr || !loginData.user) {
+    return {
+      success: false,
+      error:
+        'This account is already registered. Please enter the correct password for this email to log in.',
+    }
+  }
+
+  const existingProfile = await getUserProfile(loginData.user.id)
+  const boundUid = existingProfile?.free_fire_uid?.trim() || ''
+
+  if (boundUid && boundUid !== cleanUid) {
+    await supabase.auth.signOut()
+    return {
+      success: false,
+      error: `This email is already bound to Free Fire UID ${boundUid}. Please enter UID ${boundUid} to log in, or use the Login tab with Email & Password.`,
+    }
+  }
+
+  // Backfill binding only when existing profile has no bound UID yet
+  if (!boundUid) {
+    const { error: bindErr } = await supabase
+      .from('profiles')
+      .update({ free_fire_uid: cleanUid, email: cleanEmail })
+      .eq('id', loginData.user.id)
+
+    if (bindErr && (bindErr.message?.includes('email') || bindErr.code === '42703')) {
+      await supabase
+        .from('profiles')
+        .update({ free_fire_uid: cleanUid })
+        .eq('id', loginData.user.id)
+    }
+  }
+
+  const profile = (await getUserProfile(loginData.user.id)) || existingProfile
+  await trackPageVisit(true)
+
+  return {
+    success: true,
+    loggedInExisting: true,
+    profile,
+    role: profile?.role === 'admin' ? 'admin' : 'user',
+  }
+}
+
 export async function registerWithEmailPasswordUid(params: {
   email: string
   password: string
   freeFireUid: string
-}) {
+}): Promise<{
+  success: boolean
+  loggedInExisting?: boolean
+  profile?: any
+  role?: 'admin' | 'user'
+  error?: string
+}> {
   const cleanEmail = params.email.trim().toLowerCase()
   const cleanPassword = params.password || ''
   const cleanUid = params.freeFireUid.trim()
@@ -206,17 +273,41 @@ export async function registerWithEmailPasswordUid(params: {
     return { success: false, error: 'Free Fire UID must contain numbers only (digits 0-9).' }
   }
 
-  // 1. Pre-check Email & UID uniqueness and binding
+  // 1. Pre-check Email & UID uniqueness and binding.
+  //    If this email is already registered, seamlessly sign them in from Register without creating duplicates.
   try {
     const { data: bindCheck, error: bindErr } = await supabase.rpc('check_registration_binding', {
       p_email: cleanEmail,
       p_uid: cleanUid,
     })
     if (!bindErr && bindCheck && bindCheck.available === false) {
+      const code = String(bindCheck.code || '')
+      if (
+        code === 'ACCOUNT_ALREADY_EXISTS' ||
+        code === 'EMAIL_ALREADY_EXISTS' ||
+        code === 'EMAIL_BOUND_TO_OTHER_UID'
+      ) {
+        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+      }
       return { success: false, error: bindCheck.message || 'Email or Free Fire UID is already registered.' }
     }
   } catch {
     // RPC may not be installed yet; client checks below still guard uniqueness
+  }
+
+  // Check profiles.email first so an already-registered user typing Email+Password+UID logs straight in
+  try {
+    const { data: emailConflict, error: emailColErr } = await supabase
+      .from('profiles')
+      .select('id, free_fire_uid')
+      .ilike('email', cleanEmail)
+      .maybeSingle()
+
+    if (!emailColErr && emailConflict) {
+      return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+    }
+  } catch {
+    // Ignore if email column has not been added yet
   }
 
   const { data: uidConflict } = await supabase
@@ -226,35 +317,15 @@ export async function registerWithEmailPasswordUid(params: {
     .maybeSingle()
 
   if (uidConflict) {
+    // Even if email column wasn't selectable on profiles, test credentials against auth in case this user owns this email
+    const loginAttempt = await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+    if (loginAttempt.success) {
+      return loginAttempt
+    }
     return {
       success: false,
-      error: `Free Fire UID "${cleanUid}" is already registered and bound to another email. Please log in with that email and password.`,
+      error: `Free Fire UID "${cleanUid}" is already registered and bound to another email. Please log in with that registered email and password.`,
     }
-  }
-
-  // Also check profiles.email if column exists
-  try {
-    const { data: emailConflict, error: emailColErr } = await supabase
-      .from('profiles')
-      .select('id, free_fire_uid')
-      .ilike('email', cleanEmail)
-      .maybeSingle()
-
-    if (!emailColErr && emailConflict) {
-      const boundUid = emailConflict.free_fire_uid?.trim()
-      if (boundUid && boundUid !== cleanUid) {
-        return {
-          success: false,
-          error: `This email is already bound to a different Free Fire UID (${boundUid}). Please log in with your email and password.`,
-        }
-      }
-      return {
-        success: false,
-        error: 'An account with this email already exists. Please log in with your email and password.',
-      }
-    }
-  } catch {
-    // Ignore if email column has not been added yet
   }
 
   const defaultIgn = cleanEmail.split('@')[0] || `Player_${cleanUid}`
@@ -271,6 +342,14 @@ export async function registerWithEmailPasswordUid(params: {
 
   if (!rpcRegErr && rpcReg) {
     if (rpcReg.success === false) {
+      const code = String(rpcReg.code || '')
+      if (
+        code === 'ACCOUNT_ALREADY_EXISTS' ||
+        code === 'EMAIL_ALREADY_EXISTS' ||
+        code === 'EMAIL_BOUND_TO_OTHER_UID'
+      ) {
+        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+      }
       return { success: false, error: rpcReg.error || 'Registration failed.' }
     }
     createdUserId = rpcReg.user_id || null
@@ -292,20 +371,12 @@ export async function registerWithEmailPasswordUid(params: {
     } else {
       const legacyMsg =
         legacyRpcErr?.message || (legacyRpc && legacyRpc.success === false ? legacyRpc.error : '') || ''
-      if (legacyMsg.includes('UID_ALREADY_EXISTS')) {
-        return {
-          success: false,
-          error: `Free Fire UID "${cleanUid}" is already bound to an account. Please log in with your email and password.`,
-        }
-      }
       if (
+        legacyMsg.includes('UID_ALREADY_EXISTS') ||
         legacyMsg.toLowerCase().includes('already') ||
         legacyMsg.toLowerCase().includes('duplicate')
       ) {
-        return {
-          success: false,
-          error: 'This email or Free Fire UID is already registered. Please log in instead.',
-        }
+        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
       }
 
       // Fallback B: standard Supabase signUp
@@ -325,10 +396,7 @@ export async function registerWithEmailPasswordUid(params: {
       if (authErr) {
         const msg = authErr.message || ''
         if (msg.toLowerCase().includes('already registered')) {
-          return {
-            success: false,
-            error: 'This email is already registered and bound to an account. Please log in with your email and password.',
-          }
+          return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
         }
         return { success: false, error: msg || 'Failed to create account.' }
       }
@@ -341,7 +409,7 @@ export async function registerWithEmailPasswordUid(params: {
         return {
           success: false,
           error:
-            'Account created! Please check your email inbox to confirm your email address, then sign in with your Email & Password.',
+            'Account created, but email confirmation is enabled in Supabase. Run supabase/auth_email_uid_binding.sql in Supabase SQL Editor for instant direct login without email confirmation.',
         }
       }
     }
@@ -2381,48 +2449,132 @@ export async function ensurePlayerAccountByUid(
   }
 }
 
-export async function fetchEliteArmyGuild() {
+const DEFAULT_FALLBACK_GUILD: Guild = {
+  id: 'guild-elite-army-default',
+  name: 'ELITE ARMY',
+  slug: 'elite-army',
+  description: 'The official competitive Free Fire roster of ELITE ಕನ್ನಡಿಗ. Squad scrims and state tournament squad.',
+  logo_url: '/logo.png',
+  banner_url: '/images/carousel-elite-army.jpg',
+  glory_points: 0,
+  member_count: 0,
+  total_kills: 0,
+  created_at: '2026-01-01T00:00:00Z',
+}
+
+export async function fetchAllGuilds(): Promise<Guild[]> {
   try {
-    let { data: guild, error } = await supabase
+    const { data: dbGuilds } = await supabase
       .from('guilds')
       .select('*')
-      .eq('name', 'ELITE ARMY')
-      .maybeSingle()
+      .order('glory_points', { ascending: false })
+      .order('created_at', { ascending: true })
 
-    if (error || !guild) {
-      // Try to find any guild or create default
-      const { data: anyGuild } = await supabase.from('guilds').select('*').limit(1).maybeSingle()
-      guild = anyGuild
-      if (!guild) {
-        return { guild: null, members: [] }
+    const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
+    const safeCustom = Array.isArray(customGuilds) ? customGuilds : []
+
+    const guildMap = new Map<string, Guild>()
+
+    // Add DB guilds
+    if (dbGuilds && Array.isArray(dbGuilds)) {
+      for (const g of dbGuilds) {
+        guildMap.set(g.id, {
+          ...g,
+          glory_points: g.glory_points || 0,
+          member_count: 0,
+          total_kills: 0,
+        })
       }
     }
 
-    // Fetch members with associated profile details
-    const { data: members, error: mError } = await supabase
-      .from('guild_members')
-      .select('*, profiles(id, ign, username, player_id, avatar_url, level, free_fire_uid)')
-      .eq('guild_id', guild.id)
-      .order('glory_contributed', { ascending: false })
+    // Add custom guilds if not in DB
+    for (const cg of safeCustom) {
+      if (cg && cg.id && !guildMap.has(cg.id)) {
+        guildMap.set(cg.id, {
+          ...cg,
+          glory_points: cg.glory_points || 0,
+          member_count: 0,
+          total_kills: 0,
+        })
+      }
+    }
 
-    // Fetch ranking, kills, name and role metadata from site_settings
+    // If completely empty, add default
+    if (guildMap.size === 0) {
+      guildMap.set(DEFAULT_FALLBACK_GUILD.id, { ...DEFAULT_FALLBACK_GUILD })
+    }
+
+    // Now calculate member counts and kills
+    const { data: allMembers } = await supabase
+      .from('guild_members')
+      .select('id, guild_id, kills, glory_contributed')
+
     const rawMeta = await fetchSiteSettingJson<Record<string, GuildMemberMetaRecord>>('guild_member_meta', {})
     const memberMeta: Record<string, GuildMemberMetaRecord> =
       rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? rawMeta : {}
 
+    if (allMembers && Array.isArray(allMembers)) {
+      for (const m of allMembers) {
+        const g = guildMap.get(m.guild_id)
+        if (g) {
+          const metaKills = typeof memberMeta[m.id]?.kills === 'number' ? memberMeta[m.id].kills! : (m.kills || 0)
+          g.member_count = (g.member_count || 0) + 1
+          g.total_kills = (g.total_kills || 0) + metaKills
+        }
+      }
+    }
+
+    return Array.from(guildMap.values()).sort((a, b) => (b.glory_points || 0) - (a.glory_points || 0))
+  } catch (err) {
+    console.error('[fetchAllGuilds] Error:', err)
+    return [DEFAULT_FALLBACK_GUILD]
+  }
+}
+
+export async function fetchGuildWithMembers(guildId?: string): Promise<{ guild: Guild | null; members: GuildMember[] }> {
+  try {
+    const all = await fetchAllGuilds()
+    if (all.length === 0) {
+      return { guild: null, members: [] }
+    }
+
+    let targetGuild = guildId ? all.find((g) => g.id === guildId) : null
+    if (!targetGuild) {
+      targetGuild = all[0]
+    }
+
+    // Fetch members with associated profile details
+    const { data: members } = await supabase
+      .from('guild_members')
+      .select('*, profiles(id, ign, username, player_id, avatar_url, level, free_fire_uid)')
+      .eq('guild_id', targetGuild.id)
+      .order('glory_contributed', { ascending: false })
+
+    const rawMeta = await fetchSiteSettingJson<Record<string, GuildMemberMetaRecord>>('guild_member_meta', {})
+    const memberMeta: Record<string, GuildMemberMetaRecord> =
+      rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? rawMeta : {}
+
+    let totalSquadKills = 0
+    let totalContributedGlory = 0
+
     const mappedMembers: GuildMember[] = (members || []).map((m: any, idx: number) => {
       const meta = memberMeta[m.id] || memberMeta[m.user_id] || {}
+      const killsVal = typeof meta.kills === 'number' ? meta.kills : (m.kills || 0)
+      const gloryVal = m.glory_contributed || 0
+      totalSquadKills += killsVal
+      totalContributedGlory += gloryVal
+
       return {
         ...m,
         guild_role: normalizeGuildRole(meta.guild_role || m.guild_role),
         player_name: meta.player_name || m.profiles?.ign || m.profiles?.username || m.player_name || 'ELITE PLAYER',
         free_fire_uid: m.profiles?.free_fire_uid || meta.free_fire_uid || '',
         ranking: typeof meta.ranking === 'number' ? meta.ranking : (idx + 1),
-        kills: typeof meta.kills === 'number' ? meta.kills : 0,
+        kills: killsVal,
       }
     })
 
-    // Sort by admin assigned ranking ascending (rank 1 first), then glory_contributed descending
+    // Sort by ranking ascending (#1 first), then glory descending
     mappedMembers.sort((a, b) => {
       const rankA = typeof a.ranking === 'number' ? a.ranking : 9999
       const rankB = typeof b.ranking === 'number' ? b.ranking : 9999
@@ -2430,15 +2582,149 @@ export async function fetchEliteArmyGuild() {
       return (b.glory_contributed || 0) - (a.glory_contributed || 0)
     })
 
+    const enrichedGuild: Guild = {
+      ...targetGuild,
+      member_count: mappedMembers.length,
+      total_kills: totalSquadKills,
+      glory_points: targetGuild.glory_points || totalContributedGlory,
+    }
+
     return {
-      guild,
+      guild: enrichedGuild,
       members: mappedMembers,
     }
-  } catch {
-    return {
-      guild: null,
-      members: [],
+  } catch (err) {
+    console.error('[fetchGuildWithMembers] Error:', err)
+    return { guild: null, members: [] }
+  }
+}
+
+export async function createGuild(params: {
+  name: string
+  description?: string
+  logo_url?: string
+  banner_url?: string
+  glory_points?: number
+}): Promise<{ success: boolean; guild?: Guild; error?: string }> {
+  try {
+    const cleanName = params.name.trim()
+    if (!cleanName) {
+      return { success: false, error: 'Guild name is required.' }
     }
+
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') || `guild-${Date.now()}`
+    const guildId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `g_${Date.now()}`
+    const now = new Date().toISOString()
+
+    const newGuild: Guild = {
+      id: guildId,
+      name: cleanName,
+      slug,
+      description: params.description?.trim() || '',
+      logo_url: params.logo_url?.trim() || '/logo.png',
+      banner_url: params.banner_url?.trim() || '/images/carousel-elite-army.jpg',
+      glory_points: params.glory_points || 0,
+      member_count: 0,
+      total_kills: 0,
+      created_at: now,
+    }
+
+    // Try DB insert
+    const { data: inserted } = await supabase
+      .from('guilds')
+      .insert([
+        {
+          id: newGuild.id,
+          name: newGuild.name,
+          slug: newGuild.slug,
+          description: newGuild.description,
+          logo_url: newGuild.logo_url,
+          banner_url: newGuild.banner_url,
+          glory_points: newGuild.glory_points,
+          created_at: newGuild.created_at,
+        },
+      ])
+      .select()
+      .maybeSingle()
+
+    const savedGuild = inserted || newGuild
+
+    // Also update custom_guilds in site_settings so it persists under all conditions
+    const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
+    const safeList = Array.isArray(customGuilds) ? [...customGuilds] : []
+    safeList.push(savedGuild)
+    await updateSiteSettingJson('custom_guilds', safeList)
+
+    return { success: true, guild: savedGuild }
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Failed to create guild.' }
+  }
+}
+
+export async function updateGuild(
+  guildId: string,
+  updates: Partial<Guild>
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const payload: any = {}
+    if (updates.name !== undefined) payload.name = updates.name.trim()
+    if (updates.description !== undefined) payload.description = updates.description.trim()
+    if (updates.logo_url !== undefined) payload.logo_url = updates.logo_url.trim()
+    if (updates.banner_url !== undefined) payload.banner_url = updates.banner_url.trim()
+    if (updates.glory_points !== undefined) payload.glory_points = updates.glory_points
+
+    if (Object.keys(payload).length > 0) {
+      await supabase.from('guilds').update(payload).eq('id', guildId)
+    }
+
+    // Update custom_guilds in site_settings
+    const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
+    if (Array.isArray(customGuilds)) {
+      const idx = customGuilds.findIndex((g) => g.id === guildId)
+      if (idx !== -1) {
+        customGuilds[idx] = { ...customGuilds[idx], ...payload }
+        await updateSiteSettingJson('custom_guilds', customGuilds)
+      }
+    }
+
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Failed to update guild.' }
+  }
+}
+
+export async function deleteGuild(guildId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Delete associated guild_members
+    await supabase.from('guild_members').delete().eq('guild_id', guildId)
+
+    // 2. Delete associated guild_challenges
+    await supabase.from('guild_challenges').delete().eq('guild_id', guildId)
+
+    // 3. Delete guild from guilds table
+    await supabase.from('guilds').delete().eq('id', guildId)
+
+    // 4. Remove from custom_guilds in site_settings
+    const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
+    if (Array.isArray(customGuilds)) {
+      const filtered = customGuilds.filter((g) => g.id !== guildId)
+      await updateSiteSettingJson('custom_guilds', filtered)
+    }
+
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Failed to delete guild.' }
+  }
+}
+
+export async function fetchEliteArmyGuild(): Promise<{ guild: Guild | null; members: GuildMember[] }> {
+  try {
+    const all = await fetchAllGuilds()
+    const army = all.find((g) => g.name === 'ELITE ARMY') || all[0]
+    if (!army) return { guild: null, members: [] }
+    return fetchGuildWithMembers(army.id)
+  } catch {
+    return { guild: null, members: [] }
   }
 }
 
@@ -2763,7 +3049,7 @@ export async function submitGuildChallenge(params: {
 }): Promise<{ success: boolean; data?: GuildChallenge; error?: string }> {
   try {
     const [guildRes, existingChallenges] = await Promise.all([
-      fetchEliteArmyGuild(),
+      fetchGuildWithMembers(params.guildId),
       fetchGuildChallenges(params.guildId),
     ])
 
@@ -2886,7 +3172,7 @@ export async function resolveGuildChallenge(
 
     // 2. If Challenger Won and role swap requested, swap roles & roster rankings
     if (nextStatus === 'challenger_won' && options?.swapRanksOnWin !== false && targetChallenge) {
-      const guildRes = await fetchEliteArmyGuild()
+      const guildRes = await fetchGuildWithMembers(targetChallenge.guild_id)
       const challenger = guildRes.members.find(
         (m) => m.id === targetChallenge!.challenger_member_id
       )

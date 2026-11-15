@@ -1,11 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
-  AlertCircle,
-  ArrowRight,
   CheckCircle2,
+  AlertCircle,
   Gamepad,
   Lock,
   Mail,
@@ -25,11 +24,13 @@ interface GlobalAuthGateProps {
 
 export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
   const pathname = usePathname()
+  const router = useRouter()
   const [authChecking, setAuthChecking] = useState(true)
   const [userProfile, setUserProfile] = useState<Profile | null>(null)
 
-  // Auth Form State
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  // Auth Form State — default to 'register' so first-time non-technical players can join in one step
+  // (and already-registered users can still log in seamlessly from either tab)
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('register')
   const [freeFireUid, setFreeFireUid] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -81,6 +82,18 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
     }
   }, [])
 
+  // Force redirect to /login whenever user is unauthenticated on any other route
+  useEffect(() => {
+    if (!authChecking && !userProfile && pathname && pathname !== '/login') {
+      try {
+        if (pathname !== '/logout') {
+          window.sessionStorage.setItem('post_login_redirect', pathname)
+        }
+      } catch {}
+      router.replace('/login')
+    }
+  }, [authChecking, userProfile, pathname, router])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
@@ -100,19 +113,35 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
         }
 
         setSuccessMsg(
-          `Welcome ${res.profile.ign || freeFireUid}! Email & UID bound. Entering Arena...`
+          res.loggedInExisting
+            ? `Welcome back, ${res.profile.ign || 'Player'}! Logged you in directly.`
+            : `Welcome ${res.profile.ign || freeFireUid}! Account ready. Logging you in...`
         )
         setUserProfile(res.profile)
 
-        setTimeout(() => {
-          if (typeof window !== 'undefined') {
+        const targetPath =
+          typeof window !== 'undefined'
+            ? window.sessionStorage.getItem('post_login_redirect') || '/'
+            : '/'
+        if (typeof window !== 'undefined') {
+          try {
+            window.sessionStorage.removeItem('post_login_redirect')
+          } catch {}
+        }
+
+        if (pathname === '/login') {
+          router.replace(targetPath === '/login' ? '/' : targetPath)
+        }
+
+        if (res.role === 'admin' && pathname !== '/admin' && typeof window !== 'undefined') {
+          setTimeout(() => {
             window.dispatchEvent(
               new CustomEvent('open_player_dashboard', {
-                detail: { role: res.role || 'user' },
+                detail: { role: 'admin' },
               })
             )
-          }
-        }, 600)
+          }, 400)
+        }
       } else {
         // Login with Email & Password (Players & Admins)
         const res = await loginWithEmailAndPassword(email, password)
@@ -128,15 +157,29 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
         )
         setUserProfile(res.profile)
 
-        setTimeout(() => {
-          if (typeof window !== 'undefined') {
+        const targetPath =
+          typeof window !== 'undefined'
+            ? window.sessionStorage.getItem('post_login_redirect') || '/'
+            : '/'
+        if (typeof window !== 'undefined') {
+          try {
+            window.sessionStorage.removeItem('post_login_redirect')
+          } catch {}
+        }
+
+        if (pathname === '/login') {
+          router.replace(targetPath === '/login' ? '/' : targetPath)
+        }
+
+        if (role === 'admin' && pathname !== '/admin' && typeof window !== 'undefined') {
+          setTimeout(() => {
             window.dispatchEvent(
               new CustomEvent('open_player_dashboard', {
                 detail: { role },
               })
             )
-          }
-        }, 600)
+          }, 400)
+        }
       }
     } catch (err: any) {
       const msg = err.message || ''
@@ -150,13 +193,8 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
     }
   }
 
-  // Allow immediate public access to Home Page and public community pages
-  if (pathname === '/' || pathname.startsWith('/tournaments') || pathname.startsWith('/leaderboard') || pathname.startsWith('/live') || pathname.startsWith('/guilds') || pathname.startsWith('/achievements') || pathname.startsWith('/privacy') || pathname.startsWith('/terms') || pathname.startsWith('/guidelines') || pathname.startsWith('/contact')) {
-    return <>{children}</>
-  }
-
-  // 1. Initial session verification
-  if (authChecking) {
+  // 1. Initial session verification (or redirecting unauthenticated visitor to /login)
+  if (authChecking || (!userProfile && pathname !== '/login')) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas text-ink">
         <div className="h-14 w-14 animate-pulse rounded-full border border-line p-1">
@@ -167,13 +205,13 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
           />
         </div>
         <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-          Verifying arena access...
+          {authChecking ? 'Verifying arena access...' : 'Redirecting to login...'}
         </p>
       </div>
     )
   }
 
-  // 2. Protected-route login portal
+  // 2. Login / Registration Gate (no pages rendered until authenticated)
   if (!userProfile) {
     return (
       <div className="relative min-h-screen overflow-hidden bg-canvas text-ink">
@@ -185,7 +223,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
         <div className="relative mx-auto grid min-h-screen w-full max-w-6xl items-start gap-8 px-4 pb-10 pt-6 sm:gap-10 sm:pt-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16 lg:px-8">
           {/* Brand panel */}
           <div className="hidden lg:block">
-            <a href="/" className="inline-flex items-center gap-3">
+            <div className="inline-flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-full border border-line bg-surface">
                 <img src="/logo.png" alt="" className="h-full w-full object-cover" />
               </span>
@@ -197,7 +235,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
-            </a>
+            </div>
 
             <h1 className="display-hero mt-10 text-ink">
               Enter the{' '}
@@ -220,19 +258,11 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                 </li>
               ))}
             </ul>
-
-            <a
-              href="/"
-              className="mt-10 inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-brand-bright"
-            >
-              Back to home
-              <ArrowRight size={14} />
-            </a>
           </div>
 
           {/* Form */}
           <div className="mx-auto w-full max-w-md">
-            <a href="/" className="mb-6 flex items-center gap-3 lg:hidden">
+            <div className="mb-6 flex items-center gap-3 lg:hidden">
               <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-line bg-surface">
                 <img src="/logo.png" alt="" className="h-full w-full object-cover" />
               </span>
@@ -242,7 +272,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
-            </a>
+            </div>
 
             <div className="card p-5 sm:p-7">
               <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
@@ -370,7 +400,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                       />
                     </div>
                     <p className="mt-1.5 text-xs text-ink-subtle">
-                      Unique key permanently bound to this email address.
+                      Unique key permanently bound to this email. If already registered, submitting logs you right in.
                     </p>
                   </div>
                 )}

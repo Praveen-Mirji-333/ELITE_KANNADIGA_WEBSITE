@@ -53,12 +53,14 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
         }
 
         setSuccessMsg(
-          `Welcome to ELITE Kannada! Email & UID ${res.profile.free_fire_uid || freeFireUid} bound successfully. Entering Arena...`
+          res.loggedInExisting
+            ? `Welcome back, ${res.profile.ign || 'Player'}! Logged you in directly.`
+            : `Registered! UID ${res.profile.free_fire_uid || freeFireUid} bound. Logging you in...`
         )
         setTimeout(() => {
           onSuccess(res.role === 'admin' ? 'admin' : 'user')
           if (!forceLock) onClose()
-        }, 1100)
+        }, 450)
       } else {
         const res = await loginWithEmailAndPassword(email, password)
         if (!res.success || !res.profile) {
@@ -69,13 +71,13 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
         setSuccessMsg(
           role === 'admin'
             ? 'Welcome Administrator! Entering Control Center...'
-            : `Welcome back, ${res.profile.ign || 'Player'}! Entering Arena Dashboard...`
+            : `Welcome back, ${res.profile.ign || 'Player'}! Logging you in...`
         )
 
         setTimeout(() => {
           onSuccess(role)
           if (!forceLock) onClose()
-        }, 1000)
+        }, 450)
       }
     } catch (err: any) {
       setErrorMsg(err.message || 'Authentication failed. Please verify your inputs.')
@@ -230,7 +232,7 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
                 />
               </div>
               <p className="mt-1 text-xs text-ink-subtle">
-                Unique UID permanently bound to your email address after registration.
+                Unique UID permanently bound to your email. If already registered, submitting here will log you right in.
               </p>
             </div>
           )}

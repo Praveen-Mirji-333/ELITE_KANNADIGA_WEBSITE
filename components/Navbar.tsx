@@ -131,7 +131,7 @@ export function Navbar() {
       setAdminOpen(true)
       setDashboardOpen(false)
     } else {
-      setDashboardOpen(true)
+      setDashboardOpen(false)
       setAdminOpen(false)
     }
   }

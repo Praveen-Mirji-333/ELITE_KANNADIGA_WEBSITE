@@ -48,6 +48,8 @@ import {
   CommunityClip,
   TopTeamDetail,
   Profile,
+  Guild,
+  GuildMember,
   GuildChallenge,
   GuildChallengeStatus,
   PRESET_CHAMPION_IMAGES,
@@ -74,6 +76,11 @@ import {
   fetchLeaderboardSections,
   createLeaderboardSection,
   updateLeaderboardSection,
+  fetchAllGuilds,
+  fetchGuildWithMembers,
+  createGuild,
+  updateGuild,
+  deleteGuild,
   fetchEliteArmyGuild,
   updateGuildMemberGlory,
   updateGuildMember,
@@ -104,7 +111,7 @@ import {
   fetchSiteSettingJson,
   updateSiteSettingJson,
 } from '../../lib/supabase'
-import { MIN_CHALLENGE_GLORY } from '../../lib/guild-challenges'
+import { MIN_CHALLENGE_GLORY, GUILD_RANK_TIERS } from '../../lib/guild-challenges'
 import { UserAvatar } from '../ui/UserAvatar'
 import { AnnouncementsTab } from './announcements/AnnouncementsTab'
 
@@ -208,7 +215,21 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [movementGodsList, setMovementGodsList] = useState<PlayerHonor[]>([])
   const [searchingUid, setSearchingUid] = useState(false)
 
-  // 4. Single Guild (ELITE ARMY) State & Edit State
+  // 4. Multi-Guild State & Management
+  const [allGuilds, setAllGuilds] = useState<Guild[]>([])
+  const [selectedGuildId, setSelectedGuildId] = useState<string>('')
+  const [showCreateGuildModal, setShowCreateGuildModal] = useState(false)
+  const [newGuildName, setNewGuildName] = useState('')
+  const [newGuildDesc, setNewGuildDesc] = useState('')
+  const [newGuildGlory, setNewGuildGlory] = useState('0')
+  const [creatingGuild, setCreatingGuild] = useState(false)
+
+  const [showEditGuildModal, setShowEditGuildModal] = useState(false)
+  const [editGuildName, setEditGuildName] = useState('')
+  const [editGuildDesc, setEditGuildDesc] = useState('')
+  const [editGuildGlory, setEditGuildGlory] = useState('0')
+  const [savingGuild, setSavingGuild] = useState(false)
+
   const [guildInfo, setGuildInfo] = useState<any>(null)
   const [guildMembers, setGuildMembers] = useState<any[]>([])
   const [registeredPlayers, setRegisteredPlayers] = useState<Profile[]>([])
@@ -408,7 +429,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     // Load Honors
     await loadHonorsData()
 
-    // Load Single Guild: ELITE ARMY & Visibility Setting
+    // Load All Guilds & Visibility Setting
     const guildSetting = await fetchSiteSetting('show_guild_section', 'true')
     setShowGuildSection(guildSetting)
 
@@ -418,12 +439,19 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     const savedLiveTourneyId = await fetchSiteSettingText('live_tournament_id', '')
     setLiveTourneyId(savedLiveTourneyId)
 
-    const guildRes = await fetchEliteArmyGuild()
+    const guildsList = await fetchAllGuilds()
+    setAllGuilds(guildsList)
+    const activeGId = selectedGuildId && guildsList.some((g) => g.id === selectedGuildId)
+      ? selectedGuildId
+      : (guildsList[0]?.id || '')
+    setSelectedGuildId(activeGId)
+
+    const guildRes = await fetchGuildWithMembers(activeGId)
     setGuildInfo(guildRes.guild)
     setGuildMembers(guildRes.members)
     setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
 
-    const challengeList = await fetchGuildChallenges(guildRes.guild?.id)
+    const challengeList = await fetchGuildChallenges(guildRes.guild?.id || activeGId)
     setGuildChallenges(challengeList)
 
     // Load Registered Players
@@ -1154,6 +1182,105 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     }
   }
 
+  const handleSelectGuild = async (targetGuildId: string) => {
+    setSelectedGuildId(targetGuildId)
+    const guildRes = await fetchGuildWithMembers(targetGuildId)
+    setGuildInfo(guildRes.guild)
+    setGuildMembers(guildRes.members)
+    setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
+    const challengeList = await fetchGuildChallenges(targetGuildId)
+    setGuildChallenges(challengeList)
+  }
+
+  const handleCreateGuild = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!newGuildName.trim()) {
+      showNotification('Please enter a guild name!', 'error')
+      return
+    }
+    setCreatingGuild(true)
+    const res = await createGuild({
+      name: newGuildName.trim(),
+      description: newGuildDesc.trim(),
+      glory_points: parseInt(newGuildGlory) || 0,
+    })
+    setCreatingGuild(false)
+    if (res.success && res.guild) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('site_settings_updated'))
+      }
+      showNotification(`Guild "${res.guild.name}" created successfully!`)
+      setNewGuildName('')
+      setNewGuildDesc('')
+      setNewGuildGlory('0')
+      setShowCreateGuildModal(false)
+      const updatedList = await fetchAllGuilds()
+      setAllGuilds(updatedList)
+      await handleSelectGuild(res.guild.id)
+    } else {
+      showNotification(res.error || 'Failed to create guild', 'error')
+    }
+  }
+
+  const handleOpenEditGuild = () => {
+    if (!guildInfo) return
+    setEditGuildName(guildInfo.name || '')
+    setEditGuildDesc(guildInfo.description || '')
+    setEditGuildGlory(String(guildInfo.glory_points || 0))
+    setShowEditGuildModal(true)
+  }
+
+  const handleSaveGuildDetails = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!guildInfo) return
+    if (!editGuildName.trim()) {
+      showNotification('Guild name is required!', 'error')
+      return
+    }
+    setSavingGuild(true)
+    const res = await updateGuild(guildInfo.id, {
+      name: editGuildName.trim(),
+      description: editGuildDesc.trim(),
+      glory_points: parseInt(editGuildGlory) || 0,
+    })
+    setSavingGuild(false)
+    if (res.success) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('site_settings_updated'))
+      }
+      showNotification('Guild details updated!')
+      setShowEditGuildModal(false)
+      const updatedList = await fetchAllGuilds()
+      setAllGuilds(updatedList)
+      await handleSelectGuild(guildInfo.id)
+    } else {
+      showNotification(res.error || 'Failed to update guild', 'error')
+    }
+  }
+
+  const handleDeleteGuild = async (targetId: string, targetName: string) => {
+    if (allGuilds.length <= 1) {
+      showNotification('Cannot delete the last remaining guild.', 'error')
+      return
+    }
+    if (!confirm(`Are you sure you want to delete guild "${targetName}" and all its members? This cannot be undone.`)) {
+      return
+    }
+    const res = await deleteGuild(targetId)
+    if (res.success) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('site_settings_updated'))
+      }
+      showNotification(`Guild "${targetName}" deleted.`)
+      const updatedList = await fetchAllGuilds()
+      setAllGuilds(updatedList)
+      const nextId = updatedList[0]?.id || ''
+      await handleSelectGuild(nextId)
+    } else {
+      showNotification(res.error || 'Failed to delete guild', 'error')
+    }
+  }
+
   const handleAddGuildPlayer = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!guildInfo) {
@@ -1188,15 +1315,17 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
       }
       showNotification(
         res.wasNewlyRegistered
-          ? `UID ${newMemberUid.trim()} automatically registered as ${res.playerName || newMemberName.trim()} and added to ELITE ARMY!`
-          : `Player ${res.playerName || newMemberName.trim()} added to ELITE ARMY!`
+          ? `UID ${newMemberUid.trim()} registered as ${res.playerName || newMemberName.trim()} and added to ${guildInfo.name}!`
+          : `Player ${res.playerName || newMemberName.trim()} added to ${guildInfo.name}!`
       )
       setSelectedPlayerId('')
       setPlayerSearchQuery('')
       setNewMemberUid('')
       setNewMemberName('')
       setNewMemberGlory('1000')
-      loadAllAdminData()
+      await handleSelectGuild(guildInfo.id)
+      const updatedList = await fetchAllGuilds()
+      setAllGuilds(updatedList)
     } else {
       showNotification(res.error || 'Failed to add player to guild', 'error')
     }
@@ -1221,21 +1350,25 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
       }
       showNotification('Guild player details updated!')
       setEditingMember(null)
-      loadAllAdminData()
+      if (guildInfo?.id) await handleSelectGuild(guildInfo.id)
     } else {
       showNotification(res.error || 'Failed to update member', 'error')
     }
   }
 
   const handleDeleteGuildPlayer = async (memberId: string, userId?: string) => {
-    if (!confirm('Are you sure you want to remove this player from ELITE ARMY?')) return
+    if (!confirm(`Are you sure you want to remove this player from ${guildInfo?.name || 'this guild'}?`)) return
     const res = await deleteGuildMember(memberId, userId)
     if (res.success) {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('site_settings_updated'))
       }
-      showNotification('Player removed from ELITE ARMY.')
-      loadAllAdminData()
+      showNotification(`Player removed from ${guildInfo?.name || 'guild'}.`)
+      if (guildInfo?.id) {
+        await handleSelectGuild(guildInfo.id)
+        const updatedList = await fetchAllGuilds()
+        setAllGuilds(updatedList)
+      }
     } else {
       showNotification(res.error || 'Failed to remove player', 'error')
     }
@@ -1263,7 +1396,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           ? 'Challenge resolved & player ranks swapped!'
           : `Challenge marked as ${nextStatus.replace('_', ' ')}.`
       )
-      loadAllAdminData()
+      if (guildInfo?.id) await handleSelectGuild(guildInfo.id)
     } else {
       showNotification(res.error || 'Failed to resolve challenge', 'error')
     }
@@ -1280,7 +1413,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
         window.dispatchEvent(new CustomEvent('site_settings_updated'))
       }
       showNotification('Challenge record deleted.')
-      loadAllAdminData()
+      if (guildInfo?.id) await handleSelectGuild(guildInfo.id)
     } else {
       showNotification(res.error || 'Failed to delete challenge', 'error')
     }
@@ -2198,46 +2331,191 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           )}
 
           {/* ============================================================ */}
-          {/* 4. ELITE ARMY GUILD TAB */}
+          {/* 4. MULTI-GUILD MANAGEMENT TAB */}
           {/* ============================================================ */}
           {activeTab === 'GUILD' && (
             <div className="space-y-6">
-              <div className="border border-brand-border bg-brand-muted p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <ShieldCheck className="text-brand-bright" size={32} />
-                  <div>
-                    <h4 className="font-display text-2xl font-extrabold text-ink">ELITE ARMY (OFFICIAL GUILD)</h4>
-                    <p className="text-xs font-bold tracking-widest text-brand-bright">
-                      SINGLE OFFICIAL GUILD • RANKED STRICTLY BY PLAYER GLORY SCORE
-                    </p>
+              {/* Guild Switcher & Top Controls */}
+              <div className="border border-brand-border bg-brand-muted p-5 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <ShieldCheck className="text-brand-bright" size={32} />
+                    <div>
+                      <h4 className="font-display text-2xl font-extrabold text-ink">GUILDS MANAGEMENT</h4>
+                      <p className="text-xs font-bold tracking-widest text-brand-bright">
+                        MULTI-GUILD SYSTEM • CREATE GUILDS & INSERT PLAYERS INTO SPECIFIC GUILDS
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Actions & Guild Visibility */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateGuildModal(true)}
+                      className="btn-primary flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold"
+                    >
+                      <Plus size={14} /> CREATE NEW GUILD
+                    </button>
+
+                    {guildInfo && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleOpenEditGuild}
+                          className="btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs font-bold"
+                        >
+                          <Edit2 size={13} /> EDIT GUILD
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteGuild(guildInfo.id, guildInfo.name)}
+                          className="btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-brand-bright hover:border-brand-bright"
+                          title="Delete active guild"
+                        >
+                          <Trash2 size={13} /> DELETE GUILD
+                        </button>
+                      </>
+                    )}
+
+                    <div className="flex items-center gap-2 bg-canvas/60 border border-line-subtle px-3 py-1.5 rounded-lg shadow-inner">
+                      <span className={`text-[11px] font-extrabold uppercase tracking-wider ${showGuildSection ? 'text-ink' : 'text-brand-bright'}`}>
+                        {showGuildSection ? '● VISIBLE' : '○ HIDDEN'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleToggleGuildSection}
+                        className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider rounded bg-surface-3 hover:bg-surface-2 text-ink border border-line"
+                      >
+                        {showGuildSection ? 'HIDE' : 'SHOW'}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 bg-canvas/60 border border-line-subtle px-4 py-3 rounded-lg shadow-inner">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-extrabold uppercase text-ink-muted tracking-wider">User Guild Section Status</span>
-                    <span className={`text-xs font-extrabold uppercase tracking-wider ${showGuildSection ? 'text-ink' : 'text-brand-bright'}`}>
-                      {showGuildSection ? '● VISIBLE TO USERS' : '○ HIDDEN FROM USERS'}
-                    </span>
+                {/* Guild Selector Bar */}
+                <div className="border-t border-line-subtle pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-1">
+                    <label className="text-xs font-black uppercase text-brand-bright tracking-wider shrink-0">
+                      ACTIVE GUILD:
+                    </label>
+                    <select
+                      value={selectedGuildId}
+                      onChange={(e) => handleSelectGuild(e.target.value)}
+                      className="w-full sm:max-w-md border border-line bg-surface px-3 py-2 text-xs font-bold text-ink focus:border-brand focus:outline-none"
+                    >
+                      {allGuilds.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name} ({g.member_count || 0} members • {(g.glory_points || 0).toLocaleString()} GP)
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleToggleGuildSection}
-                    className={`ml-2 px-4 py-2 text-xs font-extrabold uppercase tracking-wider rounded transition-all shadow-md ${
-                      showGuildSection
-                        ? 'bg-brand hover:bg-brand text-ink border border-brand'
-                        : 'bg-surface-3 hover:bg-surface-3 text-ink border border-line-strong'
-                    }`}
-                  >
-                    {showGuildSection ? 'HIDE GUILD SECTION' : 'SHOW GUILD SECTION'}
-                  </button>
+                  <span className="text-xs text-ink-subtle">
+                    Total Guilds: <strong className="text-ink">{allGuilds.length}</strong>
+                  </span>
                 </div>
               </div>
 
-              {/* Add Guild Member */}
+              {/* Active Guild Info Banner */}
+              {guildInfo && (
+                <div className="border border-line-subtle bg-surface-2 p-5 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-lg border border-brand bg-surface grid place-items-center text-brand-bright font-black text-xl">
+                      {guildInfo.name ? guildInfo.name.substring(0, 2).toUpperCase() : 'GD'}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-display text-xl font-black text-ink">{guildInfo.name}</h3>
+                        <span className="badge badge-brand">Selected Guild</span>
+                      </div>
+                      <p className="text-xs text-ink-muted mt-0.5 line-clamp-1">
+                        {guildInfo.description || 'Official squad roster and ranking ladder.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 border-t md:border-t-0 md:border-l border-line-subtle pt-3 md:pt-0 md:pl-5 text-center">
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-ink-subtle">Members</p>
+                      <p className="text-base font-extrabold text-ink">{guildMembers.length}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-ink-subtle">Squad Kills</p>
+                      <p className="text-base font-extrabold text-brand-bright">
+                        {guildMembers.reduce((acc, m) => acc + (m.kills || 0), 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase font-bold text-ink-subtle">Glory Points</p>
+                      <p className="text-base font-extrabold text-ink">
+                        {(guildInfo.glory_points || 0).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ============================================================ */}
+              {/* RANKING PRIORITY & HIERARCHY REFERENCE FOR THIS GUILD SECTION */}
+              {/* ============================================================ */}
+              <div className="border border-brand-border bg-brand-muted/40 p-4 rounded-lg space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="text-brand-bright" size={18} />
+                    <span className="text-xs font-black uppercase tracking-wider text-ink">
+                      RANKING PRIORITY & HIERARCHY ({guildInfo?.name || 'CURRENT GUILD'})
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-bold text-brand-bright bg-brand/10 border border-brand/20 px-2 py-0.5 rounded">
+                    8-Tier Official Priority
+                  </span>
+                </div>
+
+                {/* 8 Priority Tiers */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                  {GUILD_RANK_TIERS.map((tier) => (
+                    <div
+                      key={tier.rank}
+                      className="flex flex-col items-center justify-center p-2 rounded bg-surface border border-line-subtle text-center shadow-sm"
+                    >
+                      <span className="text-[10px] font-extrabold text-brand-bright uppercase tracking-wider">
+                        Priority #{tier.rank}
+                      </span>
+                      <span className="text-xs font-extrabold text-ink mt-0.5 truncate w-full" title={tier.fullRole}>
+                        {tier.fullRole}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Strict Duel & Priority Rules */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-line-subtle text-[11px] text-ink-muted">
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-brand-bright font-black">1.</span>
+                    <span>
+                      <strong className="text-ink">1-Rank-Above:</strong> Players can only challenge members strictly 1 tier above them (e.g. Member → Elder, Elder → Junior Officer).
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-brand-bright font-black">2.</span>
+                    <span>
+                      <strong className="text-ink">1,000 GP Minimum:</strong> Must possess at least 1,000 Glory Points to challenge any superior rank.
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-1.5">
+                    <span className="text-brand-bright font-black">3.</span>
+                    <span>
+                      <strong className="text-ink">#1 Glory Member Rule:</strong> Only the single highest-glory Member in the guild is eligible to challenge an Elder.
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Add Guild Member to Selected Guild */}
               <form onSubmit={handleAddGuildPlayer} className="border border-line-subtle bg-surface-2 p-5 space-y-4">
                 <h4 className="eyebrow flex items-center gap-2">
-                  <Plus size={14} /> ADD PLAYER TO ELITE ARMY (SELECT REGISTERED OR ENTER NEW UID & NAME)
+                  <Plus size={14} /> ADD PLAYER TO {guildInfo?.name?.toUpperCase() || 'SELECTED GUILD'} (SELECT REGISTERED OR ENTER NEW UID & NAME)
                 </h4>
 
                 {/* Registered Player Quick Select + Direct UID & Player Name Fields */}
@@ -2317,7 +2595,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink placeholder-ink-subtle font-semibold focus:border-brand focus:outline-none"
                       />
                       <span className="text-[11px] text-ink-subtle">
-                        Displayed in the user Guild section & roster
+                        Target Guild: <strong>{guildInfo?.name || 'Selected Guild'}</strong>
                       </span>
                     </div>
                   </div>
@@ -2350,7 +2628,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       return (
                         <div className="pt-2 border-t border-line-subtle mt-1">
                           <p className="text-xs font-semibold text-brand-bright">
-                            New Player UID ({newMemberUid.trim()}) — will be automatically registered to the application and added as &ldquo;{newMemberName.trim() || 'Player'}&rdquo;.
+                            New Player UID ({newMemberUid.trim()}) — will be automatically registered to the application and added to {guildInfo?.name || 'the guild'} as &ldquo;{newMemberName.trim() || 'Player'}&rdquo;.
                           </p>
                         </div>
                       )
@@ -2415,21 +2693,21 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   disabled={addingGuildMember}
                   className="bg-brand px-6 py-2.5 text-xs font-extrabold tracking-widest text-ink uppercase hover:bg-brand transition shadow-lg disabled:opacity-60"
                 >
-                  {addingGuildMember ? 'REGISTERING & ADDING...' : 'ADD PLAYER TO ELITE ARMY'}
+                  {addingGuildMember ? 'REGISTERING & ADDING...' : `ADD PLAYER TO ${guildInfo?.name?.toUpperCase() || 'GUILD'}`}
                 </button>
               </form>
 
               {/* Members List sorted by Ranking & Glory with Edit and Delete */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="eyebrow">GUILD ROSTER (ORDERED BY ASSIGNED RANKING)</h4>
+                  <h4 className="eyebrow">{guildInfo?.name?.toUpperCase() || 'GUILD'} ROSTER (ORDERED BY ASSIGNED RANKING)</h4>
                   <span className="text-xs text-ink-subtle">{guildMembers.length} Members Active</span>
                 </div>
 
                 <div className="space-y-2">
                   {guildMembers.length === 0 ? (
                     <div className="p-8 text-center border border-line-subtle bg-surface-2 text-ink-subtle text-xs">
-                      No members added to ELITE ARMY yet. Use the form above to add registered players!
+                      No members added to {guildInfo?.name || 'this guild'} yet. Use the form above to add registered players!
                     </div>
                   ) : (
                     guildMembers.map((m, idx) => (
@@ -4097,6 +4375,124 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 className="w-full bg-brand py-3 text-xs font-extrabold tracking-widest text-ink uppercase hover:bg-brand transition shadow-lg"
               >
                 SAVE MEMBER DETAILS
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Create Guild Modal */}
+      {showCreateGuildModal && (
+        <div className="modal-overlay">
+          <div className="modal-panel relative max-w-md p-5 sm:p-6 space-y-4 text-ink">
+            <button
+              onClick={() => setShowCreateGuildModal(false)}
+              className="absolute right-4 top-4 text-ink-muted hover:text-ink"
+            >
+              <X size={20} />
+            </button>
+            <h3 className="font-display text-xl font-extrabold uppercase text-brand-bright">
+              CREATE NEW GUILD
+            </h3>
+            <p className="text-xs text-ink-muted">
+              Add a new official guild. You can then insert players specifically into this guild.
+            </p>
+            <form onSubmit={handleCreateGuild} className="space-y-3">
+              <div>
+                <label className="mb-1 block label">GUILD NAME *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. ELITE TITANS"
+                  value={newGuildName}
+                  onChange={(e) => setNewGuildName(e.target.value)}
+                  className="field h-10 font-bold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block label">DESCRIPTION</label>
+                <textarea
+                  rows={2}
+                  placeholder="Official competitive secondary squad..."
+                  value={newGuildDesc}
+                  onChange={(e) => setNewGuildDesc(e.target.value)}
+                  className="w-full border border-line bg-surface-2 p-2 text-xs text-ink focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block label">INITIAL GUILD GLORY POINTS</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={newGuildGlory}
+                  onChange={(e) => setNewGuildGlory(e.target.value)}
+                  className="field h-10"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={creatingGuild}
+                className="btn-primary w-full py-3 text-xs font-extrabold uppercase"
+              >
+                {creatingGuild ? 'CREATING GUILD...' : 'CREATE GUILD'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Guild Modal */}
+      {showEditGuildModal && guildInfo && (
+        <div className="modal-overlay">
+          <div className="modal-panel relative max-w-md p-5 sm:p-6 space-y-4 text-ink">
+            <button
+              onClick={() => setShowEditGuildModal(false)}
+              className="absolute right-4 top-4 text-ink-muted hover:text-ink"
+            >
+              <X size={20} />
+            </button>
+            <h3 className="font-display text-xl font-extrabold uppercase text-brand-bright">
+              EDIT GUILD DETAILS
+            </h3>
+            <p className="text-xs text-ink-muted">
+              Update guild name, description, and glory points for &ldquo;{guildInfo.name}&rdquo;.
+            </p>
+            <form onSubmit={handleSaveGuildDetails} className="space-y-3">
+              <div>
+                <label className="mb-1 block label">GUILD NAME *</label>
+                <input
+                  type="text"
+                  required
+                  value={editGuildName}
+                  onChange={(e) => setEditGuildName(e.target.value)}
+                  className="field h-10 font-bold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block label">DESCRIPTION</label>
+                <textarea
+                  rows={2}
+                  value={editGuildDesc}
+                  onChange={(e) => setEditGuildDesc(e.target.value)}
+                  className="w-full border border-line bg-surface-2 p-2 text-xs text-ink focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block label">GUILD GLORY POINTS</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editGuildGlory}
+                  onChange={(e) => setEditGuildGlory(e.target.value)}
+                  className="field h-10"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingGuild}
+                className="btn-primary w-full py-3 text-xs font-extrabold uppercase"
+              >
+                {savingGuild ? 'SAVING CHANGES...' : 'SAVE GUILD DETAILS'}
               </button>
             </form>
           </div>
