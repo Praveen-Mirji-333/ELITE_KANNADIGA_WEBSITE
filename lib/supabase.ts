@@ -156,14 +156,33 @@ export async function updateUserProfile(updates: Partial<Profile>) {
       allowed.free_fire_uid = requestedUid
     }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('profiles')
       .update(allowed)
       .eq('id', u.id)
       .select()
 
+    // If any optional column is missing in DB schema, retry with core known columns
+    if (error && (error.code === '42703' || error.message?.includes('column'))) {
+      const corePayload: any = {}
+      if (allowed.ign !== undefined) corePayload.ign = allowed.ign
+      if (allowed.username !== undefined) corePayload.username = allowed.username
+      if (allowed.avatar_url !== undefined) corePayload.avatar_url = allowed.avatar_url
+      if (allowed.banner_url !== undefined) corePayload.banner_url = allowed.banner_url
+      if (allowed.bio !== undefined) corePayload.bio = allowed.bio
+      if (allowed.free_fire_uid !== undefined) corePayload.free_fire_uid = allowed.free_fire_uid
+
+      const retry = await supabase
+        .from('profiles')
+        .update(corePayload)
+        .eq('id', u.id)
+        .select()
+      data = retry.data
+      error = retry.error
+    }
+
     if (error) return { success: false, error: error.message }
-    return { success: true, data: data[0] }
+    return { success: true, data: data?.[0] }
   } catch (err: any) {
     return { success: false, error: err.message }
   }
@@ -190,7 +209,8 @@ function isMissingRpcError(err: any): boolean {
 async function tryAutoLoginExistingUser(
   cleanEmail: string,
   cleanPassword: string,
-  cleanUid: string
+  cleanUid: string,
+  cleanName?: string
 ): Promise<{
   success: boolean
   loggedInExisting?: boolean
@@ -222,17 +242,22 @@ async function tryAutoLoginExistingUser(
     }
   }
 
-  // Backfill binding only when existing profile has no bound UID yet
-  if (!boundUid) {
+  // Backfill binding only when existing profile has no bound UID yet, or update name if provided
+  if (!boundUid || (cleanName && (!existingProfile?.ign || existingProfile.ign.startsWith('Player_')))) {
+    const updateFields: any = { free_fire_uid: cleanUid, email: cleanEmail }
+    if (cleanName) {
+      updateFields.ign = cleanName
+      updateFields.username = cleanName
+    }
     const { error: bindErr } = await supabase
       .from('profiles')
-      .update({ free_fire_uid: cleanUid, email: cleanEmail })
+      .update(updateFields)
       .eq('id', loginData.user.id)
 
     if (bindErr && (bindErr.message?.includes('email') || bindErr.code === '42703')) {
       await supabase
         .from('profiles')
-        .update({ free_fire_uid: cleanUid })
+        .update({ free_fire_uid: cleanUid, ...(cleanName ? { ign: cleanName, username: cleanName } : {}) })
         .eq('id', loginData.user.id)
     }
   }
@@ -252,6 +277,7 @@ export async function registerWithEmailPasswordUid(params: {
   email: string
   password: string
   freeFireUid: string
+  name?: string
 }): Promise<{
   success: boolean
   loggedInExisting?: boolean
@@ -262,7 +288,11 @@ export async function registerWithEmailPasswordUid(params: {
   const cleanEmail = params.email.trim().toLowerCase()
   const cleanPassword = params.password || ''
   const cleanUid = params.freeFireUid.trim()
+  const cleanName = (params.name || '').trim()
 
+  if (!cleanName) {
+    return { success: false, error: 'Please enter your Player Name / In-Game Name (IGN).' }
+  }
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     return { success: false, error: 'Please enter a valid email address.' }
   }
@@ -287,7 +317,7 @@ export async function registerWithEmailPasswordUid(params: {
         code === 'EMAIL_ALREADY_EXISTS' ||
         code === 'EMAIL_BOUND_TO_OTHER_UID'
       ) {
-        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
       }
       return { success: false, error: bindCheck.message || 'Email or Free Fire UID is already registered.' }
     }
@@ -304,7 +334,7 @@ export async function registerWithEmailPasswordUid(params: {
       .maybeSingle()
 
     if (!emailColErr && emailConflict) {
-      return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+      return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
     }
   } catch {
     // Ignore if email column has not been added yet
@@ -318,7 +348,7 @@ export async function registerWithEmailPasswordUid(params: {
 
   if (uidConflict) {
     // Even if email column wasn't selectable on profiles, test credentials against auth in case this user owns this email
-    const loginAttempt = await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+    const loginAttempt = await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
     if (loginAttempt.success) {
       return loginAttempt
     }
@@ -328,7 +358,7 @@ export async function registerWithEmailPasswordUid(params: {
     }
   }
 
-  const defaultIgn = cleanEmail.split('@')[0] || `Player_${cleanUid}`
+  const defaultIgn = cleanName || cleanEmail.split('@')[0] || `Player_${cleanUid}`
   let createdUserId: string | null = null
   let alreadyHasSession = false
 
@@ -348,7 +378,7 @@ export async function registerWithEmailPasswordUid(params: {
         code === 'EMAIL_ALREADY_EXISTS' ||
         code === 'EMAIL_BOUND_TO_OTHER_UID'
       ) {
-        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
       }
       return { success: false, error: rpcReg.error || 'Registration failed.' }
     }
@@ -376,7 +406,7 @@ export async function registerWithEmailPasswordUid(params: {
         legacyMsg.toLowerCase().includes('already') ||
         legacyMsg.toLowerCase().includes('duplicate')
       ) {
-        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
       }
 
       // Fallback B: standard Supabase signUp
@@ -389,6 +419,7 @@ export async function registerWithEmailPasswordUid(params: {
             free_fire_uid: cleanUid,
             ign: defaultIgn,
             username: defaultIgn,
+            full_name: cleanName,
           },
         },
       })
@@ -396,7 +427,7 @@ export async function registerWithEmailPasswordUid(params: {
       if (authErr) {
         const msg = authErr.message || ''
         if (msg.toLowerCase().includes('already registered')) {
-          return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid)
+          return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
         }
         return { success: false, error: msg || 'Failed to create account.' }
       }
@@ -437,20 +468,32 @@ export async function registerWithEmailPasswordUid(params: {
     activeUserId = loginData.user.id
   }
 
-  // 4. Bind free_fire_uid (and email if column exists) on profile
+  // 4. Bind free_fire_uid, email, and player name on profile
   if (activeUserId) {
+    const updatePayload: any = {
+      free_fire_uid: cleanUid,
+      email: cleanEmail,
+      ign: defaultIgn,
+      username: defaultIgn,
+    }
+    if (cleanName) {
+      updatePayload.full_name = cleanName
+    }
+
     const { error: bindErr } = await supabase
       .from('profiles')
-      .update({
-        free_fire_uid: cleanUid,
-        email: cleanEmail,
-      })
+      .update(updatePayload)
       .eq('id', activeUserId)
 
-    if (bindErr && (bindErr.message?.includes('email') || bindErr.code === '42703')) {
+    if (bindErr) {
+      // Retry without full_name or email in case of column constraint
       await supabase
         .from('profiles')
-        .update({ free_fire_uid: cleanUid })
+        .update({
+          free_fire_uid: cleanUid,
+          ign: defaultIgn,
+          username: defaultIgn,
+        })
         .eq('id', activeUserId)
     }
   }

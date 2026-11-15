@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { CheckCircle2, Shield, X, Lock, Mail, Gamepad } from 'lucide-react'
+import { CheckCircle2, Shield, X, Lock, Mail, Gamepad, User } from 'lucide-react'
 import {
   getUserProfile,
   registerWithEmailPasswordUid,
@@ -18,6 +18,7 @@ interface AuthModalProps {
 export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: AuthModalProps) {
   const [authMode, setAuthMode] = useState<'register' | 'login'>('register')
 
+  const [playerName, setPlayerName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [freeFireUid, setFreeFireUid] = useState('')
@@ -43,10 +44,17 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
 
     try {
       if (authMode === 'register') {
+        if (!playerName.trim()) {
+          setErrorMsg('Please enter your Player Name / In-Game Name (IGN).')
+          setLoading(false)
+          return
+        }
+
         const res = await registerWithEmailPasswordUid({
           email,
           password,
           freeFireUid,
+          name: playerName.trim(),
         })
         if (!res.success || !res.profile) {
           throw new Error(res.error || 'Registration failed.')
@@ -54,8 +62,8 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
 
         setSuccessMsg(
           res.loggedInExisting
-            ? `Welcome back, ${res.profile.ign || 'Player'}! Logged you in directly.`
-            : `Registered! UID ${res.profile.free_fire_uid || freeFireUid} bound. Logging you in...`
+            ? `Welcome back, ${res.profile.ign || playerName.trim() || 'Player'}! Logged you in directly.`
+            : `Registered! Welcome ${res.profile.ign || playerName.trim()}. Logging you in...`
         )
         setTimeout(() => {
           onSuccess(res.role === 'admin' ? 'admin' : 'user')
@@ -177,6 +185,26 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {authMode === 'register' && (
+            <div>
+              <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                PLAYER NAME / IGN *
+              </label>
+              <div className="relative">
+                <User className="absolute left-3 top-3 text-ink-subtle" size={16} />
+                <input
+                  type="text"
+                  required
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  placeholder="e.g. RAJESH FF, DEVA, SNIPER_99"
+                  autoComplete="nickname"
+                  className="w-full border border-line bg-surface-2 py-2.5 pl-10 pr-4 text-base sm:text-sm text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
               EMAIL ADDRESS *

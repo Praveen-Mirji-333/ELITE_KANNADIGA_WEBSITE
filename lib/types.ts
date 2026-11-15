@@ -7,6 +7,11 @@ export interface Profile {
   ign: string
   email?: string
   free_fire_uid?: string
+  full_name?: string
+  phone?: string
+  location?: string
+  instagram?: string
+  discord?: string
   avatar_url?: string
   banner_url?: string
   bio?: string

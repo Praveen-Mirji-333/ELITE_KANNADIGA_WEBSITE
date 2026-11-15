@@ -9,6 +9,7 @@ import {
   Lock,
   Mail,
   Shield,
+  User,
 } from 'lucide-react'
 import {
   supabase,
@@ -31,6 +32,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
   // Auth Form State — default to 'register' so first-time non-technical players can join in one step
   // (and already-registered users can still log in seamlessly from either tab)
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register')
+  const [playerName, setPlayerName] = useState('')
   const [freeFireUid, setFreeFireUid] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -102,11 +104,18 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
 
     try {
       if (authMode === 'register') {
-        // Player Registration with Email, Password, and permanently bound Free Fire UID
+        if (!playerName.trim()) {
+          setErrorMsg('Please enter your Player Name / In-Game Name (IGN).')
+          setLoading(false)
+          return
+        }
+
+        // Player Registration with Name, Email, Password, and permanently bound Free Fire UID
         const res = await registerWithEmailPasswordUid({
           email,
           password,
           freeFireUid,
+          name: playerName.trim(),
         })
         if (!res.success || !res.profile) {
           throw new Error(res.error || 'Registration failed. Please try again.')
@@ -114,8 +123,8 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
 
         setSuccessMsg(
           res.loggedInExisting
-            ? `Welcome back, ${res.profile.ign || 'Player'}! Logged you in directly.`
-            : `Welcome ${res.profile.ign || freeFireUid}! Account ready. Logging you in...`
+            ? `Welcome back, ${res.profile.ign || playerName.trim() || 'Player'}! Logged you in directly.`
+            : `Welcome ${res.profile.ign || playerName.trim()}! Account ready. Logging you in...`
         )
         setUserProfile(res.profile)
 
@@ -332,6 +341,30 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
               )}
 
               <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+                {authMode === 'register' && (
+                  <div>
+                    <label className="label mb-1.5 block" htmlFor="register-name">
+                      Player Name / In-Game Name (IGN) <span className="text-brand-bright">*</span>
+                    </label>
+                    <div className="relative">
+                      <User
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                        size={16}
+                      />
+                      <input
+                        id="register-name"
+                        type="text"
+                        required
+                        value={playerName}
+                        onChange={(event) => setPlayerName(event.target.value)}
+                        placeholder="e.g. RAJESH FF, DEVA, SNIPER_99"
+                        className="field h-11 pl-10"
+                        autoComplete="nickname"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="label mb-1.5 block" htmlFor="auth-email">
                     Email address

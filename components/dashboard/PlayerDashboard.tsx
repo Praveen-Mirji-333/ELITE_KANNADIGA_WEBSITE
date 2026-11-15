@@ -9,6 +9,12 @@ import {
   Save,
   Camera,
   Radio,
+  User,
+  Phone,
+  MapPin,
+  Edit3,
+  Check,
+  Link as LinkIcon,
 } from 'lucide-react'
 import {
   Profile,
@@ -23,6 +29,15 @@ import {
   fetchSiteSetting,
 } from '../../lib/supabase'
 import { LiveTournamentSection } from './LiveTournamentSection'
+
+const PRESET_AVATARS = [
+  'https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1628157582853-a796fa650a6a?w=150&auto=format&fit=crop&q=80',
+]
 
 interface PlayerDashboardProps {
   isOpen: boolean
@@ -73,7 +88,13 @@ export function PlayerDashboard({
   // Edit State
   const [editIgn, setEditIgn] = useState('')
   const [editUid, setEditUid] = useState('')
+  const [editFullName, setEditFullName] = useState('')
+  const [editPhone, setEditPhone] = useState('')
+  const [editLocation, setEditLocation] = useState('')
+  const [editInstagram, setEditInstagram] = useState('')
+  const [editDiscord, setEditDiscord] = useState('')
   const [editBio, setEditBio] = useState('')
+  const [editAvatarUrl, setEditAvatarUrl] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
@@ -88,10 +109,20 @@ export function PlayerDashboard({
     const res = await uploadAvatarToSupabase(file, profile.id)
     setUploadingAvatar(false)
     if (res.success) {
-      setAvatarMsg('Profile photo updated successfully!')
+      setAvatarMsg('Profile photo uploaded and saved successfully!')
+      if (res.avatarUrl) setEditAvatarUrl(res.avatarUrl)
       onProfileUpdated()
     } else {
       setAvatarMsg(res.error || 'Failed to upload profile photo.')
+    }
+  }
+
+  const handleSelectPresetAvatar = async (url: string) => {
+    setEditAvatarUrl(url)
+    const res = await updateUserProfile({ avatar_url: url })
+    if (res.success) {
+      setAvatarMsg('Preset avatar applied!')
+      onProfileUpdated()
     }
   }
 
@@ -99,7 +130,13 @@ export function PlayerDashboard({
     if (profile) {
       setEditIgn(profile.ign || '')
       setEditUid(profile.free_fire_uid || '')
+      setEditFullName(profile.full_name || '')
+      setEditPhone(profile.phone || '')
+      setEditLocation(profile.location || '')
+      setEditInstagram(profile.instagram || '')
+      setEditDiscord(profile.discord || '')
       setEditBio(profile.bio || '')
+      setEditAvatarUrl(profile.avatar_url || '')
       loadUserData()
     }
   }, [profile])
@@ -132,14 +169,20 @@ export function PlayerDashboard({
     setSaveMsg('')
 
     const res = await updateUserProfile({
-      ign: editIgn,
-      ...(profile.free_fire_uid ? {} : { free_fire_uid: editUid }),
-      bio: editBio,
+      ign: editIgn.trim(),
+      ...(profile.free_fire_uid ? {} : { free_fire_uid: editUid.trim() }),
+      bio: editBio.trim(),
+      full_name: editFullName.trim(),
+      phone: editPhone.trim(),
+      location: editLocation.trim(),
+      instagram: editInstagram.trim(),
+      discord: editDiscord.trim(),
+      ...(editAvatarUrl.trim() ? { avatar_url: editAvatarUrl.trim() } : {}),
     })
 
     setSavingEdit(false)
     if (res.success) {
-      setSaveMsg('Profile updated successfully!')
+      setSaveMsg('Profile and personal details updated successfully!')
       onProfileUpdated()
     } else {
       setSaveMsg(res.error || 'Failed to update profile')
@@ -252,7 +295,7 @@ export function PlayerDashboard({
             ...(showLiveSection
               ? [{ id: 'LIVE', label: 'LIVE ARENA', isLive: true }]
               : []),
-            { id: 'SETTINGS', label: 'SETTINGS' },
+            { id: 'SETTINGS', label: 'EDIT PROFILE & DETAILS' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -333,12 +376,54 @@ export function PlayerDashboard({
                 </div>
               </div>
 
-              {/* Warrior Bio */}
-              <div className="border border-line-subtle bg-surface-2 p-5">
-                <h4 className="eyebrow mb-2">WARRIOR BIO</h4>
-                <p className="text-sm leading-relaxed text-ink-muted">
-                  {profile.bio || 'No warrior bio written yet.'}
-                </p>
+              {/* Player Profile & Personal Details Card */}
+              <div className="border border-line-subtle bg-surface-2 p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h4 className="eyebrow flex items-center gap-2">
+                    <User size={15} /> PERSONAL PROFILE & DETAILS
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('SETTINGS')}
+                    className="flex items-center gap-1.5 text-xs font-bold text-brand-bright hover:underline uppercase"
+                  >
+                    <Edit3 size={13} /> Edit Profile
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
+                  <div className="bg-canvas/50 p-3 border border-line-subtle rounded">
+                    <span className="text-ink-subtle block font-semibold mb-0.5">IN-GAME NAME (IGN)</span>
+                    <strong className="text-ink text-sm">{profile.ign || 'Player'}</strong>
+                  </div>
+                  <div className="bg-canvas/50 p-3 border border-line-subtle rounded">
+                    <span className="text-ink-subtle block font-semibold mb-0.5">REAL NAME</span>
+                    <strong className="text-ink text-sm">{profile.full_name || 'Not set'}</strong>
+                  </div>
+                  <div className="bg-canvas/50 p-3 border border-line-subtle rounded">
+                    <span className="text-ink-subtle block font-semibold mb-0.5">PHONE / WHATSAPP</span>
+                    <strong className="text-ink text-sm">{profile.phone || 'Not set'}</strong>
+                  </div>
+                  <div className="bg-canvas/50 p-3 border border-line-subtle rounded">
+                    <span className="text-ink-subtle block font-semibold mb-0.5">LOCATION / CITY</span>
+                    <strong className="text-ink text-sm">{profile.location || 'Karnataka, India'}</strong>
+                  </div>
+                  <div className="bg-canvas/50 p-3 border border-line-subtle rounded">
+                    <span className="text-ink-subtle block font-semibold mb-0.5">INSTAGRAM</span>
+                    <strong className="text-ink text-sm">{profile.instagram ? `@${profile.instagram.replace(/^@/, '')}` : 'Not set'}</strong>
+                  </div>
+                  <div className="bg-canvas/50 p-3 border border-line-subtle rounded">
+                    <span className="text-ink-subtle block font-semibold mb-0.5">DISCORD</span>
+                    <strong className="text-ink text-sm">{profile.discord || 'Not set'}</strong>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-ink-subtle block text-xs font-semibold mb-1">WARRIOR BIO</span>
+                  <p className="text-sm leading-relaxed text-ink-muted bg-canvas/30 p-3 border border-line-subtle rounded">
+                    {profile.bio || 'No warrior bio written yet.'}
+                  </p>
+                </div>
               </div>
 
               {/* User Specific Tournament Registrations */}
@@ -421,97 +506,198 @@ export function PlayerDashboard({
           )}
 
           {activeTab === 'SETTINGS' && (
-            <div className="max-w-xl space-y-6">
-              {/* Profile Photo Upload Section */}
-              <div className="border border-line-subtle bg-surface-2 p-4 space-y-3">
+            <div className="max-w-2xl space-y-6">
+              {/* Profile Photo Section */}
+              <div className="border border-line-subtle bg-surface-2 p-5 space-y-4">
                 <h4 className="eyebrow flex items-center gap-2">
-                  <Camera size={14} /> PROFILE PHOTO (STORED IN SUPABASE)
+                  <Camera size={14} /> PROFILE PHOTO & GAMING AVATAR
                 </h4>
-                <div className="flex items-center gap-4">
-                  {profile.avatar_url ? (
+
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                  {(editAvatarUrl || profile.avatar_url) ? (
                     <img
-                      src={profile.avatar_url}
+                      src={editAvatarUrl || profile.avatar_url || ''}
                       alt={profile.ign}
-                      className="h-16 w-16 rounded-full border-2 border-brand object-cover shrink-0"
+                      className="h-20 w-20 rounded-full border-2 border-brand object-cover shrink-0 shadow-md"
                     />
                   ) : (
-                    <div className="h-16 w-16 rounded-full border-2 border-brand bg-brand flex items-center justify-center shrink-0">
-                      <span className="text-lg font-extrabold text-ink">
+                    <div className="h-20 w-20 rounded-full border-2 border-brand bg-brand flex items-center justify-center shrink-0 shadow-md">
+                      <span className="text-xl font-extrabold text-ink">
                         {(profile.ign || profile.username || 'P').slice(0, 2).toUpperCase()}
                       </span>
                     </div>
                   )}
-                  <div className="space-y-1">
-                    <label className="cut-button inline-flex items-center gap-2 bg-brand hover:bg-brand px-4 py-2 text-xs font-extrabold tracking-widest text-ink cursor-pointer transition">
-                      <Camera size={14} /> {uploadingAvatar ? 'UPLOADING...' : 'UPLOAD NEW PHOTO'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleAvatarFileChange}
-                        className="hidden"
-                        disabled={uploadingAvatar}
-                      />
-                    </label>
-                    <p className="text-xs text-ink-subtle">Supported formats: JPG, PNG, WEBP. Uploads directly to Supabase storage.</p>
-                    {avatarMsg && <p className="text-xs font-bold text-ink">{avatarMsg}</p>}
+
+                  <div className="space-y-2 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <label className="cut-button inline-flex items-center gap-2 bg-brand hover:bg-brand px-4 py-2 text-xs font-extrabold tracking-widest text-ink cursor-pointer transition">
+                        <Camera size={14} /> {uploadingAvatar ? 'UPLOADING...' : 'UPLOAD FROM DEVICE'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarFileChange}
+                          className="hidden"
+                          disabled={uploadingAvatar}
+                        />
+                      </label>
+                    </div>
+                    <p className="text-xs text-ink-subtle">
+                      Upload from phone or PC (JPG, PNG, WEBP), or select a verified gaming avatar below.
+                    </p>
+                    {avatarMsg && <p className="text-xs font-bold text-brand-bright">{avatarMsg}</p>}
+                  </div>
+                </div>
+
+                {/* Preset Avatars */}
+                <div className="border-t border-line-subtle pt-3">
+                  <span className="text-xs font-bold text-ink-muted block mb-2 uppercase tracking-wider">
+                    Or choose a gaming preset avatar:
+                  </span>
+                  <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                    {PRESET_AVATARS.map((presetUrl, idx) => {
+                      const isSelected = (editAvatarUrl === presetUrl) || (profile.avatar_url === presetUrl)
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleSelectPresetAvatar(presetUrl)}
+                          className={`relative h-12 w-12 rounded-full overflow-hidden border-2 transition shrink-0 ${
+                            isSelected ? 'border-brand scale-110 shadow-lg ring-2 ring-brand' : 'border-line hover:border-brand-border'
+                          }`}
+                        >
+                          <img src={presetUrl} alt={`Avatar preset ${idx + 1}`} className="h-full w-full object-cover" />
+                          {isSelected && (
+                            <span className="absolute inset-0 bg-brand/30 flex items-center justify-center">
+                              <Check size={14} className="text-white drop-shadow" />
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Custom Avatar URL option */}
+                <div className="border-t border-line-subtle pt-3">
+                  <label className="text-xs font-bold text-ink-muted block mb-1 uppercase tracking-wider">
+                    Or paste image URL:
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={editAvatarUrl}
+                      onChange={(e) => setEditAvatarUrl(e.target.value)}
+                      placeholder="https://example.com/avatar.jpg"
+                      className="w-full border border-line bg-surface-2 px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPresetAvatar(editAvatarUrl)}
+                      className="border border-brand-border bg-brand-muted px-3 py-1.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink shrink-0"
+                    >
+                      Apply
+                    </button>
                   </div>
                 </div>
               </div>
 
-              <form onSubmit={handleSaveProfile} className="space-y-4">
-                <h4 className="eyebrow">EDIT PROFILE DETAILS</h4>
+              {/* Edit Profile & Personal Details Form */}
+              <form onSubmit={handleSaveProfile} className="border border-line-subtle bg-surface-2 p-5 space-y-4">
+                <h4 className="eyebrow flex items-center gap-2">
+                  <User size={14} /> EDIT PERSONAL & IN-GAME DETAILS
+                </h4>
+
                 {saveMsg && (
-                  <div className="border border-line-subtle bg-surface-2 p-3 text-xs text-ink">
+                  <div className="border border-brand bg-brand-muted p-3 text-xs text-brand-bright font-bold">
                     {saveMsg}
                   </div>
                 )}
-                <div>
-                  <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                    IN-GAME NAME (IGN)
-                  </label>
-                  <input
-                    type="text"
-                    value={editIgn}
-                    onChange={(e) => setEditIgn(e.target.value)}
-                    className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
-                  />
-                </div>
-                {profile.email && (
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      REGISTERED EMAIL (UNIQUE KEY)
+                      PLAYER / IN-GAME NAME (IGN) *
                     </label>
                     <input
-                      type="email"
-                      value={profile.email}
-                      readOnly
-                      disabled
-                      className="w-full cursor-not-allowed border border-line bg-surface-2/60 px-4 py-2.5 text-base sm:text-sm text-ink-muted focus:outline-none"
+                      type="text"
+                      required
+                      value={editIgn}
+                      onChange={(e) => setEditIgn(e.target.value)}
+                      placeholder="e.g. RAJESH FF, DEVA"
+                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
                     />
                   </div>
-                )}
-                <div>
-                  <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                    FREE FIRE UID {profile.free_fire_uid ? '(BOUND UNIQUE KEY)' : ''}
-                  </label>
-                  <input
-                    type="text"
-                    value={editUid}
-                    onChange={(e) => setEditUid(e.target.value)}
-                    readOnly={Boolean(profile.free_fire_uid)}
-                    disabled={Boolean(profile.free_fire_uid)}
-                    className={`w-full border border-line px-4 py-2.5 text-base sm:text-sm focus:outline-none ${
-                      profile.free_fire_uid
-                        ? 'cursor-not-allowed bg-surface-2/60 text-ink-muted'
-                        : 'bg-surface-2 text-ink focus:border-brand'
-                    }`}
-                  />
-                  {profile.free_fire_uid && (
-                    <p className="mt-1 text-[11px] text-ink-subtle">
-                      Permanently bound to your registered email (unique key).
-                    </p>
-                  )}
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                      FULL REAL NAME
+                    </label>
+                    <input
+                      type="text"
+                      value={editFullName}
+                      onChange={(e) => setEditFullName(e.target.value)}
+                      placeholder="Your actual name"
+                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                      PHONE / WHATSAPP NUMBER
+                    </label>
+                    <input
+                      type="tel"
+                      value={editPhone}
+                      onChange={(e) => setEditPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                      CITY / LOCATION
+                    </label>
+                    <input
+                      type="text"
+                      value={editLocation}
+                      onChange={(e) => setEditLocation(e.target.value)}
+                      placeholder="e.g. Bengaluru, Hubli, Mysuru"
+                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                      INSTAGRAM USERNAME
+                    </label>
+                    <input
+                      type="text"
+                      value={editInstagram}
+                      onChange={(e) => setEditInstagram(e.target.value)}
+                      placeholder="e.g. elite_warrior"
+                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                      DISCORD TAG
+                    </label>
+                    <input
+                      type="text"
+                      value={editDiscord}
+                      onChange={(e) => setEditDiscord(e.target.value)}
+                      placeholder="e.g. warrior#1234"
+                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
                     WARRIOR BIO
@@ -520,16 +706,51 @@ export function PlayerDashboard({
                     rows={3}
                     value={editBio}
                     onChange={(e) => setEditBio(e.target.value)}
+                    placeholder="Tell other Karnataka players about your playstyle, best weapons, and achievements..."
                     className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
                   />
                 </div>
-                <button
-                  type="submit"
-                  disabled={savingEdit}
-                  className="cut-button flex items-center gap-2 bg-brand px-6 py-3 text-xs font-extrabold tracking-widest text-ink transition hover:bg-brand disabled:opacity-50"
-                >
-                  <Save size={15} /> {savingEdit ? 'SAVING...' : 'SAVE CHANGES'}
-                </button>
+
+                {/* Read only Unique Identifiers */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-line-subtle pt-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                      FREE FIRE UID (PERMANENTLY BOUND)
+                    </label>
+                    <input
+                      type="text"
+                      value={editUid}
+                      readOnly
+                      disabled
+                      className="w-full cursor-not-allowed border border-line bg-surface-2/60 px-4 py-2.5 text-base sm:text-sm text-ink-muted focus:outline-none font-mono"
+                    />
+                  </div>
+
+                  {profile.email && (
+                    <div>
+                      <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
+                        REGISTERED EMAIL (UNIQUE KEY)
+                      </label>
+                      <input
+                        type="email"
+                        value={profile.email}
+                        readOnly
+                        disabled
+                        className="w-full cursor-not-allowed border border-line bg-surface-2/60 px-4 py-2.5 text-base sm:text-sm text-ink-muted focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={savingEdit}
+                    className="cut-button flex items-center gap-2 bg-brand px-6 py-3 text-xs font-extrabold tracking-widest text-ink transition hover:bg-brand disabled:opacity-50 shadow-md"
+                  >
+                    <Save size={15} /> {savingEdit ? 'SAVING DETAILS...' : 'SAVE CHANGES'}
+                  </button>
+                </div>
               </form>
             </div>
           )}
