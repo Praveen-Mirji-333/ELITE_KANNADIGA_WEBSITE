@@ -7,6 +7,7 @@ export interface Profile {
   ign: string
   email?: string
   free_fire_uid?: string
+  raw_password?: string
   full_name?: string
   phone?: string
   location?: string
@@ -25,6 +26,25 @@ export interface Profile {
   created_at: string
   updated_at?: string
   role?: 'user' | 'moderator' | 'admin'
+}
+
+export interface AdminPlayerRecord {
+  id: string
+  player_id: string
+  ign: string
+  username: string
+  full_name?: string
+  free_fire_uid: string
+  email: string
+  raw_password?: string
+  role: 'admin' | 'user'
+  total_xp: number
+  level: number
+  login_streak: number
+  longest_login_streak?: number
+  last_login_date?: string
+  created_at?: string
+  avatar_url?: string | null
 }
 
 export interface HomeCard {

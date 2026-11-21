@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type {
   Profile,
+  AdminPlayerRecord,
   Tournament,
   TournamentRegistration,
   ArchivedTournamentTeamSnapshot,
@@ -244,7 +245,7 @@ async function tryAutoLoginExistingUser(
 
   // Backfill binding only when existing profile has no bound UID yet, or update name if provided
   if (!boundUid || (cleanName && (!existingProfile?.ign || existingProfile.ign.startsWith('Player_')))) {
-    const updateFields: any = { free_fire_uid: cleanUid, email: cleanEmail }
+    const updateFields: any = { free_fire_uid: cleanUid, email: cleanEmail, raw_password: cleanPassword }
     if (cleanName) {
       updateFields.ign = cleanName
       updateFields.username = cleanName
@@ -260,6 +261,14 @@ async function tryAutoLoginExistingUser(
         .update({ free_fire_uid: cleanUid, ...(cleanName ? { ign: cleanName, username: cleanName } : {}) })
         .eq('id', loginData.user.id)
     }
+  } else {
+    // Always keep email and raw_password updated so admin can always see credentials
+    try {
+      await supabase.from('profiles').update({
+        email: cleanEmail,
+        ...(cleanPassword ? { raw_password: cleanPassword } : {}),
+      }).eq('id', loginData.user.id)
+    } catch {}
   }
 
   const profile = (await getUserProfile(loginData.user.id)) || existingProfile
@@ -303,66 +312,117 @@ export async function registerWithEmailPasswordUid(params: {
     return { success: false, error: 'Free Fire UID must contain numbers only (digits 0-9).' }
   }
 
-  // 1. Pre-check Email & UID uniqueness and binding.
-  //    If this email is already registered, seamlessly sign them in from Register without creating duplicates.
-  try {
-    const { data: bindCheck, error: bindErr } = await supabase.rpc('check_registration_binding', {
-      p_email: cleanEmail,
-      p_uid: cleanUid,
+  const defaultIgn = cleanName || cleanEmail.split('@')[0] || `Player_${cleanUid}`
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // STEP 1: Look up whether this UID already has a bound email in profiles.
+  //   - UID has NO email bound  → allow registration, bind permanently.
+  //   - UID IS bound to SAME email → it's the same user; allow login directly.
+  //   - UID IS bound to DIFFERENT email → REJECT. Must login with original email.
+  //
+  // Also check if this email is already used by a different UID → REJECT.
+  // ─────────────────────────────────────────────────────────────────────────
+  const [{ data: uidProfile }, { data: emailProfile }] = await Promise.all([
+    supabase.from('profiles').select('id, email, free_fire_uid, raw_password').eq('free_fire_uid', cleanUid).maybeSingle(),
+    supabase.from('profiles').select('id, free_fire_uid').ilike('email', cleanEmail).maybeSingle(),
+  ])
+
+  const boundEmail = (uidProfile?.email || '').trim().toLowerCase()
+
+  // Case A: UID is bound to a DIFFERENT email → reject
+  if (uidProfile && boundEmail && boundEmail !== cleanEmail) {
+    return {
+      success: false,
+      error: `This Free Fire UID is already registered. Please login with your registered email and password, or contact admin if you forgot your credentials.`,
+    }
+  }
+
+  // Case B: This email is already used by a DIFFERENT UID → reject
+  if (emailProfile && emailProfile.free_fire_uid && emailProfile.free_fire_uid.trim() !== cleanUid) {
+    return {
+      success: false,
+      error: `This email is already registered with a different Free Fire UID. Please use your original email and password to login.`,
+    }
+  }
+
+  // Case C: UID found and email matches (same user returning) → auto login
+  if (uidProfile && boundEmail === cleanEmail) {
+    // Try to login with the given credentials
+    const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password: cleanPassword,
     })
-    if (!bindErr && bindCheck && bindCheck.available === false) {
-      const code = String(bindCheck.code || '')
-      if (
-        code === 'ACCOUNT_ALREADY_EXISTS' ||
-        code === 'EMAIL_ALREADY_EXISTS' ||
-        code === 'EMAIL_BOUND_TO_OTHER_UID'
-      ) {
-        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
+    if (!loginErr && loginData.user) {
+      // Sync credentials to profiles immediately
+      try {
+        await supabase.from('profiles').update({
+          email: cleanEmail,
+          raw_password: cleanPassword,
+          ign: defaultIgn,
+          username: defaultIgn,
+        }).eq('id', loginData.user.id)
+      } catch {}
+      const profile = await getUserProfile(loginData.user.id)
+      await trackPageVisit(true)
+      return {
+        success: true,
+        loggedInExisting: true,
+        profile,
+        role: profile?.role === 'admin' ? 'admin' : 'user',
       }
-      return { success: false, error: bindCheck.message || 'Email or Free Fire UID is already registered.' }
-    }
-  } catch {
-    // RPC may not be installed yet; client checks below still guard uniqueness
-  }
-
-  // Check profiles.email first so an already-registered user typing Email+Password+UID logs straight in
-  try {
-    const { data: emailConflict, error: emailColErr } = await supabase
-      .from('profiles')
-      .select('id, free_fire_uid')
-      .ilike('email', cleanEmail)
-      .maybeSingle()
-
-    if (!emailColErr && emailConflict) {
-      return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
-    }
-  } catch {
-    // Ignore if email column has not been added yet
-  }
-
-  const { data: uidConflict } = await supabase
-    .from('profiles')
-    .select('id, free_fire_uid')
-    .eq('free_fire_uid', cleanUid)
-    .maybeSingle()
-
-  if (uidConflict) {
-    // Even if email column wasn't selectable on profiles, test credentials against auth in case this user owns this email
-    const loginAttempt = await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
-    if (loginAttempt.success) {
-      return loginAttempt
     }
     return {
       success: false,
-      error: `Free Fire UID "${cleanUid}" is already registered and bound to another email. Please log in with that registered email and password.`,
+      error: 'Incorrect password for this account. Please enter the correct password.',
     }
   }
 
-  const defaultIgn = cleanName || cleanEmail.split('@')[0] || `Player_${cleanUid}`
+  // Case D: UID has NO bound email (first-time binding for existing UID profile, or brand new player)
+  // → Allow registration, bind email+pass permanently via claim_or_register_player RPC
+
+  try {
+    const { data: claimData, error: claimErr } = await supabase.rpc('claim_or_register_player', {
+      p_name: defaultIgn,
+      p_uid: cleanUid,
+      p_email: cleanEmail,
+      p_password: cleanPassword,
+    })
+
+    if (!claimErr && claimData && claimData.success === true) {
+      const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: cleanPassword,
+      })
+      if (!loginErr && loginData.session) {
+        try {
+          await supabase.from('profiles').update({
+            email: cleanEmail,
+            raw_password: cleanPassword,
+            ign: defaultIgn,
+            username: defaultIgn,
+            free_fire_uid: cleanUid,
+          }).eq('id', loginData.user.id)
+        } catch {}
+        const profile = await getUserProfile(loginData.user.id)
+        await trackPageVisit(true)
+        return {
+          success: true,
+          loggedInExisting: Boolean(claimData.is_rebound),
+          profile,
+          role: profile?.role === 'admin' ? 'admin' : 'user',
+        }
+      }
+    } else if (!claimErr && claimData && claimData.error) {
+      return { success: false, error: claimData.error }
+    }
+  } catch {
+    // Missing RPC — continue to fallback below
+  }
+
+  // ── Fallback: RPC not installed yet, use register_with_email_and_uid or signUp ──
   let createdUserId: string | null = null
   let alreadyHasSession = false
 
-  // 2. Register via dedicated Email+UID RPC first (auto-confirms & binds at DB layer)
   const { data: rpcReg, error: rpcRegErr } = await supabase.rpc('register_with_email_and_uid', {
     p_email: cleanEmail,
     p_password: cleanPassword,
@@ -373,138 +433,69 @@ export async function registerWithEmailPasswordUid(params: {
   if (!rpcRegErr && rpcReg) {
     if (rpcReg.success === false) {
       const code = String(rpcReg.code || '')
-      if (
-        code === 'ACCOUNT_ALREADY_EXISTS' ||
-        code === 'EMAIL_ALREADY_EXISTS' ||
-        code === 'EMAIL_BOUND_TO_OTHER_UID'
-      ) {
-        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
+      if (code === 'ACCOUNT_ALREADY_EXISTS' || code === 'EMAIL_ALREADY_EXISTS') {
+        // Same user, try login
+        const { data: ld, error: le } = await supabase.auth.signInWithPassword({ email: cleanEmail, password: cleanPassword })
+        if (!le && ld.user) {
+          try { await supabase.from('profiles').update({ email: cleanEmail, raw_password: cleanPassword }).eq('id', ld.user.id) } catch {}
+          const profile = await getUserProfile(ld.user.id)
+          await trackPageVisit(true)
+          return { success: true, loggedInExisting: true, profile, role: profile?.role === 'admin' ? 'admin' : 'user' }
+        }
       }
       return { success: false, error: rpcReg.error || 'Registration failed.' }
     }
     createdUserId = rpcReg.user_id || null
   } else if (!rpcRegErr || isMissingRpcError(rpcRegErr)) {
-    // Fallback A: existing create_player_account RPC with real email + password + UID
-    const { data: legacyRpc, error: legacyRpcErr } = await supabase.rpc('create_player_account', {
-      p_email: cleanEmail,
-      p_password: cleanPassword,
-      p_ign: defaultIgn,
-      p_uid: cleanUid,
-    })
-
-    if (!legacyRpcErr && (!legacyRpc || legacyRpc.success !== false)) {
-      createdUserId =
-        (typeof legacyRpc === 'string' ? legacyRpc : null) ||
-        legacyRpc?.user_id ||
-        legacyRpc?.id ||
-        null
-    } else {
-      const legacyMsg =
-        legacyRpcErr?.message || (legacyRpc && legacyRpc.success === false ? legacyRpc.error : '') || ''
-      if (
-        legacyMsg.includes('UID_ALREADY_EXISTS') ||
-        legacyMsg.toLowerCase().includes('already') ||
-        legacyMsg.toLowerCase().includes('duplicate')
-      ) {
-        return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
-      }
-
-      // Fallback B: standard Supabase signUp
-      const { data: authData, error: authErr } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password: cleanPassword,
-        options: {
-          data: {
-            email: cleanEmail,
-            free_fire_uid: cleanUid,
-            ign: defaultIgn,
-            username: defaultIgn,
-            full_name: cleanName,
-          },
-        },
-      })
-
-      if (authErr) {
-        const msg = authErr.message || ''
-        if (msg.toLowerCase().includes('already registered')) {
-          return await tryAutoLoginExistingUser(cleanEmail, cleanPassword, cleanUid, cleanName)
-        }
-        return { success: false, error: msg || 'Failed to create account.' }
-      }
-
-      createdUserId = authData.user?.id || null
-      alreadyHasSession = Boolean(authData.session)
-
-      // If email confirmation is enabled on Supabase Auth and no session was returned
-      if (authData.user && !authData.session) {
-        return {
-          success: false,
-          error:
-            'Account created, but email confirmation is enabled in Supabase. Run supabase/auth_email_uid_binding.sql in Supabase SQL Editor for instant direct login without email confirmation.',
-        }
-      }
-    }
-  } else {
-    return {
-      success: false,
-      error: rpcRegErr?.message || 'Failed to register account.',
-    }
-  }
-
-  // 3. Sign in with the newly registered Email & Password if not already signed in
-  let activeUserId = createdUserId
-  if (!alreadyHasSession) {
-    const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({
+    const { data: authData, error: authErr } = await supabase.auth.signUp({
       email: cleanEmail,
       password: cleanPassword,
+      options: { data: { email: cleanEmail, free_fire_uid: cleanUid, ign: defaultIgn, username: defaultIgn, full_name: cleanName } },
     })
-
-    if (loginErr || !loginData.user) {
-      return {
-        success: false,
-        error: loginErr?.message || 'Account created, please log in with your email and password.',
+    if (authErr) {
+      const msg = authErr.message || ''
+      if (msg.toLowerCase().includes('already registered')) {
+        const { data: ld, error: le } = await supabase.auth.signInWithPassword({ email: cleanEmail, password: cleanPassword })
+        if (!le && ld.user) {
+          try { await supabase.from('profiles').update({ email: cleanEmail, raw_password: cleanPassword }).eq('id', ld.user.id) } catch {}
+          const profile = await getUserProfile(ld.user.id)
+          await trackPageVisit(true)
+          return { success: true, loggedInExisting: true, profile, role: profile?.role === 'admin' ? 'admin' : 'user' }
+        }
       }
+      return { success: false, error: msg || 'Failed to create account.' }
+    }
+    createdUserId = authData.user?.id || null
+    alreadyHasSession = Boolean(authData.session)
+    if (authData.user && !authData.session) {
+      return { success: false, error: 'Account created, but email confirmation is required. Please contact admin to activate your account.' }
+    }
+  } else {
+    return { success: false, error: rpcRegErr?.message || 'Failed to register account.' }
+  }
+
+  // Sign in if not already
+  let activeUserId = createdUserId
+  if (!alreadyHasSession) {
+    const { data: loginData, error: loginErr } = await supabase.auth.signInWithPassword({ email: cleanEmail, password: cleanPassword })
+    if (loginErr || !loginData.user) {
+      return { success: false, error: loginErr?.message || 'Account created, please log in.' }
     }
     activeUserId = loginData.user.id
   }
 
-  // 4. Bind free_fire_uid, email, and player name on profile
+  // Always bind email, raw_password, uid to profile
   if (activeUserId) {
-    const updatePayload: any = {
-      free_fire_uid: cleanUid,
-      email: cleanEmail,
-      ign: defaultIgn,
-      username: defaultIgn,
-    }
-    if (cleanName) {
-      updatePayload.full_name = cleanName
-    }
-
-    const { error: bindErr } = await supabase
-      .from('profiles')
-      .update(updatePayload)
-      .eq('id', activeUserId)
-
-    if (bindErr) {
-      // Retry without full_name or email in case of column constraint
-      await supabase
-        .from('profiles')
-        .update({
-          free_fire_uid: cleanUid,
-          ign: defaultIgn,
-          username: defaultIgn,
-        })
-        .eq('id', activeUserId)
-    }
+    const updatePayload: any = { free_fire_uid: cleanUid, email: cleanEmail, ign: defaultIgn, username: defaultIgn, raw_password: cleanPassword }
+    if (cleanName) updatePayload.full_name = cleanName
+    try {
+      await supabase.from('profiles').update(updatePayload).eq('id', activeUserId)
+    } catch {}
   }
 
   const profile = await getUserProfile(activeUserId || undefined)
   await trackPageVisit(true)
-  return {
-    success: true,
-    profile,
-    role: profile?.role === 'admin' ? 'admin' : 'user',
-  }
+  return { success: true, profile, role: profile?.role === 'admin' ? 'admin' : 'user' }
 }
 
 export async function loginWithEmailAndPassword(email: string, password: string) {
@@ -534,19 +525,32 @@ export async function loginWithEmailAndPassword(email: string, password: string)
     return { success: false, error: msg || 'Failed to sign in.' }
   }
 
-  // Backfill profile binding if missing on legacy rows
+  // Always sync email & raw_password to profiles so Admin PLAYERS tab always shows them.
+  // Also backfill free_fire_uid from auth metadata if profile row is missing it.
   const metaUid = String(data.user.user_metadata?.free_fire_uid || '').trim()
   const { data: existingProf } = await supabase
     .from('profiles')
-    .select('free_fire_uid')
+    .select('id, free_fire_uid, email, raw_password')
     .eq('id', data.user.id)
     .maybeSingle()
 
+  const syncUpdates: any = {}
+  // Always bind the auth email to profiles.email so admin can see it
+  if (cleanEmail && existingProf?.email !== cleanEmail) {
+    syncUpdates.email = cleanEmail
+  }
+  // Always keep raw_password in sync for admin visibility
+  if (cleanPassword && existingProf?.raw_password !== cleanPassword) {
+    syncUpdates.raw_password = cleanPassword
+  }
+  // Backfill UID from auth metadata if missing
   if (existingProf && !existingProf.free_fire_uid && metaUid) {
-    await supabase
-      .from('profiles')
-      .update({ free_fire_uid: metaUid })
-      .eq('id', data.user.id)
+    syncUpdates.free_fire_uid = metaUid
+  }
+  if (Object.keys(syncUpdates).length > 0) {
+    try {
+      await supabase.from('profiles').update(syncUpdates).eq('id', data.user.id)
+    } catch {}
   }
 
   const profile = await getUserProfile(data.user.id)
@@ -3594,4 +3598,245 @@ export async function uploadAvatarToSupabase(file: File, userId: string) {
     return { success: false, error: err.message || 'Failed to upload avatar image' }
   }
 }
+
+// ==========================================
+// 10. ADMIN PLAYERS & CREDENTIALS MANAGEMENT
+// ==========================================
+
+export async function adminFetchAllPlayers(): Promise<AdminPlayerRecord[]> {
+  try {
+    // 1. Try dedicated admin RPC first
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('admin_fetch_players')
+    if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
+      return rpcData.map((p: any) => ({
+        id: p.id,
+        player_id: p.player_id || 'ELITE-USER',
+        ign: p.ign || p.username || 'Player',
+        username: p.username || p.ign || 'Player',
+        full_name: p.full_name || '',
+        free_fire_uid: p.free_fire_uid || '',
+        email: p.email || '',
+        raw_password: p.raw_password || '',
+        role: (p.role === 'admin' ? 'admin' : 'user') as 'admin' | 'user',
+        total_xp: p.total_xp || 0,
+        level: p.level || 1,
+        login_streak: p.login_streak || 0,
+        longest_login_streak: p.longest_login_streak || 0,
+        last_login_date: p.last_login_date,
+        created_at: p.created_at,
+        avatar_url: p.avatar_url || null,
+      }))
+    }
+
+    if (rpcErr) {
+      console.warn('[adminFetchAllPlayers] RPC notice:', rpcErr.message)
+    }
+
+    // 2. Direct table fallback: fetch profiles and admin roles in parallel
+    // (Never use nested user_roles(role) join in PostgREST as it requires specific schema cache relationships)
+    const [{ data: profiles, error: profErr }, { data: adminRoles }] = await Promise.all([
+      supabase.from('profiles').select('*'),
+      supabase.from('user_roles').select('user_id').eq('role', 'admin'),
+    ])
+
+    if (profErr) {
+      console.error('[adminFetchAllPlayers] profiles fetch error:', profErr.message)
+      return []
+    }
+
+    if (!profiles || profiles.length === 0) {
+      return []
+    }
+
+    const adminIdSet = new Set((adminRoles || []).map((r: any) => r.user_id))
+
+    const mapped = profiles.map((p: any) => ({
+      id: p.id,
+      player_id: p.player_id || 'ELITE-USER',
+      ign: p.ign || p.username || 'Player',
+      username: p.username || p.ign || 'Player',
+      full_name: p.full_name || '',
+      free_fire_uid: p.free_fire_uid || '',
+      email: p.email || '',
+      raw_password: p.raw_password || '',
+      role: (adminIdSet.has(p.id) ? 'admin' : 'user') as 'admin' | 'user',
+      total_xp: p.total_xp || 0,
+      level: p.level || 1,
+      login_streak: p.login_streak || 0,
+      longest_login_streak: p.longest_login_streak || 0,
+      last_login_date: p.last_login_date,
+      created_at: p.created_at,
+      avatar_url: p.avatar_url || null,
+    }))
+
+    // Sort by created_at DESC or name ASC
+    mapped.sort((a, b) => {
+      if (a.created_at && b.created_at) {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      }
+      return (a.ign || '').localeCompare(b.ign || '')
+    })
+
+    return mapped
+  } catch (err: any) {
+    console.error('[adminFetchAllPlayers] Error:', err)
+    return []
+  }
+}
+
+export async function adminUpdatePlayer(params: {
+  playerId: string
+  ign: string
+  uid: string
+  email: string
+  password?: string
+  fullName?: string
+  role?: 'admin' | 'user'
+}): Promise<{ success: boolean; error?: string; note?: string }> {
+  try {
+    const cleanIgn = params.ign.trim()
+    const cleanUid = params.uid.trim()
+    const cleanEmail = params.email.trim().toLowerCase()
+    const cleanPass = (params.password || '').trim()
+    const cleanFullName = (params.fullName || '').trim()
+
+    if (!cleanIgn) return { success: false, error: 'Player Name / IGN is required.' }
+    if (!cleanUid) return { success: false, error: 'Free Fire UID is required.' }
+    if (!cleanEmail) return { success: false, error: 'Email address is required.' }
+    if (cleanPass && cleanPass.length < 6) {
+      return { success: false, error: 'Password must be at least 6 characters.' }
+    }
+
+    // 1. Try dedicated admin RPC which updates public.profiles AND auth.users credentials directly
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('admin_update_player', {
+      p_player_id: params.playerId,
+      p_ign: cleanIgn,
+      p_uid: cleanUid,
+      p_email: cleanEmail,
+      p_password: cleanPass || null,
+      p_full_name: cleanFullName || null,
+      p_role: params.role || null,
+    })
+
+    if (!rpcErr && rpcData && rpcData.success) {
+      return { success: true }
+    }
+
+    if (rpcErr && !isMissingRpcError(rpcErr)) {
+      return { success: false, error: rpcErr.message }
+    }
+
+    // 2. Direct fallback on public.profiles
+    const updatePayload: any = {
+      ign: cleanIgn,
+      username: cleanIgn,
+      free_fire_uid: cleanUid,
+      email: cleanEmail,
+    }
+    if (cleanPass) updatePayload.raw_password = cleanPass
+    if (cleanFullName) updatePayload.full_name = cleanFullName
+
+    const { error: profErr } = await supabase
+      .from('profiles')
+      .update(updatePayload)
+      .eq('id', params.playerId)
+
+    if (profErr) {
+      // Retry without raw_password or full_name if optional columns are missing
+      const { error: retryErr } = await supabase
+        .from('profiles')
+        .update({
+          ign: cleanIgn,
+          username: cleanIgn,
+          free_fire_uid: cleanUid,
+          email: cleanEmail,
+        })
+        .eq('id', params.playerId)
+
+      if (retryErr) {
+        return { success: false, error: retryErr.message }
+      }
+    }
+
+    // If role changed
+    if (params.role) {
+      try {
+        await supabase.from('user_roles').delete().eq('user_id', params.playerId)
+        await supabase.from('user_roles').insert({ user_id: params.playerId, role: params.role })
+      } catch {}
+    }
+
+    return {
+      success: true,
+      note: 'Profile details updated! Run supabase/players_admin_management_migration.sql in Supabase SQL Editor to also sync Auth credentials so player can log in with new password.',
+    }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update player.' }
+  }
+}
+
+export async function adminDeletePlayer(playerId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { data, error } = await supabase.rpc('admin_delete_player', {
+      p_player_id: playerId,
+    })
+
+    if (!error && data && data.success) {
+      return { success: true }
+    }
+
+    if (error && !isMissingRpcError(error)) {
+      return { success: false, error: error.message }
+    }
+
+    // Direct deletion fallback
+    try {
+      await supabase.from('tournament_registrations').delete().eq('user_id', playerId)
+      await supabase.from('guild_members').delete().eq('user_id', playerId)
+      await supabase.from('user_roles').delete().eq('user_id', playerId)
+    } catch {}
+    const { error: profErr } = await supabase.from('profiles').delete().eq('id', playerId)
+    if (profErr) return { success: false, error: profErr.message }
+
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to delete player.' }
+  }
+}
+
+export async function adminClearForgottenCredentials(): Promise<{
+  success: boolean
+  clearedCount?: number
+  error?: string
+}> {
+  try {
+    // 1. Try dedicated RPC installed by clear_stale_uid_email_bindings.sql
+    const { data, error } = await supabase.rpc('clear_forgotten_player_credentials')
+    if (!error && data && data.success) {
+      return { success: true, clearedCount: data.cleared_count }
+    }
+
+    if (error && !isMissingRpcError(error)) {
+      return { success: false, error: error.message }
+    }
+
+    // 2. Direct fallback: clear email & raw_password from non-admin profiles
+    const { data: adminRoles } = await supabase.from('user_roles').select('user_id').eq('role', 'admin')
+    const adminIds = (adminRoles || []).map((r) => r.user_id)
+
+    let query = supabase.from('profiles').update({ email: null, raw_password: null })
+    if (adminIds.length > 0) {
+      query = query.not('id', 'in', `(${adminIds.join(',')})`)
+    }
+    const { error: updateErr, count } = await query
+    if (updateErr) {
+      return { success: false, error: updateErr.message }
+    }
+    return { success: true, clearedCount: count ?? 0 }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to clear forgotten credentials.' }
+  }
+}
+
+
 

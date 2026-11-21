@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   ShieldCheck,
   Video,
@@ -8,7 +8,11 @@ import {
   Plus,
   Check,
   X,
+  Search,
   Eye,
+  EyeOff,
+  Copy,
+  Key,
   Trash2,
   Users,
   Award,
@@ -48,6 +52,7 @@ import {
   CommunityClip,
   TopTeamDetail,
   Profile,
+  AdminPlayerRecord,
   Guild,
   GuildMember,
   GuildChallenge,
@@ -105,6 +110,10 @@ import {
   findPlayerNameByUid,
   findPlayerProfileByUid,
   fetchAvatarMap,
+  adminFetchAllPlayers,
+  adminUpdatePlayer,
+  adminDeletePlayer,
+  adminClearForgottenCredentials,
   fetchSiteSetting,
   fetchSiteSettingText,
   updateSiteSetting,
@@ -120,7 +129,7 @@ interface AdminDashboardProps {
   onClose: () => void
 }
 
-type TabType = 'HOME_CMS' | 'TOURNAMENTS' | 'LEADERBOARD' | 'GUILD' | 'ACHIEVEMENTS' | 'CLIPS' | 'ANNOUNCEMENTS'
+type TabType = 'HOME_CMS' | 'TOURNAMENTS' | 'PLAYERS' | 'LEADERBOARD' | 'GUILD' | 'ACHIEVEMENTS' | 'CLIPS' | 'ANNOUNCEMENTS'
 
 export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<TabType>('HOME_CMS')
@@ -193,6 +202,46 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [adminRegP3Uid, setAdminRegP3Uid] = useState('')
   const [adminRegP4Name, setAdminRegP4Name] = useState('')
   const [adminRegP4Uid, setAdminRegP4Uid] = useState('')
+
+  // 2.5 Players Admin State
+  const [playersList, setPlayersList] = useState<AdminPlayerRecord[]>([])
+  const [loadingPlayers, setLoadingPlayers] = useState(false)
+  const [accountSearchQuery, setAccountSearchQuery] = useState('')
+  const [playerRoleFilter, setPlayerRoleFilter] = useState<'ALL' | 'USER' | 'ADMIN'>('ALL')
+  const [editingPlayer, setEditingPlayer] = useState<AdminPlayerRecord | null>(null)
+  const [editPlayerForm, setEditPlayerForm] = useState({
+    ign: '',
+    uid: '',
+    email: '',
+    password: '',
+    fullName: '',
+    role: 'user' as 'admin' | 'user',
+  })
+  const [showEditPass, setShowEditPass] = useState(false)
+  const [savingPlayer, setSavingPlayer] = useState(false)
+  const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({})
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [deletingPlayer, setDeletingPlayer] = useState<AdminPlayerRecord | null>(null)
+  const [isDeletingPlayer, setIsDeletingPlayer] = useState(false)
+
+  const filteredPlayers = useMemo(() => {
+    return playersList.filter((p) => {
+      if (playerRoleFilter === 'USER' && p.role === 'admin') return false
+      if (playerRoleFilter === 'ADMIN' && p.role !== 'admin') return false
+
+      const q = accountSearchQuery.trim().toLowerCase()
+      if (!q) return true
+
+      return (
+        (p.ign || '').toLowerCase().includes(q) ||
+        (p.username || '').toLowerCase().includes(q) ||
+        (p.free_fire_uid || '').toLowerCase().includes(q) ||
+        (p.email || '').toLowerCase().includes(q) ||
+        (p.player_id || '').toLowerCase().includes(q) ||
+        (p.full_name || '').toLowerCase().includes(q)
+      )
+    })
+  }, [playersList, playerRoleFilter, accountSearchQuery])
 
   // 3. Leaderboard State & Edit State
   const [lbSections, setLbSections] = useState<LeaderboardSection[]>([])
@@ -403,9 +452,116 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     }
   }
 
+  // ==========================================
+  // PLAYERS & CREDENTIALS ADMIN HANDLERS
+  // ==========================================
+  async function loadPlayersData() {
+    setLoadingPlayers(true)
+    const list = await adminFetchAllPlayers()
+    setPlayersList(list)
+    setLoadingPlayers(false)
+  }
+
+  const handleCopyText = (key: string, text: string) => {
+    if (!text) return
+    navigator.clipboard.writeText(text)
+    setCopiedKey(key)
+    setTimeout(() => setCopiedKey(null), 2000)
+  }
+
+  const toggleShowPassword = (playerId: string) => {
+    setShowPasswordMap((prev) => ({
+      ...prev,
+      [playerId]: !prev[playerId],
+    }))
+  }
+
+  const handleStartEditPlayer = (p: AdminPlayerRecord) => {
+    setEditingPlayer(p)
+    setEditPlayerForm({
+      ign: p.ign || '',
+      uid: p.free_fire_uid || '',
+      email: p.email || '',
+      password: p.raw_password || '',
+      fullName: p.full_name || '',
+      role: p.role || 'user',
+    })
+    setShowEditPass(false)
+  }
+
+  const handleSavePlayer = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingPlayer) return
+
+    setSavingPlayer(true)
+    const res = await adminUpdatePlayer({
+      playerId: editingPlayer.id,
+      ign: editPlayerForm.ign,
+      uid: editPlayerForm.uid,
+      email: editPlayerForm.email,
+      password: editPlayerForm.password,
+      fullName: editPlayerForm.fullName,
+      role: editPlayerForm.role,
+    })
+    setSavingPlayer(false)
+
+    if (res.success) {
+      showNotification(
+        res.note ||
+          `Player "${editPlayerForm.ign}" updated! Credentials synced in DB — player must login with new credentials.`
+      )
+      setEditingPlayer(null)
+      loadPlayersData()
+    } else {
+      showNotification(res.error || 'Failed to update player', 'error')
+    }
+  }
+
+  const handleConfirmDeletePlayer = async () => {
+    if (!deletingPlayer) return
+
+    setIsDeletingPlayer(true)
+    const res = await adminDeletePlayer(deletingPlayer.id)
+    setIsDeletingPlayer(false)
+
+    if (res.success) {
+      showNotification(`Player "${deletingPlayer.ign}" deleted successfully!`)
+      setDeletingPlayer(null)
+      loadPlayersData()
+    } else {
+      showNotification(res.error || 'Failed to delete player', 'error')
+    }
+  }
+
+  const [clearingStaleCredentials, setClearingStaleCredentials] = useState(false)
+  const [showClearCredentialsModal, setShowClearCredentialsModal] = useState(false)
+
+  const handleClearForgottenCredentials = async () => {
+    setClearingStaleCredentials(true)
+    const res = await adminClearForgottenCredentials()
+    setClearingStaleCredentials(false)
+    setShowClearCredentialsModal(false)
+
+    if (res.success) {
+      showNotification('Cleared forgotten credentials for non-admin accounts! Players can now re-claim and register their UIDs.')
+      loadPlayersData()
+    } else {
+      showNotification(res.error || 'Failed to clear credentials', 'error')
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab === 'PLAYERS') {
+      loadPlayersData()
+    }
+  }, [activeTab])
+
   async function loadAllAdminData() {
     setLoading(true)
     setMsg(null)
+
+    // Load Players for Admin
+    await loadPlayersData()
 
     // Load Home Cards
     const cards = await fetchHomeCards()
@@ -1503,6 +1659,12 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
       label: `Tournaments${showLiveSection ? ' · Live' : ''}`,
       icon: Trophy,
     },
+    {
+      id: 'PLAYERS',
+      label: 'Players',
+      icon: Users,
+      count: playersList.length,
+    },
     { id: 'ANNOUNCEMENTS', label: 'ANNOUNCEMENTS', icon: Megaphone },
     { id: 'LEADERBOARD', label: 'Leaderboard', icon: Layers },
     {
@@ -2145,6 +2307,574 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   </button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* 2.5 PLAYERS TAB (ADMIN CREDENTIALS & ACCOUNT MANAGEMENT) */}
+          {/* ============================================================ */}
+          {activeTab === 'PLAYERS' && (
+            <div className="space-y-6">
+              {/* Header Banner */}
+              <div className="border border-brand bg-brand-muted p-5 sm:p-6 shadow-sm">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg border border-brand bg-surface text-brand-bright shadow-sm">
+                      <Users size={24} />
+                    </span>
+                    <div>
+                      <h4 className="font-display text-xl sm:text-2xl font-extrabold text-ink">
+                        PLAYERS & CREDENTIALS MANAGEMENT
+                      </h4>
+                      <p className="text-xs text-ink-muted mt-0.5 max-w-2xl">
+                        View all registered player names, Free Fire UIDs, emails, and passwords.
+                        Since players do not have an automated password recovery flow, Admin can directly view, update,
+                        or reset passwords and credentials here. Any changes update the database and Auth immediately.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowClearCredentialsModal(true)}
+                      className="flex items-center gap-1.5 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-400 hover:bg-amber-500/20 transition"
+                      title="Clear forgotten credentials from non-admin accounts so players can re-claim their UIDs"
+                    >
+                      <Unlock size={14} />
+                      CLEAR FORGOTTEN EMAILS
+                    </button>
+                    <button
+                      type="button"
+                      onClick={loadPlayersData}
+                      disabled={loadingPlayers}
+                      className="flex items-center gap-2 border border-line bg-surface px-4 py-2 text-xs font-bold text-ink hover:bg-surface-2 transition shrink-0"
+                    >
+                      <RefreshCw size={14} className={loadingPlayers ? 'animate-spin text-brand-bright' : ''} />
+                      {loadingPlayers ? 'REFRESHING...' : 'REFRESH LIST'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Stats Bar */}
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="border border-line-subtle bg-surface/80 p-3 rounded">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Total Players</p>
+                    <p className="font-display mt-0.5 text-2xl font-extrabold text-brand-bright">{playersList.length}</p>
+                  </div>
+                  <div className="border border-line-subtle bg-surface/80 p-3 rounded">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Regular Users</p>
+                    <p className="font-display mt-0.5 text-2xl font-extrabold text-ink">
+                      {playersList.filter((p) => p.role !== 'admin').length}
+                    </p>
+                  </div>
+                  <div className="border border-line-subtle bg-surface/80 p-3 rounded">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Admins</p>
+                    <p className="font-display mt-0.5 text-2xl font-extrabold text-brand-bright">
+                      {playersList.filter((p) => p.role === 'admin').length}
+                    </p>
+                  </div>
+                  <div className="border border-line-subtle bg-surface/80 p-3 rounded">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Matching Filter</p>
+                    <p className="font-display mt-0.5 text-2xl font-extrabold text-ink">
+                      {filteredPlayers.length}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Search & Filter Toolbar */}
+              <div className="surface flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between border border-line-subtle">
+                <div className="relative flex-1 max-w-md">
+                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
+                  <input
+                    type="text"
+                    value={accountSearchQuery}
+                    onChange={(e) => setAccountSearchQuery(e.target.value)}
+                    placeholder="Search player name, UID, email, real name..."
+                    className="w-full border border-line bg-surface-2 py-2 pl-9 pr-8 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                  />
+                  {accountSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setAccountSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink text-xs"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-ink-subtle uppercase">Role:</span>
+                  {(['ALL', 'USER', 'ADMIN'] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setPlayerRoleFilter(r)}
+                      className={`px-3 py-1.5 text-xs font-bold tracking-wider uppercase transition ${
+                        playerRoleFilter === r
+                          ? 'bg-brand text-ink'
+                          : 'border border-line bg-surface text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {r === 'ALL' ? 'All' : r === 'USER' ? 'Players' : 'Admins'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Players Table / List */}
+              {loadingPlayers && playersList.length === 0 ? (
+                <div className="card flex min-h-[220px] flex-col items-center justify-center p-8 text-center border border-line-subtle">
+                  <RefreshCw size={24} className="animate-spin text-brand-bright" />
+                  <p className="mt-3 text-sm font-bold text-ink">Loading registered players...</p>
+                </div>
+              ) : filteredPlayers.length === 0 ? (
+                <div className="card flex min-h-[220px] flex-col items-center justify-center p-8 text-center border border-line-subtle">
+                  <Users size={28} className="text-ink-subtle" />
+                  <p className="mt-3 text-sm font-bold text-ink">No players found</p>
+                  <p className="mt-1 text-xs text-ink-subtle">
+                    {accountSearchQuery
+                      ? `No players matched "${accountSearchQuery}". Try clearing the search.`
+                      : 'No player accounts currently registered in the database.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto border border-line-subtle bg-surface">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-line bg-surface-2 text-ink-muted">
+                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Player (IGN & Name)</th>
+                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Free Fire UID</th>
+                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Registered Email</th>
+                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Password</th>
+                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Role</th>
+                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Level & XP</th>
+                        <th className="py-3 px-4 font-bold tracking-wider uppercase text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line-subtle">
+                      {filteredPlayers.map((player) => {
+                        const isPwRevealed = Boolean(showPasswordMap[player.id])
+                        const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
+
+                        return (
+                          <tr key={player.id} className="hover:bg-surface-2/60 transition">
+                            {/* Player Column */}
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-3">
+                                {player.avatar_url ? (
+                                  <img
+                                    src={player.avatar_url}
+                                    alt={player.ign}
+                                    className="h-9 w-9 rounded-full border border-brand object-cover shrink-0"
+                                  />
+                                ) : (
+                                  <div className="h-9 w-9 rounded-full border border-brand bg-brand flex items-center justify-center text-xs font-extrabold text-ink shrink-0">
+                                    {(player.ign || 'P').slice(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <strong className="text-sm font-bold text-ink truncate max-w-[160px]">
+                                      {player.ign}
+                                    </strong>
+                                    <span className="border border-line bg-surface-3 px-1.5 py-0.2 text-[10px] font-mono text-ink-muted">
+                                      {player.player_id}
+                                    </span>
+                                  </div>
+                                  {player.full_name && (
+                                    <p className="text-[11px] text-ink-muted truncate max-w-[180px]">
+                                      {player.full_name}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* UID Column */}
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono text-xs font-bold text-brand-bright bg-surface-2 px-2 py-1 border border-line-subtle rounded">
+                                  {player.free_fire_uid || 'N/A'}
+                                </span>
+                                {player.free_fire_uid && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
+                                    title="Copy UID"
+                                    className="p-1 text-ink-subtle hover:text-ink transition"
+                                  >
+                                    {copiedKey === `uid_${player.id}` ? (
+                                      <Check size={13} className="text-brand-bright" />
+                                    ) : (
+                                      <Copy size={13} />
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Email Column */}
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-1.5 max-w-[200px]">
+                                <span className="truncate text-ink font-medium">
+                                  {player.email || 'No email bound'}
+                                </span>
+                                {player.email && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyText(`email_${player.id}`, player.email)}
+                                    title="Copy Email"
+                                    className="p-1 text-ink-subtle hover:text-ink transition shrink-0"
+                                  >
+                                    {copiedKey === `email_${player.id}` ? (
+                                      <Check size={13} className="text-brand-bright" />
+                                    ) : (
+                                      <Copy size={13} />
+                                    )}
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+
+                            {/* Password Column */}
+                            <td className="py-3 px-4">
+                              {hasPw ? (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono text-xs font-semibold px-2 py-1 bg-surface-2 border border-line-subtle rounded text-ink select-all">
+                                    {isPwRevealed ? player.raw_password : '••••••••'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleShowPassword(player.id)}
+                                    title={isPwRevealed ? 'Hide Password' : 'Show Password'}
+                                    className="p-1 text-ink-subtle hover:text-ink transition"
+                                  >
+                                    {isPwRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
+                                    title="Copy Password"
+                                    className="p-1 text-ink-subtle hover:text-ink transition"
+                                  >
+                                    {copiedKey === `pw_${player.id}` ? (
+                                      <Check size={13} className="text-brand-bright" />
+                                    ) : (
+                                      <Copy size={13} />
+                                    )}
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[11px] text-ink-subtle italic">
+                                    •••••••• (Hashed)
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStartEditPlayer(player)}
+                                    className="text-[10px] font-bold text-brand-bright hover:underline"
+                                  >
+                                    Set Pass
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+
+                            {/* Role Column */}
+                            <td className="py-3 px-4">
+                              <span
+                                className={`inline-block px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded ${
+                                  player.role === 'admin'
+                                    ? 'border border-brand bg-brand-muted text-brand-bright'
+                                    : 'border border-line bg-surface-3 text-ink-muted'
+                                }`}
+                              >
+                                {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
+                              </span>
+                            </td>
+
+                            {/* Level & XP Column */}
+                            <td className="py-3 px-4">
+                              <div>
+                                <span className="font-bold text-ink">LVL {player.level || 1}</span>
+                                <span className="text-ink-subtle text-[11px] block">
+                                  {player.total_xp?.toLocaleString() || 0} XP &bull; {player.login_streak || 0}d streak
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Actions Column */}
+                            <td className="py-3 px-4 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditPlayer(player)}
+                                  className="flex items-center gap-1 border border-brand-border bg-brand-muted px-2.5 py-1 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink transition"
+                                  title="Edit player credentials & details"
+                                >
+                                  <Edit2 size={12} /> Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingPlayer(player)}
+                                  className="flex items-center gap-1 border border-line bg-surface-2 px-2 py-1 text-xs font-bold text-ink-muted hover:border-brand hover:text-brand-bright transition"
+                                  title="Delete player account"
+                                >
+                                  <Trash2 size={12} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Edit Player Modal */}
+              {editingPlayer && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+                  <div className="relative w-full max-w-lg modal-panel border border-brand bg-surface p-6 shadow-2xl">
+                    <button
+                      type="button"
+                      onClick={() => setEditingPlayer(null)}
+                      className="absolute right-4 top-4 text-ink-subtle hover:text-ink transition"
+                    >
+                      <X size={18} />
+                    </button>
+
+                    <div className="flex items-center gap-2.5 border-b border-line-subtle pb-3">
+                      <Key size={18} className="text-brand-bright" />
+                      <div>
+                        <h4 className="font-display text-lg font-extrabold text-ink">
+                          EDIT PLAYER & LOGIN CREDENTIALS
+                        </h4>
+                        <p className="text-xs text-ink-subtle">
+                          ID: <span className="font-mono text-brand-bright">{editingPlayer.player_id}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="my-3 border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
+                      <strong>⚠️ DIRECT DB & AUTH SYNC:</strong> If you change the <strong>Email</strong> or{' '}
+                      <strong>Password</strong>, the credentials are immediately updated in the database. The player must
+                      log in using the new email & password.
+                    </div>
+
+                    <form onSubmit={handleSavePlayer} className="space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                            Player Name / IGN *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={editPlayerForm.ign}
+                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, ign: e.target.value })}
+                            placeholder="e.g. DEVA, RAJESH FF"
+                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                            Free Fire UID *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={editPlayerForm.uid}
+                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, uid: e.target.value.replace(/\s+/g, '') })}
+                            placeholder="e.g. 5384021396"
+                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs font-mono text-ink focus:border-brand focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                            Registered Email *
+                          </label>
+                          <input
+                            type="email"
+                            required
+                            value={editPlayerForm.email}
+                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, email: e.target.value })}
+                            placeholder="player@example.com"
+                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                            Account Password *
+                          </label>
+                          <div className="relative">
+                            <input
+                              type={showEditPass ? 'text' : 'password'}
+                              required
+                              minLength={6}
+                              value={editPlayerForm.password}
+                              onChange={(e) => setEditPlayerForm({ ...editPlayerForm, password: e.target.value })}
+                              placeholder="••••••••"
+                              className="w-full border border-line bg-surface-2 py-2 pl-3 pr-8 text-xs font-mono text-ink focus:border-brand focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowEditPass(!showEditPass)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink"
+                            >
+                              {showEditPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                            </button>
+                          </div>
+                          <span className="text-[10px] text-ink-subtle block mt-0.5">
+                            Min 6 chars. Encrypted directly in auth.users.
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                            Full Real Name
+                          </label>
+                          <input
+                            type="text"
+                            value={editPlayerForm.fullName}
+                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, fullName: e.target.value })}
+                            placeholder="Player's actual name"
+                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                            Account Role
+                          </label>
+                          <select
+                            value={editPlayerForm.role}
+                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, role: e.target.value as 'admin' | 'user' })}
+                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                          >
+                            <option value="user">Regular Player (USER)</option>
+                            <option value="admin">Administrator (ADMIN)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 flex items-center justify-end gap-2 border-t border-line-subtle pt-4">
+                        <button
+                          type="button"
+                          onClick={() => setEditingPlayer(null)}
+                          className="border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-muted hover:text-ink transition"
+                        >
+                          CANCEL
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={savingPlayer}
+                          className="btn-primary px-5 py-2 text-xs font-extrabold uppercase disabled:opacity-50 flex items-center gap-1.5"
+                        >
+                          <Save size={14} />
+                          {savingPlayer ? 'SAVING & UPDATING...' : 'SAVE & UPDATE CREDENTIALS'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* Delete Player Confirmation Dialog */}
+              {deletingPlayer && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+                  <div className="relative w-full max-w-md modal-panel border border-brand bg-surface p-6 shadow-2xl space-y-4">
+                    <div className="flex items-center gap-2.5 text-brand-bright">
+                      <Trash2 size={20} />
+                      <h4 className="font-display text-lg font-extrabold text-ink">DELETE PLAYER ACCOUNT</h4>
+                    </div>
+
+                    <p className="text-xs text-ink leading-relaxed">
+                      Are you sure you want to permanently delete player{' '}
+                      <strong className="text-brand-bright">{deletingPlayer.ign}</strong>{' '}
+                      (UID: <span className="font-mono font-bold">{deletingPlayer.free_fire_uid || 'N/A'}</span>)?
+                    </p>
+
+                    <p className="text-[11px] text-ink-muted">
+                      This will remove their profile, tournament registrations, guild memberships, and login credentials from the database.
+                    </p>
+
+                    <div className="flex items-center justify-end gap-2 border-t border-line-subtle pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setDeletingPlayer(null)}
+                        className="border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-muted hover:text-ink transition"
+                      >
+                        CANCEL
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleConfirmDeletePlayer}
+                        disabled={isDeletingPlayer}
+                        className="btn-primary bg-brand px-4 py-2 text-xs font-extrabold uppercase text-ink hover:bg-brand disabled:opacity-50"
+                      >
+                        {isDeletingPlayer ? 'DELETING...' : 'YES, PERMANENTLY DELETE'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Clear Forgotten Credentials Confirmation Dialog */}
+              {showClearCredentialsModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+                  <div className="relative w-full max-w-md modal-panel border border-brand bg-surface p-6 shadow-2xl space-y-4">
+                    <div className="flex items-center gap-2.5 text-amber-400">
+                      <Unlock size={20} />
+                      <h4 className="font-display text-lg font-extrabold text-ink">CLEAR FORGOTTEN EMAILS</h4>
+                    </div>
+
+                    <p className="text-xs text-ink leading-relaxed">
+                      This will clear placeholder or forgotten email and password bindings from all non-admin player profiles.
+                      When players register again with their Free Fire UID, their new Email and Password will automatically bind to their existing profile and stats.
+                    </p>
+
+                    <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded text-xs text-amber-300">
+                      <strong>Safe action:</strong> Admin accounts, player Free Fire UIDs, in-game names, tournament history, levels, and XP will <strong>NOT</strong> be deleted.
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 border-t border-line-subtle pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowClearCredentialsModal(false)}
+                        disabled={clearingStaleCredentials}
+                        className="border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-muted hover:text-ink transition"
+                      >
+                        CANCEL
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearForgottenCredentials}
+                        disabled={clearingStaleCredentials}
+                        className="btn-primary bg-amber-500 text-black hover:bg-amber-600 px-4 py-2 text-xs font-extrabold uppercase disabled:opacity-50 flex items-center gap-1.5"
+                      >
+                        {clearingStaleCredentials ? (
+                          <>
+                            <RefreshCw size={13} className="animate-spin" />
+                            CLEARING...
+                          </>
+                        ) : (
+                          'YES, CLEAR FORGOTTEN EMAILS'
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
