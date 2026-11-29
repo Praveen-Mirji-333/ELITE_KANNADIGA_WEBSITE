@@ -288,12 +288,12 @@ export default function GuildsPage() {
   // Admin: Delete Guild Member Handler
   const handleDeleteGuildPlayer = async (memberId: string, userId?: string) => {
     if (!confirm(`Are you sure you want to remove this player from ${guildInfo?.guild?.name || 'this guild'}?`)) return
-    const res = await deleteGuildMember(memberId, userId)
+    const res = await deleteGuildMember(memberId, userId, guildInfo?.guild?.id)
     if (res.success) {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('site_settings_updated'))
       }
-      showNotification(`Player removed from ${guildInfo?.guild?.name || 'guild'}.`, 'success')
+      showNotification(`Player removed from ${guildInfo?.guild?.name || 'guild'} and roster rankings re-arranged.`, 'success')
       if (guildInfo?.guild?.id) {
         await handleSelectGuild(guildInfo.guild.id)
         const freshGuilds = await fetchAllGuilds()

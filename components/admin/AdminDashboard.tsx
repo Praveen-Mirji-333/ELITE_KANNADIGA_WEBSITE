@@ -1514,12 +1514,12 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
   const handleDeleteGuildPlayer = async (memberId: string, userId?: string) => {
     if (!confirm(`Are you sure you want to remove this player from ${guildInfo?.name || 'this guild'}?`)) return
-    const res = await deleteGuildMember(memberId, userId)
+    const res = await deleteGuildMember(memberId, userId, guildInfo?.id)
     if (res.success) {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('site_settings_updated'))
       }
-      showNotification(`Player removed from ${guildInfo?.name || 'guild'}.`)
+      showNotification(`Player removed from ${guildInfo?.name || 'guild'} and roster rankings re-arranged.`)
       if (guildInfo?.id) {
         await handleSelectGuild(guildInfo.id)
         const updatedList = await fetchAllGuilds()

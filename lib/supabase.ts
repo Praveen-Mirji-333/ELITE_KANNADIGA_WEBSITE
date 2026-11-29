@@ -3013,17 +3013,114 @@ export async function updateGuildMemberDetails(
   }
 }
 
-export async function deleteGuildMember(memberId: string, userId?: string) {
+export function getGuildRoleForPosition(position: number): string {
+  return GUILD_ROLES[position - 1]?.name ?? '👤 Member'
+}
+
+async function rebalanceGuildRoster(
+  guildId: string,
+  memberMeta: Record<string, GuildMemberMetaRecord>
+) {
+  const { data: remainingRows, error: fetchErr } = await supabase
+    .from('guild_members')
+    .select('id, user_id, guild_role, glory_contributed, kills')
+    .eq('guild_id', guildId)
+    .order('glory_contributed', { ascending: false })
+
+  if (fetchErr || !remainingRows) return
+
+  // Preserve the same ordering shown in fetchGuildWithMembers before re-numbering
+  const ordered = remainingRows.map((row: any, idx: number) => {
+    const meta = memberMeta[row.id] || memberMeta[row.user_id] || {}
+    const ranking = typeof meta.ranking === 'number' ? meta.ranking : idx + 1
+    return { row, meta, ranking }
+  })
+
+  ordered.sort((a, b) => {
+    if (a.ranking !== b.ranking) return a.ranking - b.ranking
+    return (b.row.glory_contributed || 0) - (a.row.glory_contributed || 0)
+  })
+
+  const dbUpdates: PromiseLike<any>[] = []
+
+  ordered.forEach((item, idx) => {
+    const nextRanking = idx + 1
+    const nextRole = getGuildRoleForPosition(nextRanking)
+    const nextDbRole = mapToDbGuildRole(nextRole)
+
+    const updatedMeta: GuildMemberMetaRecord = {
+      ...item.meta,
+      ranking: nextRanking,
+      guild_role: nextRole,
+    }
+    memberMeta[item.row.id] = updatedMeta
+    if (item.row.user_id) {
+      memberMeta[item.row.user_id] = updatedMeta
+    }
+
+    if (item.row.guild_role !== nextDbRole) {
+      dbUpdates.push(
+        supabase
+          .from('guild_members')
+          .update({ guild_role: nextDbRole })
+          .eq('id', item.row.id)
+      )
+    }
+  })
+
+  const nextLeaderId = ordered[0]?.row?.user_id || null
+  dbUpdates.push(
+    supabase
+      .from('guilds')
+      .update({ leader_id: nextLeaderId })
+      .eq('id', guildId)
+  )
+
+  if (dbUpdates.length > 0) {
+    await Promise.allSettled(dbUpdates)
+  }
+}
+
+export async function deleteGuildMember(memberId: string, userId?: string, guildId?: string) {
   try {
+    let targetGuildId = guildId
+    let targetUserId = userId
+
+    if (!targetGuildId || !targetUserId) {
+      const { data: existingRow } = await supabase
+        .from('guild_members')
+        .select('guild_id, user_id')
+        .eq('id', memberId)
+        .maybeSingle()
+      if (existingRow) {
+        targetGuildId = targetGuildId || existingRow.guild_id
+        targetUserId = targetUserId || existingRow.user_id
+      }
+    }
+
     const { error } = await supabase.from('guild_members').delete().eq('id', memberId)
     if (error) return { success: false, error: error.message }
 
-    const rawMeta = await fetchSiteSettingJson<Record<string, any>>('guild_member_meta', {})
-    const memberMeta: Record<string, any> =
+    const rawMeta = await fetchSiteSettingJson<Record<string, GuildMemberMetaRecord>>('guild_member_meta', {})
+    const memberMeta: Record<string, GuildMemberMetaRecord> =
       rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? { ...rawMeta } : {}
 
     delete memberMeta[memberId]
-    if (userId) delete memberMeta[userId]
+    if (targetUserId) {
+      const { data: otherMembership } = await supabase
+        .from('guild_members')
+        .select('id')
+        .eq('user_id', targetUserId)
+        .limit(1)
+      if (!otherMembership || otherMembership.length === 0) {
+        delete memberMeta[targetUserId]
+      }
+    }
+
+    if (targetGuildId) {
+      await rebalanceGuildRoster(targetGuildId, memberMeta)
+    }
+
     await updateSiteSettingJson('guild_member_meta', memberMeta)
 
     return { success: true }
@@ -3775,13 +3872,42 @@ export async function adminUpdatePlayer(params: {
   }
 }
 
+async function rebalanceAfterPlayerRemoval(
+  playerId: string,
+  affectedMemberships: { id: string; guild_id: string }[] | null | undefined
+) {
+  if (!affectedMemberships || affectedMemberships.length === 0) return
+
+  const rawMeta = await fetchSiteSettingJson<Record<string, GuildMemberMetaRecord>>('guild_member_meta', {})
+  const memberMeta: Record<string, GuildMemberMetaRecord> =
+    rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? { ...rawMeta } : {}
+
+  delete memberMeta[playerId]
+  for (const m of affectedMemberships) {
+    delete memberMeta[m.id]
+  }
+
+  const guildIds = Array.from(new Set(affectedMemberships.map((m) => m.guild_id).filter(Boolean)))
+  for (const gid of guildIds) {
+    await rebalanceGuildRoster(gid, memberMeta)
+  }
+
+  await updateSiteSettingJson('guild_member_meta', memberMeta)
+}
+
 export async function adminDeletePlayer(playerId: string): Promise<{ success: boolean; error?: string }> {
   try {
+    const { data: affectedMemberships } = await supabase
+      .from('guild_members')
+      .select('id, guild_id')
+      .eq('user_id', playerId)
+
     const { data, error } = await supabase.rpc('admin_delete_player', {
       p_player_id: playerId,
     })
 
     if (!error && data && data.success) {
+      await rebalanceAfterPlayerRemoval(playerId, affectedMemberships)
       return { success: true }
     }
 
@@ -3798,6 +3924,7 @@ export async function adminDeletePlayer(playerId: string): Promise<{ success: bo
     const { error: profErr } = await supabase.from('profiles').delete().eq('id', playerId)
     if (profErr) return { success: false, error: profErr.message }
 
+    await rebalanceAfterPlayerRemoval(playerId, affectedMemberships)
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to delete player.' }
