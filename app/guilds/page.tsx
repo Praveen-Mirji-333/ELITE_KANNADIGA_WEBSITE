@@ -28,6 +28,7 @@ import {
   MIN_CHALLENGE_GLORY,
   GUILD_RANK_TIERS,
   getGuildRoleRank,
+  getGuildTierTheme,
   getHighestGloryMember,
   canMemberChallengeTarget,
   getMemberChallengeSummary,
@@ -737,23 +738,26 @@ export default function GuildsPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 pt-1">
                 {GUILD_RANK_TIERS.map((tier) => {
                   const isMine = myChallengeSummary?.myTier === tier.rank
+                  const tierTheme = getGuildTierTheme(tier.rank, tier.rank)
                   return (
                     <div
                       key={tier.rank}
                       className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition ${
+                        tierTheme.ladderTileClass
+                      } ${
                         isMine
-                          ? 'border-brand bg-brand-muted/40 shadow-sm ring-1 ring-brand'
-                          : 'border-line bg-surface-2'
+                          ? 'ring-2 ring-brand shadow-sm'
+                          : ''
                       }`}
                     >
-                      <span className="text-[10px] font-black uppercase text-brand-bright tracking-wider">
+                      <span className={`text-[10px] font-black uppercase tracking-wider ${tierTheme.ladderLabelClass}`}>
                         Priority #{tier.rank}
                       </span>
                       <span className="text-xs font-extrabold text-ink mt-0.5 truncate w-full" title={tier.fullRole}>
                         {tier.fullRole}
                       </span>
                       {isMine && (
-                        <span className="mt-1 inline-block rounded bg-brand px-1.5 py-0.2 text-[9px] font-extrabold uppercase text-ink">
+                        <span className="mt-1 inline-block rounded bg-brand px-1.5 py-0.2 text-[9px] font-extrabold uppercase text-white">
                           Your Rank
                         </span>
                       )}
@@ -897,7 +901,7 @@ export default function GuildsPage() {
                   normalizeGuildRole(m.guild_role)
                     .replace(/[^\p{L}\-\s]/gu, '')
                     .trim() || 'Member'
-                const isLeader = roleRank === 1
+                const tierTheme = getGuildTierTheme(roleRank, assignedRank)
                 const isTopMember = Boolean(highestGloryMember && highestGloryMember.id === m.id)
 
                 const isTargetNextTier =
@@ -936,16 +940,10 @@ export default function GuildsPage() {
                 return (
                   <div
                     key={m.id || index}
-                    className={`flex flex-col gap-4 px-4 py-4 transition-colors hover:bg-surface-2 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
-                      assignedRank === 1 ? 'bg-brand-muted' : ''
-                    }`}
+                    className={`flex flex-col gap-4 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 ${tierTheme.rowClass}`}
                   >
                     <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                      <span
-                        className={`w-7 shrink-0 text-center text-sm font-bold tabular-nums ${
-                          assignedRank === 1 ? 'text-brand-bright' : 'text-ink-subtle'
-                        }`}
-                      >
+                      <span className={tierTheme.rankPillClass}>
                         #{assignedRank}
                       </span>
 
@@ -953,7 +951,7 @@ export default function GuildsPage() {
                         src={m.profiles?.avatar_url}
                         name={m.player_name || m.profiles?.ign}
                         size="md"
-                        className="h-10 w-10 shrink-0 border border-line sm:h-11 sm:w-11"
+                        className={`h-10 w-10 shrink-0 border sm:h-11 sm:w-11 ${tierTheme.avatarRingClass}`}
                       />
 
                       <div className="min-w-0">
@@ -962,16 +960,12 @@ export default function GuildsPage() {
                             {m.player_name || m.profiles?.ign || 'ELITE PLAYER'}
                           </h3>
                           <span
-                            className={`badge ${
-                              isLeader
-                                ? 'border-brand-border bg-brand-muted text-brand-bright'
-                                : ''
-                            }`}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.07em] leading-tight whitespace-nowrap ${tierTheme.badgeClass}`}
                           >
                             {role}
                           </span>
                           {isTopMember && (
-                            <span className="badge border-brand-border bg-brand-muted text-brand-bright">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/[0.14] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.07em] leading-tight text-amber-800 whitespace-nowrap">
                               <Trophy size={11} />
                               Top Member
                             </span>

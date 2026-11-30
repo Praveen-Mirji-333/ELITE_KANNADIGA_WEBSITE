@@ -121,6 +121,7 @@ import {
   updateSiteSettingJson,
 } from '../../lib/supabase'
 import { MIN_CHALLENGE_GLORY, GUILD_RANK_TIERS } from '../../lib/guild-challenges'
+import { getGuildRoleRank, getGuildTierTheme } from '../../lib/guild-challenges'
 import { UserAvatar } from '../ui/UserAvatar'
 import { AnnouncementsTab } from './announcements/AnnouncementsTab'
 
@@ -3536,37 +3537,31 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       No members added to {guildInfo?.name || 'this guild'} yet. Use the form above to add registered players!
                     </div>
                   ) : (
-                    guildMembers.map((m, idx) => (
+                    guildMembers.map((m, idx) => {
+                      const assignedRank = m.ranking || idx + 1
+                      const roleRank = getGuildRoleRank(m.guild_role)
+                      const tierTheme = getGuildTierTheme(roleRank, assignedRank)
+                      return (
                       <div
                         key={m.id || idx}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-line-subtle bg-surface-2 px-4 py-3 hover:border-line transition"
+                        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border px-4 py-3 transition ${tierTheme.adminCardClass}`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="font-display text-lg font-extrabold text-brand-bright w-8 shrink-0">
-                            #{String(m.ranking || idx + 1).padStart(2, '0')}
+                          <span className={tierTheme.rankPillClass}>
+                            #{String(assignedRank).padStart(2, '0')}
                           </span>
                           <UserAvatar
                             src={m.profiles?.avatar_url}
                             name={m.player_name || m.profiles?.ign}
                             size="md"
-                            className="border border-line h-10 w-10 shrink-0"
+                            className={`border h-10 w-10 shrink-0 ${tierTheme.avatarRingClass}`}
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <p className="font-display text-base font-extrabold text-ink truncate">
                                 {m.player_name || m.profiles?.ign || 'ELITE_PLAYER'}
                               </p>
-                              <span className={`border px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider rounded ${
-                                (m.guild_role || '').includes('Leader')
-                                  ? 'border-brand bg-brand/15 text-brand-bright'
-                                  : (m.guild_role || '').includes('Commander')
-                                  ? 'border-line bg-surface-3 text-ink-muted'
-                                  : (m.guild_role || '').includes('Officer')
-                                  ? 'border-line bg-surface-3 text-ink-muted'
-                                  : (m.guild_role || '').includes('Elder')
-                                  ? 'border-line-strong bg-surface-3 text-ink'
-                                  : 'border-line-subtle bg-surface-3 text-ink-muted'
-                              }`}>
+                              <span className={`border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full ${tierTheme.badgeClass}`}>
                                 {normalizeGuildRole(m.guild_role)}
                               </span>
                             </div>
@@ -3608,7 +3603,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           </div>
                         </div>
                       </div>
-                    ))
+                      )
+                    })
                   )}
                 </div>
               </div>
