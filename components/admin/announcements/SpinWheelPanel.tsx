@@ -258,8 +258,8 @@ export function SpinWheelPanel({ season, teams, pairings, busy, onRefresh, notif
       </div>
 
       {/* Main Wheel Grid */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <div className="card flex flex-col items-center justify-center p-5 sm:p-8">
+      <div className="grid gap-3.5 sm:gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <div className="card flex flex-col items-center justify-center p-3 sm:p-8">
           <div className="w-full flex justify-end mb-2">
             <button
               onClick={() => setIsFullscreen(true)}
@@ -315,9 +315,9 @@ export function SpinWheelPanel({ season, teams, pairings, busy, onRefresh, notif
         </div>
 
         {/* Spin Result Column */}
-        <div className="border border-line-subtle bg-surface-2 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div className="border border-line-subtle bg-surface-2 p-3.5 sm:p-6 shadow-xl flex flex-col justify-between">
           <div>
-            <p className="eyebrow mb-4">Spin Result</p>
+            <p className="eyebrow mb-2.5 sm:mb-4">Spin Result</p>
 
             {!revealed && !spinning && (
               <div className="flex h-full min-h-[260px] flex-col items-center justify-center text-center">

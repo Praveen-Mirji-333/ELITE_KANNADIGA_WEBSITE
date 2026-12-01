@@ -19,13 +19,13 @@ export function StandingsTable({ standings, matchesPerTeam }: StandingsTableProp
 
   return (
     <>
-      <div className="space-y-2 md:hidden">
+      <div className="space-y-1.5 md:hidden">
         {standings.map((row) => {
           const complete = row.played >= matchesPerTeam
           return (
             <div
               key={row.teamId}
-              className={`rounded-lg border p-3 ${
+              className={`rounded-lg border p-2 ${
                 row.rank === 1
                   ? 'border-brand bg-brand-muted'
                   : row.rank <= 3
@@ -33,28 +33,28 @@ export function StandingsTable({ standings, matchesPerTeam }: StandingsTableProp
                     : 'border-line-subtle bg-surface'
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <span className="inline-flex shrink-0 items-center gap-1 font-display text-xs font-extrabold text-ink-subtle">
                     {row.rank === 1 ? (
-                      <Crown size={13} className="text-brand-bright" />
+                      <Crown size={12} className="text-brand-bright" />
                     ) : row.rank <= 3 ? (
-                      <Medal size={13} className="text-ink-muted" />
+                      <Medal size={12} className="text-ink-muted" />
                     ) : null}
                     {String(row.rank).padStart(2, '0')}
                   </span>
-                  <span className="truncate text-sm font-bold text-ink">{row.teamName}</span>
-                  {complete && <span className="badge shrink-0">Done</span>}
+                  <span className="truncate text-xs font-bold text-ink">{row.teamName}</span>
+                  {complete && <span className="shrink-0 rounded border border-line bg-surface-2 px-1 py-0.2 text-[9px] font-bold uppercase text-ink-muted">Done</span>}
                 </div>
-                <span className="shrink-0 font-display text-lg font-extrabold text-brand-bright">
+                <span className="shrink-0 font-display text-sm font-extrabold text-brand-bright">
                   {row.points}
-                  <span className="ml-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                  <span className="ml-0.5 text-[9px] font-semibold uppercase tracking-wider text-ink-subtle">
                     pts
                   </span>
                 </span>
               </div>
 
-              <div className="mt-2.5 grid grid-cols-5 gap-2 border-t border-line-subtle pt-2.5 text-xs">
+              <div className="mt-1.5 grid grid-cols-5 gap-1 border-t border-line-subtle pt-1.5 text-[11px]">
                 <div>
                   <span className="label block">P</span>
                   <span className="font-semibold text-ink">{row.played}</span>

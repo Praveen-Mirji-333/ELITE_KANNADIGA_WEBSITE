@@ -84,9 +84,9 @@ export function SeasonDialog({ isOpen, tournament, nextSeasonNumber, onClose, on
   return (
     <div className="modal-overlay">
       <div className="modal-panel max-w-lg">
-        <div className="flex items-center justify-between border-b border-line-subtle px-5 py-4">
+        <div className="flex items-center justify-between border-b border-line-subtle px-3.5 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2">
-            <Calendar className="text-brand-bright" size={17} />
+            <Calendar className="text-brand-bright" size={16} />
             <h3 className="font-display text-sm font-extrabold uppercase tracking-widest text-ink">Create New Season</h3>
           </div>
           <button onClick={onClose} className="text-ink-subtle transition hover:text-ink" aria-label="Close">
@@ -95,7 +95,7 @@ export function SeasonDialog({ isOpen, tournament, nextSeasonNumber, onClose, on
         </div>
 
         {created ? (
-          <div className="space-y-4 p-5">
+          <div className="space-y-3 sm:space-y-4 p-3.5 sm:p-5">
             <div className="rounded-md border border-line-strong bg-surface-3 p-4">
               <p className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-widest text-ink">
                 <CheckCircle2 size={17} /> Season Created
@@ -124,7 +124,7 @@ export function SeasonDialog({ isOpen, tournament, nextSeasonNumber, onClose, on
             </button>
           </div>
         ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 p-5">
+        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 p-3.5 sm:p-5">
           <div className="rounded-md border border-line-subtle bg-surface-2 p-3 text-xs text-ink-muted">
             <span className="font-bold uppercase tracking-widest text-ink-subtle">Tournament:</span>{' '}
             <span className="font-display font-extrabold text-ink">{tournament.title}</span>

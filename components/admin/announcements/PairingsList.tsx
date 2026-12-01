@@ -172,8 +172,8 @@ export function PairingsList({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3.5 border border-line-subtle bg-surface-2 p-4 sm:p-5 sm:flex-row sm:items-center sm:justify-between shadow-sm">
+    <div className="space-y-3.5 sm:space-y-5">
+      <div className="flex flex-col gap-2.5 sm:gap-3.5 border border-line-subtle bg-surface-2 p-3 sm:p-5 sm:flex-row sm:items-center sm:justify-between shadow-sm">
         <div className="flex items-center gap-2.5">
           <ArrowLeftRight size={18} className="text-brand-bright" />
           <span className="text-sm sm:text-base font-extrabold uppercase tracking-wider text-ink">
@@ -348,7 +348,7 @@ export function PairingsList({
       {editor && (
         <div className="modal-overlay">
           <div className="modal-panel max-w-md">
-            <div className="flex items-center justify-between border-b border-line-subtle px-5 py-4">
+            <div className="flex items-center justify-between border-b border-line-subtle px-3.5 py-3 sm:px-5 sm:py-4">
               <h3 className="font-display text-sm font-extrabold uppercase tracking-widest text-ink">
                 {editor.mode === 'add' ? 'Add Pairing' : 'Edit Pairing'}
               </h3>
@@ -361,7 +361,7 @@ export function PairingsList({
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-4 p-5">
+            <form onSubmit={handleSave} className="space-y-3 sm:space-y-4 p-3.5 sm:p-5">
               {editorError && (
                 <div className="flex items-start gap-2 rounded-md border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
                   <AlertCircle size={15} className="mt-0.5 shrink-0" />

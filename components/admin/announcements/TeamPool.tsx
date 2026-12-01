@@ -88,9 +88,9 @@ export function TeamPool({
         />
       </div>
 
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2.5">
         {visible.length === 0 && (
-          <p className="w-full border border-line-subtle p-5 text-center text-sm text-ink-subtle">
+          <p className="w-full border border-line-subtle p-4 sm:p-5 text-center text-xs sm:text-sm text-ink-subtle">
             No active teams. Sync registrations or restore an excluded team.
           </p>
         )}
@@ -101,7 +101,7 @@ export function TeamPool({
           return (
             <span
               key={team.id}
-              className={`inline-flex max-w-full items-center gap-2.5 border px-3 py-2 text-xs sm:text-sm font-bold shadow-sm ${
+              className={`inline-flex max-w-full items-center gap-1.5 sm:gap-2.5 border px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm font-bold shadow-sm ${
                 complete
                   ? 'border-line-strong bg-surface-3 text-ink'
                   : 'border-line bg-surface-2 text-ink'

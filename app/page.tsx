@@ -375,9 +375,9 @@ export default function HomePage() {
       {/* ============================================================
           HERO SECTION — Soft Light 3D Battle Console (Optimized for Mobile)
           ============================================================ */}
-      <section className="relative overflow-hidden pb-8 pt-20 sm:pb-14 sm:pt-28 lg:pb-16 lg:pt-32">
+      <section className="relative overflow-hidden pb-6 pt-16 sm:pb-14 sm:pt-28 lg:pb-16 lg:pt-32">
         <div className="site-container relative">
-          <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+          <div className="grid items-center gap-5 sm:gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
             {/* Left Column: Brand & High-Octane Title */}
             <div className="min-w-0">
               {/* 3D Inset Kicker Pill */}
@@ -398,27 +398,27 @@ export default function HomePage() {
                 </span>
               </h1>
 
-              <p className="mt-4 sm:mt-6 max-w-xl text-sm sm:text-base lg:text-lg leading-relaxed text-ink-muted">
+              <p className="mt-3 sm:mt-6 max-w-xl text-xs sm:text-base lg:text-lg leading-relaxed text-ink-muted">
                 Enter the premier Free Fire gaming hub in Karnataka. Compete in
                 verified cash tournaments, climb state leaderboards, and
                 represent the Elite Army squad.
               </p>
 
               {/* 3D Action Buttons (Red BUY pill + Soft Grey BUY pill from reference image) */}
-              <div className="mt-6 sm:mt-8 flex flex-col xs:flex-row items-stretch xs:items-center gap-3 sm:gap-4">
-                <Link href="/tournaments" className="neu-btn-crimson w-full xs:w-auto">
+              <div className="mt-4 sm:mt-8 grid grid-cols-2 xs:flex xs:flex-row items-stretch xs:items-center gap-2 sm:gap-4">
+                <Link href="/tournaments" className="neu-btn-crimson w-full xs:w-auto !min-h-[2.45rem] sm:!min-h-[2.85rem] !px-3 sm:!px-6 !text-[11px] sm:!text-[13px]">
                   <span>Join Tournament</span>
-                  <ArrowRight size={16} />
+                  <ArrowRight size={14} />
                 </Link>
 
-                <Link href="/live" className="neu-btn-dark w-full xs:w-auto">
-                  <Play size={14} className="text-brand" />
+                <Link href="/live" className="neu-btn-dark w-full xs:w-auto !min-h-[2.45rem] sm:!min-h-[2.85rem] !px-3 sm:!px-5 !text-[11px] sm:!text-[13px]">
+                  <Play size={13} className="text-brand" />
                   <span>Watch Live</span>
                 </Link>
               </div>
 
               {/* Tactile Feature Pills */}
-              <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] sm:text-xs">
+              <div className="mt-4 sm:mt-8 flex flex-wrap items-center gap-1.5 sm:gap-3 text-[10px] sm:text-xs">
                 <span className="neu-badge !py-1 !px-2.5">
                   <Shield size={13} className="text-brand" />
                   Verified Results
@@ -539,11 +539,11 @@ export default function HomePage() {
           {/* ============================================================
               STATS BAR — 3D Telemetry Mixer Panel (Mobile-optimized)
               ============================================================ */}
-          <div className="neu-raised mt-8 sm:mt-12 lg:mt-14 grid grid-cols-2 gap-2.5 sm:gap-4 p-3 sm:p-5 lg:grid-cols-4 lg:gap-5">
+          <div className="neu-raised mt-6 sm:mt-12 lg:mt-14 grid grid-cols-2 gap-2 sm:gap-4 p-2.5 sm:p-5 lg:grid-cols-4 lg:gap-5">
             {liveStats.map((stat, idx) => (
               <div
                 key={stat.label}
-                className="neu-inset-sm flex flex-col justify-between p-3 sm:p-4 transition-transform duration-200 hover:scale-[1.02]"
+                className="neu-inset-sm flex flex-col justify-between p-2.5 sm:p-4 transition-transform duration-200 hover:scale-[1.02]"
               >
                 <div className="flex items-start justify-between gap-1.5">
                   <div>
@@ -572,10 +572,10 @@ export default function HomePage() {
           {/* ============================================================
               COMPACT WRAPPED NAVIGATION CARDS (Direct Access for Non-Tech Users)
               ============================================================ */}
-          <div className="mt-8 sm:mt-12 lg:mt-14">
-            <div className="mb-4 sm:mb-6 flex items-center justify-between gap-2">
+          <div className="mt-6 sm:mt-12 lg:mt-14">
+            <div className="mb-3 sm:mb-6 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="neu-badge-crimson !px-2.5 !py-1 text-[10px] sm:text-[11px]">
+                <span className="neu-badge-crimson !px-2.5 !py-0.5 sm:!py-1 text-[10px] sm:text-[11px]">
                   <Compass size={12} />
                   Quick Access • ನೇರ ಆಯ್ಕೆಗಳು
                 </span>
@@ -589,7 +589,7 @@ export default function HomePage() {
             </div>
 
             {/* 2 columns on mobile, 3 on tablet, 6 on desktop — Wraps cleanly & tightly */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3.5">
               {navCards.map((card) => {
                 const IconComponent = card.icon
                 const isAction = !!card.action
@@ -598,20 +598,20 @@ export default function HomePage() {
                   <div
                     className={`neu-nav-tile ${
                       card.isPrimary ? 'featured-tile' : ''
-                    } group flex flex-col justify-between p-3 sm:p-3.5 h-full cursor-pointer`}
+                    } group flex flex-col justify-between p-2.5 sm:p-3.5 h-full cursor-pointer`}
                   >
                     <div>
                       {/* Top row: Icon with crisp border + Status Badge */}
                       <div className="flex items-center justify-between gap-1.5">
                         <span
-                          className={`grid h-9 w-9 sm:h-10 sm:w-10 place-items-center rounded-xl shrink-0 border ${
+                          className={`grid h-7 w-7 sm:h-10 sm:w-10 place-items-center rounded-lg sm:rounded-xl shrink-0 border ${
                             card.isPrimary
                               ? 'neu-circle-crimson border-rose-400 shadow-sm'
                               : 'neu-circle border-neutral-300/80 shadow-xs'
                           }`}
                         >
                           <IconComponent
-                            size={18}
+                            size={15}
                             className={card.isPrimary ? 'text-white' : 'text-brand'}
                           />
                         </span>
@@ -678,10 +678,10 @@ export default function HomePage() {
       {/* ============================================================
           LIVE BROADCAST — 3D Stream Console & Match Telemetry (Mobile-friendly)
           ============================================================ */}
-      <section className="py-10 sm:py-16">
+      <section className="py-6 sm:py-16">
         <div className="site-container">
           {/* Header */}
-          <div className="mb-6 sm:mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-4 sm:mb-8 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="inline-flex items-center gap-2">
                 <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">
@@ -761,9 +761,9 @@ export default function HomePage() {
             </div>
 
             {/* Stream Match Telemetry Unit (Matching reference image dial style) */}
-            <div className="neu-raised flex flex-col justify-between p-4 sm:p-6">
+            <div className="neu-raised flex flex-col justify-between p-3.5 sm:p-6">
               <div>
-                <div className="flex items-center justify-between border-b border-black/[0.08] pb-3">
+                <div className="flex items-center justify-between border-b border-black/[0.08] pb-2.5">
                   <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
                     Match Telemetry
                   </p>
@@ -771,13 +771,13 @@ export default function HomePage() {
                 </div>
 
                 {/* 3D Circular Progress Dials */}
-                <div className="my-4 sm:my-5 flex items-center justify-around gap-3 rounded-xl p-1 sm:p-2">
-                  <NeuCircularDial percent={78} size={66} strokeWidth={6} label="Game Time" />
-                  <NeuCircularDial percent={69} size={66} strokeWidth={6} label="Alive Squads" />
+                <div className="my-2.5 sm:my-5 flex items-center justify-around gap-3 rounded-xl p-1 sm:p-2">
+                  <NeuCircularDial percent={78} size={56} strokeWidth={5} label="Game Time" />
+                  <NeuCircularDial percent={69} size={56} strokeWidth={5} label="Alive Squads" />
                 </div>
 
                 {/* Tactile Data Rows */}
-                <div className="space-y-2 text-xs">
+                <div className="space-y-1.5 sm:space-y-2 text-xs">
                   {[
                     ['Channel', 'ELITE ಕನ್ನಡಿಗ'],
                     ['Game Mode', 'Free Fire Clash Squad'],
@@ -786,7 +786,7 @@ export default function HomePage() {
                   ].map(([label, value]) => (
                     <div
                       key={label}
-                      className="neu-inset-sm flex items-center justify-between px-3 py-2 sm:px-3.5 sm:py-2.5 text-[11px] sm:text-xs"
+                      className="neu-inset-sm flex items-center justify-between px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 text-[11px] sm:text-xs"
                     >
                       <span className="text-ink-subtle">{label}</span>
                       <span className="font-bold text-ink">{value}</span>
@@ -795,7 +795,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <Link href="/live" className="neu-btn-crimson mt-5 sm:mt-6 w-full !min-h-[2.65rem] text-xs">
+              <Link href="/live" className="neu-btn-crimson mt-4 sm:mt-6 w-full !min-h-[2.4rem] sm:!min-h-[2.65rem] text-xs">
                 <span>Enter Live Arena</span>
                 <ArrowUpRight size={15} />
               </Link>
@@ -807,10 +807,10 @@ export default function HomePage() {
       {/* ============================================================
           TOURNAMENTS SECTION — 3D Arena Cards & Tactile Filters
           ============================================================ */}
-      <section className="py-10 sm:py-16">
+      <section className="py-6 sm:py-16">
         <div className="site-container">
           {/* Header */}
-          <div className="mb-6 sm:mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-4 sm:mb-8 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <div className="inline-flex items-center gap-2">
                 <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">
@@ -895,7 +895,7 @@ export default function HomePage() {
                 return (
                   <article
                     key={tournament.id}
-                    className="neu-raised neu-raised-hover flex flex-col justify-between p-4 sm:p-6"
+                    className="neu-raised neu-raised-hover flex flex-col justify-between p-3.5 sm:p-6"
                   >
                     <div>
                       {/* Card Top: Date & Status */}
@@ -982,16 +982,16 @@ export default function HomePage() {
       {/* ============================================================
           TOP PLAYERS — 3D Telemetry Leaderboard (Mobile-friendly)
           ============================================================ */}
-      <section className="py-10 sm:py-16">
+      <section className="py-6 sm:py-16">
         <div className="site-container">
-          <div className="neu-raised p-4 sm:p-7">
+          <div className="neu-raised p-3.5 sm:p-7">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">
                   <Flame size={12} />
                   State Hall of Fame
                 </span>
-                <h2 className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-ink">
+                <h2 className="mt-2 sm:mt-3 text-lg sm:text-2xl lg:text-3xl font-black tracking-tight text-ink">
                   Top Ranked Competitors
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-ink-muted">
@@ -1017,21 +1017,21 @@ export default function HomePage() {
             </div>
 
             {/* Tactile Player Strip List */}
-            <div className="mt-5 sm:mt-7 space-y-2.5">
+            <div className="mt-3.5 sm:mt-7 space-y-1.5 sm:space-y-2.5">
               {sortedTopPlayers.length === 0 ? (
-                <div className="neu-inset-sm p-6 text-center text-xs text-ink-muted">
+                <div className="neu-inset-sm p-5 text-center text-xs text-ink-muted">
                   No ranked players yet. Register and compete in tournaments to appear here.
                 </div>
               ) : (
                 sortedTopPlayers.map((player) => (
                   <div
                     key={`${player.rank}-${player.ign}`}
-                    className="neu-inset-sm flex items-center justify-between gap-2.5 p-3 sm:px-4 transition-all duration-200 hover:scale-[1.01]"
+                    className="neu-inset-sm flex items-center justify-between gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2.5 transition-all duration-200 hover:scale-[1.01]"
                   >
-                    <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                    <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
                       {/* Rank Badge */}
                       <span
-                        className={`grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full text-xs font-black shrink-0 ${
+                        className={`grid h-6 w-6 sm:h-8 sm:w-8 place-items-center rounded-full text-[11px] sm:text-xs font-black shrink-0 ${
                           player.rank === 1
                             ? 'neu-circle-crimson'
                             : 'neu-circle text-ink-muted'
@@ -1041,14 +1041,14 @@ export default function HomePage() {
                       </span>
 
                       {/* Avatar Well */}
-                      <span className="neu-circle h-8 w-8 sm:h-9 sm:w-9 text-xs font-bold text-ink shrink-0">
+                      <span className="neu-circle h-6 w-6 sm:h-9 sm:w-9 text-[10px] sm:text-xs font-bold text-ink shrink-0">
                         {player.ign.slice(0, 2)}
                       </span>
 
                       {/* Name */}
                       <div className="min-w-0 truncate">
-                        <p className="text-xs sm:text-sm font-bold text-ink truncate">{player.ign}</p>
-                        <p className="text-[10px] text-ink-subtle truncate">Verified Elite Player</p>
+                        <p className="text-xs sm:text-sm font-bold text-ink truncate leading-tight">{player.ign}</p>
+                        <p className="text-[9px] sm:text-[10px] text-ink-subtle truncate leading-tight">Verified Elite Player</p>
                       </div>
                     </div>
 
@@ -1059,13 +1059,13 @@ export default function HomePage() {
                       </div>
 
                       <div className="text-right">
-                        <p className="text-xs sm:text-sm font-black text-ink">
+                        <p className="text-xs sm:text-sm font-black text-ink leading-tight">
                           {player.score}{' '}
                           <span className="text-[10px] sm:text-xs font-semibold text-brand">
                             {player.label}
                           </span>
                         </p>
-                        <p className="text-[10px] text-ink-subtle">{player.kd}</p>
+                        <p className="text-[9px] sm:text-[10px] text-ink-subtle leading-tight">{player.kd}</p>
                       </div>
                     </div>
                   </div>
@@ -1086,10 +1086,10 @@ export default function HomePage() {
       {/* ============================================================
           FEATURED GUILD & RECENT CHAMPIONS
           ============================================================ */}
-      <section className="py-10 sm:py-16">
-        <div className="site-container grid gap-6 sm:gap-8 lg:grid-cols-2">
+      <section className="py-6 sm:py-16">
+        <div className="site-container grid gap-4 sm:gap-8 lg:grid-cols-2">
           {/* Featured Guild Unit */}
-          <div className="neu-raised flex flex-col justify-between p-4 sm:p-6 lg:p-7">
+          <div className="neu-raised flex flex-col justify-between p-3.5 sm:p-6 lg:p-7">
             <div>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -1143,33 +1143,33 @@ export default function HomePage() {
           </div>
 
           {/* Recent Champions Podium */}
-          <div className="neu-raised flex flex-col justify-between p-4 sm:p-6 lg:p-7">
+          <div className="neu-raised flex flex-col justify-between p-3.5 sm:p-6 lg:p-7">
             <div>
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-brand">
                     Hall of Glory
                   </span>
-                  <h3 className="text-lg sm:text-xl font-black text-ink">Recent Champions</h3>
+                  <h3 className="text-base sm:text-xl font-black text-ink">Recent Champions</h3>
                 </div>
                 <span className="neu-badge !py-0.5 text-[10px]">Verified</span>
               </div>
 
               {/* Champions Rows */}
-              <div className="mt-4 space-y-2.5">
+              <div className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2.5">
                 {recentWinners.length === 0 ? (
-                  <div className="neu-inset-sm p-6 text-center text-xs text-ink-muted">
+                  <div className="neu-inset-sm p-5 text-center text-xs text-ink-muted">
                     No completed tournament champions recorded yet.
                   </div>
                 ) : (
                   recentWinners.map((winner) => (
                     <div
                       key={`${winner.place}-${winner.name}-${winner.tournament}`}
-                      className="neu-inset-sm flex items-center justify-between p-3"
+                      className="neu-inset-sm flex items-center justify-between gap-2 px-2.5 py-2 sm:p-3"
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                         <span
-                          className={`grid h-7 w-8 place-items-center rounded-lg text-xs font-black ${
+                          className={`grid h-6 w-7 sm:h-7 sm:w-8 shrink-0 place-items-center rounded-md sm:rounded-lg text-[10px] sm:text-xs font-black ${
                             winner.place === '1ST'
                               ? 'neu-circle-crimson'
                               : 'neu-circle text-ink-muted'
@@ -1177,14 +1177,14 @@ export default function HomePage() {
                         >
                           {winner.place}
                         </span>
-                        <div>
-                          <p className="text-xs sm:text-sm font-bold text-ink">{winner.name}</p>
-                          <p className="text-[10px] sm:text-[11px] text-ink-subtle">{winner.tournament}</p>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-ink truncate leading-tight">{winner.name}</p>
+                          <p className="text-[10px] sm:text-[11px] text-ink-subtle truncate leading-tight">{winner.tournament}</p>
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <span className="neu-badge-crimson !py-0.5 text-[9px] sm:text-[10px]">
+                      <div className="text-right shrink-0">
+                        <span className="neu-badge-crimson !py-0.5 !px-2 text-[9px] sm:text-[10px]">
                           {winner.points}
                         </span>
                         <p className="mt-0.5 text-[9px] sm:text-[10px] text-ink-subtle">{winner.date}</p>
@@ -1195,7 +1195,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <Link href="/tournaments" className="neu-btn-crimson mt-6 w-full !min-h-[2.5rem] text-xs">
+            <Link href="/tournaments" className="neu-btn-crimson mt-4 sm:mt-6 w-full !min-h-[2.4rem] sm:!min-h-[2.5rem] text-xs">
               <span>Past Tournament Results</span>
               <ArrowUpRight size={14} />
             </Link>
@@ -1206,9 +1206,9 @@ export default function HomePage() {
       {/* ============================================================
           BOTTOM ARENA CTA — 3D Raised Battle Deck
           ============================================================ */}
-      <section className="py-12 sm:py-18">
+      <section className="py-6 sm:py-18">
         <div className="site-container">
-          <div className="neu-raised-lg relative overflow-hidden p-6 sm:p-10 lg:p-14">
+          <div className="neu-raised-lg relative overflow-hidden p-4 sm:p-10 lg:p-14">
             <div className="relative flex flex-col items-start justify-between gap-6 sm:gap-8 md:flex-row md:items-center">
               <div className="max-w-xl">
                 <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">

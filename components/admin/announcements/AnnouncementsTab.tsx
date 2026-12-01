@@ -300,20 +300,20 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="border border-brand-border bg-brand-muted p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="eyebrow mb-1">Season Control</p>
-            <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-ink">
+    <div className="space-y-3.5 sm:space-y-5">
+      <div className="border border-brand-border bg-brand-muted p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+          <div className="min-w-0">
+            <p className="eyebrow mb-0.5 sm:mb-1">Season Control</p>
+            <h3 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-ink">
               Announcements — Draw &amp; Results
             </h3>
-            <p className="mt-1 text-xs leading-5 text-ink-subtle">
+            <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs leading-4 sm:leading-5 text-ink-subtle">
               Every pairing is generated before the wheel spins. The wheel only reveals a pre-made pairing, so a
               duplicate opponent is impossible.
             </p>
           </div>
-          <Trophy className="shrink-0 text-brand-bright" size={26} />
+          <Trophy className="shrink-0 text-brand-bright" size={22} />
         </div>
       </div>
 
@@ -324,7 +324,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 border border-line-subtle bg-surface-2 p-4 xl:flex-row xl:items-end xl:justify-between">
+      <div className="flex flex-col gap-2.5 sm:gap-3 border border-line-subtle bg-surface-2 p-3 sm:p-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:max-w-2xl">
           <div>
             <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-subtle">
@@ -440,26 +440,26 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       )}
 
       {season && (
-        <div className="flex border border-line-subtle bg-surface-2 p-1.5 gap-1.5">
+        <div className="flex border border-line-subtle bg-surface-2 p-1 gap-1">
           <button
             onClick={() => setSubTab('WHEEL')}
-            className={`flex flex-1 items-center justify-center gap-2.5 px-4 py-3 text-xs sm:text-sm font-extrabold uppercase tracking-wider transition ${
+            className={`flex flex-1 items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 text-[11px] sm:text-sm font-extrabold uppercase tracking-wider transition truncate ${
               subTab === 'WHEEL' ? 'bg-brand text-ink shadow-md' : 'text-ink-muted hover:text-ink hover:bg-ink/[0.04]'
             }`}
           >
-            <Dices size={16} /> Spin Wheel
+            <Dices size={14} className="shrink-0" /> <span className="truncate">Spin Wheel</span>
           </button>
           <button
             onClick={() => setSubTab('RESULTS')}
-            className={`flex flex-1 items-center justify-center gap-2.5 px-4 py-3 text-xs sm:text-sm font-extrabold uppercase tracking-wider transition ${
+            className={`flex flex-1 items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 text-[11px] sm:text-sm font-extrabold uppercase tracking-wider transition truncate ${
               subTab === 'RESULTS' ? 'bg-brand text-ink shadow-md' : 'text-ink-muted hover:text-ink hover:bg-ink/[0.04]'
             }`}
           >
-            <BarChart3 size={16} /> Results &amp; Standings
+            <BarChart3 size={14} className="shrink-0" /> <span className="sm:hidden">Standings</span><span className="hidden sm:inline">Results &amp; Standings</span>
           </button>
           <button
             onClick={() => setSubTab('PLAYOFFS')}
-            className={`flex flex-1 items-center justify-center gap-2.5 px-4 py-3 text-xs sm:text-sm font-extrabold uppercase tracking-wider transition ${
+            className={`flex flex-1 items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 text-[11px] sm:text-sm font-extrabold uppercase tracking-wider transition truncate ${
               subTab === 'PLAYOFFS'
                 ? 'bg-brand text-ink shadow-md'
                 : playoffData
@@ -467,9 +467,9 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
                   : 'text-ink-muted hover:text-ink hover:bg-ink/[0.04]'
             }`}
           >
-            <Trophy size={16} /> IPL Playoffs (Top 6)
+            <Trophy size={14} className="shrink-0" /> <span className="sm:hidden">Playoffs</span><span className="hidden sm:inline">IPL Playoffs (Top 6)</span>
             {playoffData?.champion && (
-              <span className="ml-1 text-xs bg-canvas/40 text-brand-bright px-2 py-0.5 rounded uppercase font-extrabold">
+              <span className="hidden sm:inline ml-1 text-xs bg-canvas/40 text-brand-bright px-2 py-0.5 rounded uppercase font-extrabold">
                 Won
               </span>
             )}

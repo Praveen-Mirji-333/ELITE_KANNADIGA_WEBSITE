@@ -101,7 +101,7 @@ export default function DashboardPage() {
 
   return (
     <SitePage>
-      <div className="site-container pb-20 pt-16 sm:pt-20 lg:pb-28">
+      <div className="site-container pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pb-28">
         <PageHeader
           kicker="Player HQ"
           title={
@@ -132,14 +132,14 @@ export default function DashboardPage() {
           }
         />
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-3 sm:gap-4 sm:grid-cols-3">
           {quickLinks.map((link) => {
             const Icon = link.icon
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className="card card-hover group flex flex-col p-5"
+                className="card card-hover group flex flex-col p-3.5 sm:p-5"
               >
                 <span className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-surface-2 text-brand-bright">
                   <Icon size={19} />

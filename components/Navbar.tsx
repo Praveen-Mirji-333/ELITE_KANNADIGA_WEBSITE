@@ -171,7 +171,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-line-subtle bg-canvas/90 backdrop-blur-xl sm:h-[68px] lg:h-[72px]">
+      <header className="fixed inset-x-0 top-0 z-50 h-14 border-b border-line-subtle bg-canvas/90 backdrop-blur-xl sm:h-[68px] lg:h-[72px]">
         <div className="site-container flex h-full items-center justify-between gap-4">
           <Link
             href="/"
@@ -313,7 +313,7 @@ export function Navbar() {
           />
           <div
             id="mobile-navigation"
-            className="fixed inset-x-0 top-16 z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-line bg-canvas px-4 pb-6 pt-3 sm:top-[68px] sm:max-h-[calc(100dvh-4.25rem)] lg:top-[72px] lg:max-h-[calc(100dvh-4.5rem)] xl:hidden"
+            className="fixed inset-x-0 top-14 z-40 max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-line bg-canvas px-4 pb-4 pt-2.5 sm:top-[68px] sm:max-h-[calc(100dvh-4.25rem)] lg:top-[72px] lg:max-h-[calc(100dvh-4.5rem)] xl:hidden"
           >
             <button
               type="button"
@@ -321,9 +321,9 @@ export function Navbar() {
                 setMenuOpen(false)
                 setSearchOpen(true)
               }}
-              className="mb-2 flex min-h-11 w-full items-center gap-3 rounded-lg border border-line bg-surface px-3 text-sm text-ink-muted"
+              className="mb-1.5 flex min-h-9 w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-xs sm:text-sm text-ink-muted"
             >
-              <Search size={17} />
+              <Search size={15} />
               Search the arena
             </button>
 
@@ -337,7 +337,7 @@ export function Navbar() {
                     href={item.path}
                     onClick={() => setMenuOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`flex min-h-12 items-center justify-between border-b border-line-subtle px-1 text-sm font-semibold tracking-[0.12em] ${
+                    className={`flex min-h-10 items-center justify-between border-b border-line-subtle px-1 text-xs sm:text-sm font-semibold tracking-[0.12em] ${
                       isActive ? 'text-ink' : 'text-ink-muted'
                     }`}
                   >
@@ -389,7 +389,7 @@ export function Navbar() {
 
       {searchOpen && (
         <div
-          className="modal-overlay items-start pt-24"
+          className="modal-overlay items-start pt-14 sm:pt-24"
           role="dialog"
           aria-modal="true"
           aria-label="Search ELITE Kannada"

@@ -96,7 +96,7 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto neu-theme ${
+      className={`fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto neu-theme ${
         forceLock ? 'bg-canvas/95 backdrop-blur-2xl' : 'bg-black/40 backdrop-blur-md'
       }`}
     >
@@ -107,30 +107,30 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
         </>
       )}
 
-      <div className="relative my-auto w-full max-w-md modal-panel p-5 sm:p-7 max-h-[94vh] overflow-y-auto no-scrollbar">
+      <div className="relative my-auto w-full max-w-md modal-panel p-3.5 sm:p-7 max-h-[94vh] overflow-y-auto no-scrollbar">
         {!forceLock && (
           <button
             onClick={onClose}
-            className="neu-circle absolute right-4 top-4 h-8 w-8 text-ink-muted hover:text-ink transition"
+            className="neu-circle absolute right-3 top-3 sm:right-4 sm:top-4 h-7 w-7 sm:h-8 sm:w-8 text-ink-muted hover:text-ink transition"
             aria-label="Close authentication modal"
           >
-            <X size={16} />
+            <X size={15} />
           </button>
         )}
 
         {/* Branding Header */}
-        <div className="mb-5 sm:mb-6 text-center">
-          <div className="mx-auto mb-3 h-14 w-14 sm:h-16 sm:w-16 rounded-full neu-circle p-1 shadow-md bg-canvas flex items-center justify-center">
+        <div className="mb-3.5 sm:mb-6 text-center">
+          <div className="mx-auto mb-2 sm:mb-3 h-11 w-11 sm:h-16 sm:w-16 rounded-full neu-circle p-1 shadow-md bg-canvas flex items-center justify-center">
             <img src="/logo.png" alt="ELITE Kannada" className="h-full w-full rounded-full object-cover" />
           </div>
 
-          <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-widest text-brand-bright flex items-center justify-center gap-1.5">
-            <Shield size={13} /> {forceLock ? 'ACCESS RESTRICTED • LOGIN REQUIRED' : 'ELITE KANNADA ARENA'}
+          <p className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-brand-bright flex items-center justify-center gap-1.5">
+            <Shield size={12} /> {forceLock ? 'ACCESS RESTRICTED • LOGIN REQUIRED' : 'ELITE KANNADA ARENA'}
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-ink tracking-tight mt-1">
+          <h2 className="font-display text-xl sm:text-3xl font-extrabold uppercase text-ink tracking-tight mt-0.5 sm:mt-1">
             ELITE <span className="text-brand">ಕನ್ನಡಿಗ</span>
           </h2>
-          <p className="mt-1 text-xs text-ink-muted max-w-xs mx-auto">
+          <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-ink-muted max-w-xs mx-auto">
             {forceLock
               ? 'Please log in with your Email & Password or register with Email, Password & UID.'
               : 'Join the premier Free Fire competitive community in Karnataka.'}
@@ -138,7 +138,7 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
         </div>
 
         {/* Mode Switcher Tabs */}
-        <div className="mb-5 grid grid-cols-2 neu-tabs w-full p-1 gap-1">
+        <div className="mb-3.5 sm:mb-5 grid grid-cols-2 neu-tabs w-full p-1 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -184,7 +184,7 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
           {authMode === 'register' && (
             <div>
               <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">

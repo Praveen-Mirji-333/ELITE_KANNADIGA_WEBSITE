@@ -229,33 +229,33 @@ export function LiveTournamentSection({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* 1. Header Banner & Tournament Switcher */}
-      <div className="border border-brand-border bg-gradient-to-br from-brand-muted via-surface to-canvas p-4 sm:p-6 shadow-xl">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="border border-brand-border bg-gradient-to-br from-brand-muted via-surface to-canvas p-3 sm:p-6 shadow-xl">
+        <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-brand-muted px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-brand-bright">
-                <span className="h-2 w-2 rounded-full bg-brand animate-ping" />
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
+              <span className="inline-flex items-center gap-1 rounded-full border border-brand bg-brand-muted px-2 py-0.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-brand-bright">
+                <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-brand animate-ping" />
                 LIVE ARENA
               </span>
               {selectedTournament?.status === 'registration_open' && (
-                <span className="rounded border border-brand bg-brand-muted px-2 py-0.5 text-xs font-extrabold tracking-widest text-brand-bright">
-                  🔥 REGISTRATION OPEN
+                <span className="rounded border border-brand bg-brand-muted px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-extrabold tracking-widest text-brand-bright">
+                  🔥 REG OPEN
                 </span>
               )}
               {selectedTournament?.status === 'live' && (
-                <span className="rounded border border-line-strong bg-surface-3 px-2 py-0.5 text-xs font-extrabold tracking-widest text-ink">
-                  ⚡ MATCHES LIVE NOW
+                <span className="rounded border border-line-strong bg-surface-3 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-extrabold tracking-widest text-ink">
+                  ⚡ LIVE NOW
                 </span>
               )}
             </div>
 
-            <h3 className="font-display text-xl sm:text-2xl font-extrabold uppercase text-ink tracking-tight">
+            <h3 className="font-display text-base sm:text-2xl font-extrabold uppercase text-ink tracking-tight">
               {selectedTournament?.title || 'TOURNAMENT LIVE'}
             </h3>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Mode: <span className="font-bold text-ink">{selectedTournament?.game_mode}</span> • Prize Pool:{' '}
+            <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5">
+              Mode: <span className="font-bold text-ink">{selectedTournament?.game_mode}</span> • Prize:{' '}
               <span className="font-bold text-brand-bright">{selectedTournament?.prize_pool}</span>
             </p>
           </div>
@@ -317,44 +317,44 @@ export function LiveTournamentSection({
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 border-t border-line-subtle pt-4">
-          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-2 sm:p-2.5">
-            <span className="block text-xs font-bold uppercase tracking-wider text-ink-subtle">
+        <div className="mt-3 sm:mt-4 grid grid-cols-2 gap-1.5 sm:gap-2 sm:grid-cols-4 border-t border-line-subtle pt-3 sm:pt-4">
+          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-1.5 sm:p-2.5">
+            <span className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-ink-subtle">
               <span className="sm:hidden">Squads</span>
               <span className="hidden sm:inline">Registered squads</span>
             </span>
-            <p className="mt-0.5 truncate font-display text-base font-extrabold text-ink sm:text-lg">
+            <p className="mt-0.5 truncate font-display text-sm sm:text-lg font-extrabold text-ink">
               {registeredTeams.length}
               {selectedTournament?.max_slots ? (
                 <span className="text-xs text-ink-subtle"> / {selectedTournament.max_slots}</span>
               ) : null}
             </p>
           </div>
-          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-2 sm:p-2.5">
-            <span className="block text-xs font-bold uppercase tracking-wider text-ink-subtle">
+          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-1.5 sm:p-2.5">
+            <span className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-ink-subtle">
               <span className="sm:hidden">Season</span>
               <span className="hidden sm:inline">Active season</span>
             </span>
-            <p className="mt-0.5 truncate font-display text-base font-extrabold text-brand-bright sm:text-lg">
+            <p className="mt-0.5 truncate font-display text-sm sm:text-lg font-extrabold text-brand-bright">
               {activeSeason?.name || (seasons.length > 0 ? seasons[0].name : 'Pending draw')}
             </p>
           </div>
-          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-2 sm:p-2.5">
-            <span className="block text-xs font-bold uppercase tracking-wider text-ink-subtle">
+          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-1.5 sm:p-2.5">
+            <span className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-ink-subtle">
               <span className="sm:hidden">Played</span>
               <span className="hidden sm:inline">Matches played</span>
             </span>
-            <p className="mt-0.5 truncate font-display text-base font-extrabold text-ink sm:text-lg">
+            <p className="mt-0.5 truncate font-display text-sm sm:text-lg font-extrabold text-ink">
               {leagueData?.results?.length || 0}
             </p>
           </div>
-          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-2 sm:p-2.5">
-            <span className="block text-xs font-bold uppercase tracking-wider text-ink-subtle">
+          <div className="min-w-0 border border-line-subtle bg-canvas/40 p-1.5 sm:p-2.5">
+            <span className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-ink-subtle">
               <span className="sm:hidden">Tie-break</span>
               <span className="hidden sm:inline">Tie-breaker rule</span>
             </span>
-            <p className="mt-1 text-xs font-bold leading-snug text-ink">
-              PTS → fewest rounds lost
+            <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs font-bold leading-snug text-ink truncate">
+              PTS → fewer R. lost
             </p>
           </div>
         </div>
@@ -521,7 +521,7 @@ export function LiveTournamentSection({
             </div>
 
             {/* Mobile Zero-Scroll Card View */}
-            <div className="block md:hidden space-y-2.5">
+            <div className="block md:hidden space-y-1.5">
               {standings.map((row) => {
                 const isUserTeam =
                   userRegistration &&
@@ -531,7 +531,7 @@ export function LiveTournamentSection({
                 return (
                   <div
                     key={row.teamId}
-                    className={`border p-3 transition-colors ${
+                    className={`border p-2 transition-colors ${
                       isUserTeam
                         ? 'bg-brand-muted border-brand shadow-md shadow-brand/20'
                         : row.rank === 1
@@ -543,44 +543,44 @@ export function LiveTournamentSection({
                               : 'bg-surface-2 border-line-subtle'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="inline-flex items-center gap-1 font-display text-sm font-extrabold text-brand-bright shrink-0">
-                          {row.rank === 1 ? <Crown size={14} className="text-brand-bright" /> : null}
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="inline-flex items-center gap-1 font-display text-xs font-extrabold text-brand-bright shrink-0">
+                          {row.rank === 1 ? <Crown size={12} className="text-brand-bright" /> : null}
                           #{String(row.rank).padStart(2, '0')}
                         </span>
-                        <span className={`font-bold text-xs sm:text-sm truncate ${isUserTeam ? 'text-brand-bright font-extrabold' : 'text-ink'}`}>
+                        <span className={`font-bold text-xs truncate ${isUserTeam ? 'text-brand-bright font-extrabold' : 'text-ink'}`}>
                           {row.teamName}
                         </span>
                         {isUserTeam && (
-                          <span className="shrink-0 rounded border border-brand bg-brand-muted px-1.5 py-0.2 text-xs font-extrabold uppercase text-brand-bright">
-                            Your Squad
+                          <span className="shrink-0 rounded border border-brand bg-brand-muted px-1 py-0.2 text-[9px] font-extrabold uppercase text-brand-bright">
+                            You
                           </span>
                         )}
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="inline-block bg-brand/20 border border-brand px-2.5 py-0.5 rounded font-display text-sm font-extrabold text-brand-bright">
+                        <span className="inline-block bg-brand/20 border border-brand px-2 py-0.5 rounded font-display text-xs font-extrabold text-brand-bright">
                           {row.points} PTS
                         </span>
                       </div>
                     </div>
 
                     {/* Mobile Stat Grid - Fits 100% within mobile screen width */}
-                    <div className="grid grid-cols-4 gap-1 text-center bg-canvas/50 p-2 rounded border border-line-subtle text-xs">
+                    <div className="grid grid-cols-4 gap-1 text-center bg-canvas/50 p-1.5 rounded border border-line-subtle text-[11px]">
                       <div>
-                        <span className="text-ink-subtle block text-xs sm:text-xs uppercase font-bold">MATCHES</span>
+                        <span className="text-ink-subtle block text-[9px] uppercase font-bold">M</span>
                         <span className="text-ink font-bold text-xs">{row.played}</span>
                       </div>
                       <div>
-                        <span className="text-ink-subtle block text-xs sm:text-xs uppercase font-bold">W - L</span>
-                        <span className="text-ink font-bold text-xs">{row.wins}</span> - <span className="text-brand-bright font-bold text-xs">{row.losses}</span>
+                        <span className="text-ink-subtle block text-[9px] uppercase font-bold">W-L</span>
+                        <span className="text-ink font-bold text-xs">{row.wins}-{row.losses}</span>
                       </div>
                       <div>
-                        <span className="text-brand-bright block text-xs sm:text-xs uppercase font-extrabold" title="Rounds Lost Tie-breaker">R. LOST</span>
+                        <span className="text-brand-bright block text-[9px] uppercase font-extrabold" title="Rounds Lost Tie-breaker">R.LOST</span>
                         <span className="text-brand-bright font-mono font-extrabold text-xs">{row.roundsLost}</span>
                       </div>
                       <div>
-                        <span className="text-ink-subtle block text-xs sm:text-xs uppercase font-bold">DIFF</span>
+                        <span className="text-ink-subtle block text-[9px] uppercase font-bold">DIFF</span>
                         <span className="text-ink font-bold text-xs">{row.diff > 0 ? `+${row.diff}` : row.diff}</span>
                       </div>
                     </div>
@@ -680,7 +680,7 @@ export function LiveTournamentSection({
             </div>
 
             {/* Mobile Zero-Scroll Seeded Card View */}
-            <div className="block md:hidden space-y-2">
+            <div className="block md:hidden space-y-1.5">
               {registeredTeams.map((team, idx) => {
                 const isUserTeam =
                   currentUserProfile && team.user_id === currentUserProfile.id
@@ -688,39 +688,36 @@ export function LiveTournamentSection({
                 return (
                   <div
                     key={team.id}
-                    className={`border p-2.5 flex items-center justify-between gap-2 text-xs transition ${
+                    className={`border px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs transition ${
                       isUserTeam
                         ? 'bg-brand-muted border-brand shadow-md shadow-brand/20'
                         : 'bg-surface-2 border-line-subtle hover:bg-ink/[0.07]'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span className="font-display text-xs font-extrabold text-ink-subtle shrink-0 w-6">
                         #{String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                        <div className="flex items-center gap-1 flex-nowrap">
                           <p className={`font-bold truncate text-xs ${isUserTeam ? 'text-brand-bright font-extrabold' : 'text-ink'}`}>
                             {team.team_name || team.captain_name}
                           </p>
                           {isUserTeam && (
-                            <span className="rounded border border-brand bg-brand-muted px-1 py-0.2 text-[7px] font-extrabold uppercase text-brand-bright">
+                            <span className="shrink-0 rounded border border-brand bg-brand-muted px-1 text-[9px] font-extrabold uppercase text-brand-bright">
                               You
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-ink-subtle truncate font-mono mt-0.5">
+                        <p className="text-[11px] text-ink-subtle truncate font-mono">
                           Leader: {team.captain_name || 'Captain'}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-display font-extrabold text-brand-bright text-xs px-2 py-0.5 bg-brand-muted border border-brand rounded">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="font-display font-extrabold text-brand-bright text-[11px] px-1.5 py-0.5 bg-brand-muted border border-brand rounded">
                         0 PTS
-                      </span>
-                      <span className="border border-line-strong bg-surface-3 px-1.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-ink">
-                        Seeded
                       </span>
                     </div>
                   </div>
@@ -756,13 +753,13 @@ export function LiveTournamentSection({
             <Swords size={14} className="text-brand-bright" /> RECENT MATCH RESULTS &amp; SCHEDULE
           </p>
 
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-1.5 sm:gap-2 sm:grid-cols-2">
             {recentPairings.map((p) => {
               const completed = p.status === 'completed' && p.result
               return (
                 <div
                   key={p.id}
-                  className={`border p-3 ${
+                  className={`border p-2 sm:p-3 ${
                     completed ? 'border-line-subtle bg-canvas/40' : 'border-brand bg-brand-muted'
                   }`}
                 >
@@ -823,19 +820,19 @@ export function LiveTournamentSection({
             <Users size={14} className="text-ink-muted" /> REGISTERED SQUADS ({registeredTeams.length})
           </p>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2 md:grid-cols-3">
             {registeredTeams.slice(0, 15).map((team, idx) => (
               <div
                 key={team.id}
-                className="flex items-center justify-between border border-line-subtle bg-surface-2 p-2.5 text-xs"
+                className="flex items-center justify-between gap-1.5 border border-line-subtle bg-surface-2 px-2 py-1.5 sm:p-2.5 text-xs min-w-0"
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-mono text-xs text-ink-subtle">{idx + 1}.</span>
-                  <span className="truncate font-bold text-ink">
+                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                  <span className="font-mono text-[11px] sm:text-xs text-ink-subtle shrink-0">{idx + 1}.</span>
+                  <span className="truncate font-bold text-[11px] sm:text-xs text-ink">
                     {team.team_name || team.captain_name}
                   </span>
                 </div>
-                <span className="shrink-0 border border-line-strong bg-surface-3 px-1.5 py-0.5 text-xs font-bold text-ink uppercase">
+                <span className="hidden sm:inline shrink-0 border border-line-strong bg-surface-3 px-1.5 py-0.5 text-xs font-bold text-ink uppercase">
                   Confirmed
                 </span>
               </div>

@@ -24,16 +24,16 @@ export function FinalizePlayoffModal({
 
   return (
     <div className="modal-overlay">
-      <div className="modal-panel relative max-w-xl space-y-5 p-5 text-ink sm:p-6">
+      <div className="modal-panel relative max-w-xl space-y-3.5 sm:space-y-5 p-3.5 text-ink sm:p-6">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-line-subtle pb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded bg-brand/20 border border-brand text-brand-bright">
-              <Trophy size={24} />
+        <div className="flex items-start justify-between border-b border-line-subtle pb-2.5 sm:pb-4">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="p-2 rounded bg-brand/20 border border-brand text-brand-bright">
+              <Trophy size={20} />
             </div>
             <div>
               <p className="eyebrow text-brand-bright">Final Stage Confirmation</p>
-              <h3 className="font-display text-xl font-extrabold uppercase tracking-wide text-ink">
+              <h3 className="font-display text-base sm:text-xl font-extrabold uppercase tracking-wide text-ink">
                 Finalize Tournament &amp; Lock Top 6
               </h3>
             </div>

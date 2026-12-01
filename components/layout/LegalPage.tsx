@@ -19,7 +19,7 @@ export function LegalPage({
 }: LegalPageProps) {
   return (
     <SitePage>
-      <div className="site-container pb-20 pt-24 sm:pt-28">
+      <div className="site-container pb-12 pt-16 sm:pb-20 sm:pt-28">
         <div className="mx-auto max-w-4xl">
           <Link
             href="/"
@@ -33,10 +33,10 @@ export function LegalPage({
             kicker={kicker}
             title={title}
             description={description}
-            className="mt-4"
+            className="mt-2 sm:mt-4"
           />
 
-          <div className="legal-copy border-t border-line-subtle pt-8">{children}</div>
+          <div className="legal-copy border-t border-line-subtle pt-5 sm:pt-8">{children}</div>
         </div>
       </div>
     </SitePage>

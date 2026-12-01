@@ -227,27 +227,27 @@ export function TournamentRegisterModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4 backdrop-blur-md overflow-y-auto neu-theme">
-      <div className="relative my-auto w-full max-w-xl modal-panel p-5 sm:p-6 max-h-[92vh] overflow-y-auto no-scrollbar">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4 backdrop-blur-md overflow-y-auto neu-theme">
+      <div className="relative my-auto w-full max-w-xl modal-panel p-3.5 sm:p-6 max-h-[94vh] overflow-y-auto no-scrollbar">
         <button
           onClick={onClose}
-          className="neu-circle absolute right-4 top-4 h-8 w-8 text-ink-muted hover:text-ink transition"
+          className="neu-circle absolute right-3 top-3 sm:right-4 sm:top-4 h-7 w-7 sm:h-8 sm:w-8 text-ink-muted hover:text-ink transition"
           aria-label="Close"
         >
-          <X size={16} />
+          <X size={15} />
         </button>
 
-        <div className="mb-5 sm:mb-6 flex items-center gap-3">
-          <Shield className="text-brand-bright shrink-0" size={30} />
-          <div>
-            <span className="text-xs sm:text-xs font-bold tracking-widest text-brand-bright uppercase">
+        <div className="mb-3.5 sm:mb-6 flex items-center gap-2.5 sm:gap-3 pr-8">
+          <Shield className="text-brand-bright shrink-0" size={24} />
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-bold tracking-widest text-brand-bright uppercase block truncate">
               {tournament.entry_type} TOURNAMENT REGISTRATION
             </span>
-            <h3 className="font-display text-xl sm:text-2xl font-extrabold uppercase text-ink">
+            <h3 className="font-display text-base sm:text-2xl font-extrabold uppercase text-ink truncate">
               {tournament.title}
             </h3>
-            <p className="text-xs sm:text-xs text-ink-subtle">
-              PRIZE POOL: {tournament.prize_pool} • MAP: {tournament.map} • SLOTS: {tournament.slots_filled || 0}/{tournament.max_slots}
+            <p className="text-[11px] sm:text-xs text-ink-subtle truncate">
+              PRIZE: {tournament.prize_pool} • MAP: {tournament.map} • {tournament.slots_filled || 0}/{tournament.max_slots}
             </p>
           </div>
         </div>
@@ -282,9 +282,9 @@ export function TournamentRegisterModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
           {/* Captain Intel Section */}
-          <div className="border border-line-subtle bg-surface-2 p-3.5 sm:p-4 space-y-3">
+          <div className="border border-line-subtle bg-surface-2 p-2.5 sm:p-4 space-y-2.5 sm:space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="eyebrow text-brand-bright">
                 CAPTAIN / LEADER INTEL *

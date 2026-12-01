@@ -13,8 +13,8 @@ export default function ContactPage() {
       title="Contact & support"
       description="For tournament inquiries, sponsorships, account issues, or general community support, use one of the channels below."
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="card p-5 sm:p-6">
+      <div className="grid gap-3 sm:gap-4 sm:grid-cols-2">
+        <div className="card p-4 sm:p-6">
           <span className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-surface-2 text-brand-bright">
             <Mail size={19} />
           </span>
@@ -30,7 +30,7 @@ export default function ContactPage() {
           </a>
         </div>
 
-        <div className="card p-5 sm:p-6">
+        <div className="card p-4 sm:p-6">
           <span className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-surface-2 text-brand-bright">
             <MessageSquare size={19} />
           </span>

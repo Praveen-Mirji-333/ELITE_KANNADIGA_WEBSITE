@@ -127,7 +127,7 @@ export default function LeaderboardPage() {
 
   return (
     <SitePage>
-      <div className="site-container pb-20 pt-16 sm:pt-20 lg:pb-28">
+      <div className="site-container pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pb-28">
         <PageHeader
           kicker="Elite standings"
           title={
@@ -145,7 +145,7 @@ export default function LeaderboardPage() {
         />
 
         {/* Tabs + search */}
-        <div className="surface mb-6 flex flex-col gap-2 p-2 md:flex-row md:items-center md:justify-between">
+        <div className="surface mb-4 sm:mb-6 flex flex-col gap-2 p-1.5 sm:p-2 md:flex-row md:items-center md:justify-between">
           <div
             className="grid min-w-0 grid-cols-3 gap-1 sm:flex sm:gap-1"
             role="tablist"
@@ -210,8 +210,8 @@ export default function LeaderboardPage() {
           {activeTab === 'LOGIN STREAK' ? (
             <>
               {streakChampion ? (
-                <div className="space-y-5 self-start lg:sticky lg:top-24">
-                  <div className="card relative overflow-hidden p-5 sm:p-6 lg:p-7">
+                <div className="space-y-3 sm:space-y-5 self-start lg:sticky lg:top-24">
+                  <div className="card relative overflow-hidden p-3.5 sm:p-6 lg:p-7">
                   <div
                     className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand/10 blur-3xl"
                     aria-hidden="true"
@@ -225,37 +225,37 @@ export default function LeaderboardPage() {
                       <TierBadge tier={streakChampion.tier} rank={streakChampion.rank} />
                     </div>
 
-                    <div className="mt-6 flex items-center gap-4">
+                    <div className="mt-3.5 sm:mt-6 flex items-center gap-3 sm:gap-4">
                       <UserAvatar
                         src={streakChampion.avatar_url}
                         name={streakChampion.name}
-                        size="xl"
-                        className="h-16 w-16 shrink-0 border-2 border-brand-border"
+                        size="lg"
+                        className="!h-12 !w-12 sm:!h-16 sm:!w-16 shrink-0 border-2 border-brand-border"
                       />
                       <div className="min-w-0">
-                        <h2 className="truncate text-2xl font-bold tracking-tight text-ink">
+                        <h2 className="truncate text-lg sm:text-2xl font-bold tracking-tight text-ink">
                           {streakChampion.name}
                         </h2>
-                        <p className="mt-1 truncate font-mono text-xs text-brand-bright">
+                        <p className="mt-0.5 truncate font-mono text-[11px] sm:text-xs text-brand-bright">
                           UID: {streakChampion.uid}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-ink-subtle">
+                        <p className="mt-0.5 truncate text-[11px] sm:text-xs text-ink-subtle">
                           {streakChampion.guild} · Level {streakChampion.level}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-7 grid grid-cols-2 gap-4 border-t border-line-subtle pt-5">
+                    <div className="mt-4 sm:mt-7 grid grid-cols-2 gap-3 border-t border-line-subtle pt-3 sm:pt-5">
                       <div>
                         <p className="label">Total logins</p>
-                        <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tracking-tight text-ink">
-                          <Flame size={17} className="text-brand-bright" />
+                        <p className="mt-0.5 flex items-center gap-1.5 text-lg sm:text-xl font-bold tracking-tight text-ink">
+                          <Flame size={15} className="text-brand-bright" />
                           {streakChampion.logins}
                         </p>
                       </div>
                       <div>
                         <p className="label">Total XP</p>
-                        <p className="mt-1 text-xl font-bold tracking-tight text-ink">
+                        <p className="mt-0.5 text-lg sm:text-xl font-bold tracking-tight text-ink">
                           {streakChampion.xp.toLocaleString()}
                         </p>
                       </div>
@@ -263,7 +263,7 @@ export default function LeaderboardPage() {
                   </div>
                   </div>
 
-                  <div className="card p-5">
+                  <div className="card p-3.5 sm:p-5">
                     <p className="label">How streaks work</p>
                     <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-ink-muted">
                       <li className="flex gap-2.5">
@@ -311,12 +311,12 @@ export default function LeaderboardPage() {
                     {filteredRankings.map((player) => (
                       <div
                         key={`${player.rank}-${player.id}-${player.uid}`}
-                        className={`flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2 sm:px-5 ${
+                        className={`flex items-center gap-2 sm:gap-3 px-2.5 py-1.5 sm:px-5 sm:py-2.5 transition-colors hover:bg-surface-2 ${
                           player.rank === '01' ? 'bg-brand-muted' : ''
                         }`}
                       >
                         <span
-                          className={`w-7 shrink-0 text-center text-sm font-bold tabular-nums ${
+                          className={`w-6 sm:w-7 shrink-0 text-center text-[11px] sm:text-sm font-bold tabular-nums ${
                             player.rank === '01' ? 'text-brand-bright' : 'text-ink-subtle'
                           }`}
                         >
@@ -325,20 +325,20 @@ export default function LeaderboardPage() {
                         <UserAvatar
                           src={player.avatar_url}
                           name={player.name}
-                          size="md"
-                          className="h-10 w-10 shrink-0 border border-line"
+                          size="sm"
+                          className="!h-7 !w-7 sm:!h-9 sm:!w-9 shrink-0 border border-line"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="truncate text-sm font-semibold text-ink">
+                          <div className="flex flex-nowrap items-center gap-1.5 overflow-hidden">
+                            <p className="min-w-0 truncate text-xs sm:text-sm font-semibold text-ink leading-tight">
                               {player.name}
                             </p>
-                            <span className="hidden xs:inline-flex">
+                            <span className="hidden xs:inline-flex shrink-0 scale-90 origin-left">
                               <TierBadge tier={player.tier} rank={player.rank} />
                             </span>
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                            <span className="font-mono text-brand-bright">
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[10px] sm:text-xs leading-tight truncate">
+                            <span className="font-mono text-brand-bright shrink-0">
                               UID {player.uid}
                             </span>
                             <span className="text-ink-subtle">·</span>
@@ -346,16 +346,16 @@ export default function LeaderboardPage() {
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="flex items-center justify-end gap-1 text-sm font-semibold text-ink">
-                            <Flame size={12} className="text-brand-bright" />
+                          <p className="flex items-center justify-end gap-1 text-xs sm:text-sm font-semibold text-ink leading-tight">
+                            <Flame size={11} className="text-brand-bright" />
                             {player.logins}
                           </p>
-                          <p className="mt-0.5 text-xs text-ink-subtle">
+                          <p className="mt-0.5 text-[10px] sm:text-xs text-ink-subtle leading-tight">
                             {player.xp.toLocaleString()} XP
                           </p>
                         </div>
                         <ChevronRight
-                          size={15}
+                          size={14}
                           className="hidden shrink-0 text-ink-subtle sm:block"
                         />
                       </div>
@@ -367,8 +367,8 @@ export default function LeaderboardPage() {
           ) : (
             <>
               {honorChampion ? (
-                <div className="space-y-5 self-start lg:sticky lg:top-24">
-                  <div className="card relative overflow-hidden p-5 sm:p-6 lg:p-7">
+                <div className="space-y-3 sm:space-y-5 self-start lg:sticky lg:top-24">
+                  <div className="card relative overflow-hidden p-3.5 sm:p-6 lg:p-7">
                   <div
                     className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand/10 blur-3xl"
                     aria-hidden="true"
@@ -382,24 +382,24 @@ export default function LeaderboardPage() {
                       <TierBadge tier={honorChampion.tier} rank={honorChampion.rank || '01'} />
                     </div>
 
-                    <div className="mt-6 flex items-center gap-4">
+                    <div className="mt-3.5 sm:mt-6 flex items-center gap-3 sm:gap-4">
                       <UserAvatar
                         src={honorChampion.avatar_url}
                         name={honorChampion.player_name}
-                        size="xl"
-                        className="h-16 w-16 shrink-0 border-2 border-brand-border"
+                        size="lg"
+                        className="!h-12 !w-12 sm:!h-16 sm:!w-16 shrink-0 border-2 border-brand-border"
                       />
                       <div className="min-w-0">
-                        <h2 className="truncate text-2xl font-bold tracking-tight text-ink">
+                        <h2 className="truncate text-lg sm:text-2xl font-bold tracking-tight text-ink">
                           {honorChampion.player_name}
                         </h2>
-                        <p className="mt-1 truncate font-mono text-xs text-brand-bright">
+                        <p className="mt-0.5 truncate font-mono text-[11px] sm:text-xs text-brand-bright">
                           UID: {honorChampion.player_uid}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-7 border-t border-line-subtle pt-5">
+                    <div className="mt-4 sm:mt-7 border-t border-line-subtle pt-3 sm:pt-5">
                       <p className="label">
                         {activeTab === 'GUN GODS' ? 'Gun specialty' : 'Movement style'}
                       </p>
@@ -474,12 +474,12 @@ export default function LeaderboardPage() {
                       return (
                         <div
                           key={honor.id || `${honor.player_uid}-${index}`}
-                          className={`flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2 sm:px-5 ${
+                          className={`flex items-start gap-2 sm:gap-3 px-2.5 py-2 sm:px-5 sm:py-3 transition-colors hover:bg-surface-2 ${
                             rank === '01' ? 'bg-brand-muted' : ''
                           }`}
                         >
                           <span
-                            className={`mt-0.5 w-7 shrink-0 text-center text-sm font-bold tabular-nums ${
+                            className={`mt-0.5 w-6 sm:w-7 shrink-0 text-center text-[11px] sm:text-sm font-bold tabular-nums ${
                               rank === '01' ? 'text-brand-bright' : 'text-ink-subtle'
                             }`}
                           >
@@ -488,32 +488,32 @@ export default function LeaderboardPage() {
                           <UserAvatar
                             src={honor.avatar_url}
                             name={honor.player_name}
-                            size="md"
-                            className="h-10 w-10 shrink-0 border border-line"
+                            size="sm"
+                            className="!h-7 !w-7 sm:!h-9 sm:!w-9 shrink-0 border border-line"
                           />
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="truncate text-sm font-semibold text-ink">
+                            <div className="flex flex-nowrap items-center gap-1.5 overflow-hidden">
+                              <p className="min-w-0 truncate text-xs sm:text-sm font-semibold text-ink leading-tight">
                                 {honor.player_name}
                               </p>
-                              <span className="hidden xs:inline-flex">
+                              <span className="hidden xs:inline-flex shrink-0 scale-90 origin-left">
                                 <TierBadge tier={honor.tier} rank={rank} />
                               </span>
                             </div>
-                            <p className="mt-0.5 font-mono text-xs text-brand-bright">
+                            <p className="mt-0.5 font-mono text-[10px] sm:text-xs text-brand-bright leading-tight">
                               UID {honor.player_uid}
                             </p>
-                            <div className="mt-2 rounded-md border border-line-subtle bg-surface-2 px-2.5 py-2">
-                              <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-bright">
+                            <div className="mt-1 sm:mt-1.5 rounded-md border border-line-subtle bg-surface-2 px-2 py-1">
+                              <p className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-brand-bright">
                                 {activeTab === 'GUN GODS' ? (
-                                  <Crosshair size={12} className="shrink-0" />
+                                  <Crosshair size={11} className="shrink-0" />
                                 ) : (
-                                  <Zap size={12} className="shrink-0" />
+                                  <Zap size={11} className="shrink-0" />
                                 )}
                                 <span className="truncate">{honor.title_name}</span>
                               </p>
                               {honor.description && (
-                                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                                <p className="mt-0.5 line-clamp-1 sm:line-clamp-2 text-[10px] sm:text-xs leading-snug text-ink-muted">
                                   {honor.description}
                                 </p>
                               )}

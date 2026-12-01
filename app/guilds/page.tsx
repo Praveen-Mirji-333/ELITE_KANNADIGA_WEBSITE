@@ -472,7 +472,7 @@ export default function GuildsPage() {
         </div>
       )}
 
-      <div className="site-container pb-20 pt-16 sm:pt-20 lg:pb-28">
+      <div className="site-container pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pb-28">
         <PageHeader
           kicker="Official competitive squads"
           title={
@@ -516,24 +516,24 @@ export default function GuildsPage() {
         />
 
         {/* Multi-Guild Directory & Selector */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <h2 className="text-xs font-black uppercase tracking-wider text-ink-muted flex items-center gap-2">
-              <Shield size={14} className="text-brand-bright" />
-              SELECT SQUAD TO BROWSE ({allGuilds.length} GUILDS)
+        <div className="mb-4 sm:mb-8">
+          <div className="flex items-center justify-between mb-2 sm:mb-3 flex-wrap gap-2">
+            <h2 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-ink-muted flex items-center gap-1.5">
+              <Shield size={13} className="text-brand-bright" />
+              SELECT SQUAD ({allGuilds.length})
             </h2>
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setIsCreateGuildModalOpen(true)}
-                className="btn-primary btn-sm flex items-center gap-1.5"
+                className="btn-primary btn-sm !min-h-8 !px-3 flex items-center gap-1 text-[11px]"
               >
-                <Plus size={14} /> + Create New Guild
+                <Plus size={13} /> Create Guild
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
             {allGuilds.map((g) => {
               const isSelected = g.id === (guildInfo?.guild?.id || selectedGuildId)
               return (
@@ -541,47 +541,47 @@ export default function GuildsPage() {
                   key={g.id}
                   type="button"
                   onClick={() => handleSelectGuild(g.id)}
-                  className={`flex flex-col text-left p-4 rounded-xl border transition-all duration-200 relative overflow-hidden ${
+                  className={`flex flex-col text-left p-2.5 sm:p-4 rounded-xl border transition-all duration-200 relative overflow-hidden ${
                     isSelected
                       ? 'border-brand bg-brand-muted/30 shadow-md ring-1 ring-brand'
                       : 'border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 w-full">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg font-black text-sm ${
-                        isSelected ? 'bg-brand text-ink' : 'bg-surface-3 text-brand-bright border border-line'
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className={`grid h-7 w-7 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-md sm:rounded-lg font-black text-[11px] sm:text-sm ${
+                        isSelected ? 'bg-brand text-white' : 'bg-surface-3 text-brand-bright border border-line'
                       }`}>
                         {g.name ? g.name.substring(0, 2).toUpperCase() : 'GD'}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-display font-extrabold text-sm text-ink truncate">{g.name}</h3>
-                        <span className={`text-[11px] font-bold uppercase tracking-wider ${
+                        <h3 className="font-display font-extrabold text-xs sm:text-sm text-ink truncate leading-tight">{g.name}</h3>
+                        <span className={`text-[9px] sm:text-[11px] font-bold uppercase tracking-wider ${
                           isSelected ? 'text-brand-bright' : 'text-ink-subtle'
                         }`}>
-                          {isSelected ? '● VIEWING' : 'VIEW SQUAD'}
+                          {isSelected ? '● VIEWING' : 'VIEW'}
                         </span>
                       </div>
                     </div>
                   </div>
 
                   {g.description && (
-                    <p className="mt-2 text-xs text-ink-muted line-clamp-1">
+                    <p className="hidden sm:line-clamp-1 mt-2 text-xs text-ink-muted">
                       {g.description}
                     </p>
                   )}
 
-                  <div className="mt-3 pt-2 border-t border-line-subtle grid grid-cols-3 gap-1 text-[11px] w-full">
+                  <div className="mt-2 sm:mt-3 pt-1.5 sm:pt-2 border-t border-line-subtle grid grid-cols-3 gap-1 text-[10px] sm:text-[11px] w-full">
                     <div>
-                      <span className="text-ink-subtle block">Members</span>
+                      <span className="text-ink-subtle block text-[9px] sm:text-[11px]">Members</span>
                       <strong className="text-ink font-semibold">{g.member_count ?? 0}</strong>
                     </div>
                     <div>
-                      <span className="text-ink-subtle block">Kills</span>
+                      <span className="text-ink-subtle block text-[9px] sm:text-[11px]">Kills</span>
                       <strong className="text-brand-bright font-semibold">{(g.total_kills ?? 0).toLocaleString()}</strong>
                     </div>
                     <div>
-                      <span className="text-ink-subtle block">Glory</span>
+                      <span className="text-ink-subtle block text-[9px] sm:text-[11px]">Glory</span>
                       <strong className="text-ink font-semibold">{(g.glory_points ?? 0).toLocaleString()}</strong>
                     </div>
                   </div>
@@ -592,10 +592,10 @@ export default function GuildsPage() {
         </div>
 
         {/* Guild leader for Selected Guild */}
-        <div className="card mb-8 sm:mb-10">
-          <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-lg border border-brand-border bg-surface-2 sm:h-20 sm:w-20">
+        <div className="card mb-4 sm:mb-8">
+          <div className="flex flex-col gap-3.5 p-3.5 sm:gap-6 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+              <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-brand-border bg-surface-2 sm:h-20 sm:w-20">
                 {rosterLeader?.profiles?.avatar_url ? (
                   <img
                     src={rosterLeader.profiles.avatar_url}
@@ -603,20 +603,20 @@ export default function GuildsPage() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <Crown size={28} className="text-brand-bright" />
+                  <Crown size={22} className="text-brand-bright" />
                 )}
               </div>
 
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="badge badge-brand">
-                    <Crown size={12} />
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className="badge badge-brand !py-0.5 !px-2 text-[10px]">
+                    <Crown size={11} />
                     {rosterLeader ? `${guildInfo?.guild?.name || 'Guild'} Leader` : (guildInfo?.guild?.name || 'Guild')}
                   </span>
-                  <span className="badge">{rosterLeader ? 'Tier 1 Leader' : 'Clean Roster'}</span>
+                  <span className="badge !py-0.5 !px-2 text-[10px]">{rosterLeader ? 'Tier 1 Leader' : 'Clean Roster'}</span>
                 </div>
 
-                <h2 className="mt-2 flex items-center gap-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                <h2 className="mt-1 sm:mt-2 flex items-center gap-2 text-lg font-bold tracking-tight text-ink sm:text-3xl truncate">
                   {rosterLeader
                     ? rosterLeader.player_name || rosterLeader.profiles?.ign || 'Guild Leader'
                     : (guildInfo?.guild?.name || 'Official Guild')}
@@ -683,10 +683,10 @@ export default function GuildsPage() {
               </div>
             </div>
 
-            <div className="grid w-full grid-cols-2 gap-6 border-t border-line-subtle pt-5 lg:w-auto lg:shrink-0 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <div className="grid w-full grid-cols-2 gap-4 border-t border-line-subtle pt-3 lg:w-auto lg:shrink-0 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
               <div>
                 <p className="label">Total squad kills</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-ink">
+                <p className="mt-0.5 text-lg sm:text-2xl font-bold tracking-tight text-ink">
                   {guildInfo?.members
                     ? guildInfo.members
                         .reduce((acc, m) => acc + (m.kills || 0), 0)
@@ -696,7 +696,7 @@ export default function GuildsPage() {
               </div>
               <div>
                 <p className="label">Guild glory</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-ink">
+                <p className="mt-0.5 text-lg sm:text-2xl font-bold tracking-tight text-ink">
                   {guildInfo?.guild?.glory_points?.toLocaleString() || '0'}
                   <span className="ml-1 text-xs font-medium text-ink-subtle">GP</span>
                 </p>
@@ -708,41 +708,41 @@ export default function GuildsPage() {
         {/* ============================================================ */}
         {/* RANKING PRIORITY & HIERARCHY DISPLAYED FOR EVERY GUILD SECTION */}
         {/* ============================================================ */}
-        <div className="card mb-8 p-5 sm:mb-10 sm:p-6 border-brand-border/60">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0 flex-1 space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="badge badge-brand">
-                  <Trophy size={12} />
-                  Ranking Priority &amp; Hierarchy
+        <div className="card mb-5 p-3 sm:mb-8 sm:p-6 border-brand-border/60">
+          <div className="flex flex-col gap-3.5 sm:gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="badge badge-brand !py-0.5 !px-2 text-[10px]">
+                  <Trophy size={11} />
+                  Ranking Priority
                 </span>
-                <span className="badge border-brand-border text-brand-bright">
+                <span className="badge border-brand-border text-brand-bright !py-0.5 !px-2 text-[10px]">
                   {guildInfo?.guild?.name || 'Active Guild'}
                 </span>
-                <span className="badge">
-                  <Flame size={12} />
-                  {MIN_CHALLENGE_GLORY.toLocaleString()}+ GP required
+                <span className="badge !py-0.5 !px-2 text-[10px]">
+                  <Flame size={11} />
+                  {MIN_CHALLENGE_GLORY.toLocaleString()}+ GP
                 </span>
               </div>
 
               <div>
-                <h2 className="text-lg font-bold text-ink sm:text-xl">
+                <h2 className="text-base font-bold text-ink sm:text-xl">
                   Official 8-Tier Ranking Priority ({guildInfo?.guild?.name || 'Guild'})
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-sm">
+                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted sm:text-sm">
                   Members are organized strictly by squad rank priority. Challenge superiors 1 rank above to take their position upon victory.
                 </p>
               </div>
 
               {/* 8-Tier Visual Priority Ladder */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 pt-1">
+              <div className="grid grid-cols-2 xs:grid-cols-4 lg:grid-cols-8 gap-1.5 sm:gap-2 pt-0.5">
                 {GUILD_RANK_TIERS.map((tier) => {
                   const isMine = myChallengeSummary?.myTier === tier.rank
                   const tierTheme = getGuildTierTheme(tier.rank, tier.rank)
                   return (
                     <div
                       key={tier.rank}
-                      className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition ${
+                      className={`flex flex-col items-center justify-center p-1.5 sm:p-2.5 rounded-lg border text-center transition ${
                         tierTheme.ladderTileClass
                       } ${
                         isMine
@@ -750,15 +750,15 @@ export default function GuildsPage() {
                           : ''
                       }`}
                     >
-                      <span className={`text-[10px] font-black uppercase tracking-wider ${tierTheme.ladderLabelClass}`}>
-                        Priority #{tier.rank}
+                      <span className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider ${tierTheme.ladderLabelClass}`}>
+                        #{tier.rank}
                       </span>
-                      <span className="text-xs font-extrabold text-ink mt-0.5 truncate w-full" title={tier.fullRole}>
+                      <span className="text-[10px] sm:text-xs font-extrabold text-ink mt-0.5 truncate w-full" title={tier.fullRole}>
                         {tier.fullRole}
                       </span>
                       {isMine && (
-                        <span className="mt-1 inline-block rounded bg-brand px-1.5 py-0.2 text-[9px] font-extrabold uppercase text-white">
-                          Your Rank
+                        <span className="mt-0.5 inline-block rounded bg-brand px-1 text-[8px] sm:text-[9px] font-extrabold uppercase text-white">
+                          Yours
                         </span>
                       )}
                     </div>
@@ -767,7 +767,7 @@ export default function GuildsPage() {
               </div>
 
               {/* Core Ranking Rules */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-line-subtle text-xs text-ink-muted">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5 sm:gap-3 pt-2 sm:pt-3 border-t border-line-subtle text-[11px] sm:text-xs text-ink-muted">
                 <div className="flex items-start gap-2">
                   <span className="text-brand-bright font-black">1.</span>
                   <span>
@@ -789,7 +789,7 @@ export default function GuildsPage() {
               </div>
             </div>
 
-            <div className="w-full shrink-0 rounded-lg border border-line bg-surface-2 p-4 lg:w-80">
+            <div className="w-full shrink-0 rounded-lg border border-line bg-surface-2 p-3 sm:p-4 lg:w-80">
               <p className="label">Your challenge status</p>
               {myGuildMember && myChallengeSummary ? (
                 <div className="mt-2 space-y-2 text-xs">
@@ -1069,8 +1069,8 @@ export default function GuildsPage() {
         </div>
 
         {/* Active & Recent Rank Challenges Feed */}
-        <div className="mt-10">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div className="mt-6 sm:mt-10">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="kicker">
                 <span className="kicker-line" aria-hidden="true" />
@@ -1120,7 +1120,7 @@ export default function GuildsPage() {
                 return (
                   <div
                     key={c.id}
-                    className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                    className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1218,28 +1218,28 @@ export default function GuildsPage() {
       {/* Admin: Add Guild Member Modal */}
       {isAddModalOpen && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Add guild member">
-          <div className="modal-panel relative max-w-lg space-y-4 p-5 sm:p-6">
+          <div className="modal-panel relative max-w-lg space-y-3 sm:space-y-4 p-3.5 sm:p-6">
             <button
               onClick={() => setIsAddModalOpen(false)}
-              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              className="absolute right-3 top-3 sm:right-4 sm:top-4 grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
               aria-label="Close"
             >
-              <X size={19} />
+              <X size={18} />
             </button>
 
-            <div className="border-b border-line-subtle pb-3">
-              <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
-                <Plus size={19} className="text-brand-bright" />
+            <div className="border-b border-line-subtle pb-2.5 sm:pb-3 pr-8">
+              <h3 className="flex items-center gap-2 text-base sm:text-lg font-semibold text-ink">
+                <Plus size={17} className="text-brand-bright shrink-0" />
                 Add player to {guildInfo?.guild?.name || 'Guild'}
               </h3>
-              <p className="mt-1 text-xs text-ink-muted">
+              <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-ink-muted">
                 Adding player specifically to <strong>{guildInfo?.guild?.name || 'this guild'}</strong>. Unregistered UIDs will be registered automatically.
               </p>
             </div>
 
-            <form onSubmit={handleAddGuildPlayer} className="space-y-4">
+            <form onSubmit={handleAddGuildPlayer} className="space-y-3 sm:space-y-4">
               {/* Registered Player Selection (Optional) + UID & Player Name */}
-              <div className="space-y-2.5 rounded-lg border border-line-subtle bg-surface-2 p-3.5">
+              <div className="space-y-2 rounded-lg border border-line-subtle bg-surface-2 p-2.5 sm:p-3.5">
                 <div className="flex items-center justify-between">
                   <label className="label">
                     1. SELECT REGISTERED PLAYER (OPTIONAL)
@@ -1404,36 +1404,36 @@ export default function GuildsPage() {
       {/* Admin: Edit Guild Member Modal */}
       {editingMember && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit guild member">
-          <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
+          <div className="modal-panel relative max-w-md space-y-3 sm:space-y-4 p-3.5 sm:p-6">
             <button
               onClick={() => setEditingMember(null)}
-              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              className="absolute right-3 top-3 sm:right-4 sm:top-4 grid h-8 w-8 sm:h-9 sm:w-9 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
               aria-label="Close"
             >
-              <X size={19} />
+              <X size={18} />
             </button>
 
-            <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
+            <div className="flex items-center gap-2.5 sm:gap-3 border-b border-line-subtle pb-2.5 sm:pb-4 pr-8">
               <UserAvatar
                 src={editingMember.profiles?.avatar_url}
                 name={editingMember.player_name || editingMember.profiles?.ign}
-                size="md"
+                size="sm"
               />
               <div className="min-w-0">
-                <h3 className="text-lg font-semibold text-ink">
+                <h3 className="text-base sm:text-lg font-semibold text-ink">
                   Edit guild player
                 </h3>
-                <p className="truncate text-sm font-medium text-ink-muted">
+                <p className="truncate text-xs sm:text-sm font-medium text-ink-muted">
                   {editingMember.player_name || editingMember.profiles?.ign || 'ELITE PLAYER'}
                 </p>
-                <p className="truncate text-xs text-ink-subtle">
+                <p className="truncate text-[11px] sm:text-xs text-ink-subtle">
                   ID {editingMember.profiles?.player_id || 'N/A'} · UID{' '}
                   {editingMember.profiles?.free_fire_uid || editingMember.free_fire_uid || 'N/A'}
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleSaveEditedMember} className="space-y-4">
+            <form onSubmit={handleSaveEditedMember} className="space-y-3 sm:space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-brand-bright">
                   NAME OF THE PLAYER *
@@ -1544,25 +1544,25 @@ export default function GuildsPage() {
           aria-modal="true"
           aria-label="Issue guild rank challenge"
         >
-          <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
+          <div className="modal-panel relative max-w-md space-y-3 sm:space-y-4 p-3.5 sm:p-6">
             <button
               type="button"
               onClick={() => setChallengeTarget(null)}
-              className="btn-ghost btn-icon absolute right-4 top-4"
+              className="btn-ghost btn-icon absolute right-3 top-3 sm:right-4 sm:top-4"
               aria-label="Close modal"
             >
               <X size={18} />
             </button>
 
-            <div className="flex items-center gap-3 border-b border-line-subtle pb-4">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-brand-border bg-brand-muted text-brand-bright">
-                <Swords size={20} />
+            <div className="flex items-center gap-2.5 sm:gap-3 border-b border-line-subtle pb-2.5 sm:pb-4 pr-8">
+              <span className="grid h-9 w-9 sm:h-11 sm:w-11 shrink-0 place-items-center rounded-lg border border-brand-border bg-brand-muted text-brand-bright">
+                <Swords size={18} />
               </span>
               <div className="min-w-0">
-                <h3 className="text-lg font-semibold text-ink">
+                <h3 className="text-base sm:text-lg font-semibold text-ink truncate">
                   Challenge {challengeTarget.player_name || challengeTarget.profiles?.ign || 'Player'}
                 </h3>
-                <p className="text-xs text-ink-muted">
+                <p className="text-[11px] sm:text-xs text-ink-muted">
                   1-Rank-Above Duel · {normalizeGuildRole(myGuildMember.guild_role)} →{' '}
                   {normalizeGuildRole(challengeTarget.guild_role)}
                 </p>
@@ -1626,27 +1626,27 @@ export default function GuildsPage() {
       {/* Admin: Create Guild Modal */}
       {isCreateGuildModalOpen && (
         <div className="modal-overlay">
-          <div className="modal-panel relative max-w-md p-6 space-y-4 text-ink">
+          <div className="modal-panel relative max-w-md p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink">
             <button
               type="button"
               onClick={() => setIsCreateGuildModalOpen(false)}
-              className="btn-ghost btn-icon absolute right-4 top-4"
+              className="btn-ghost btn-icon absolute right-3 top-3 sm:right-4 sm:top-4"
               aria-label="Close modal"
             >
               <X size={18} />
             </button>
 
-            <div className="border-b border-line-subtle pb-3">
-              <h3 className="flex items-center gap-2 text-lg font-bold text-ink uppercase">
-                <ShieldCheck size={20} className="text-brand-bright" />
+            <div className="border-b border-line-subtle pb-2.5 sm:pb-3 pr-8">
+              <h3 className="flex items-center gap-2 text-base sm:text-lg font-bold text-ink uppercase">
+                <ShieldCheck size={18} className="text-brand-bright shrink-0" />
                 CREATE NEW GUILD
               </h3>
-              <p className="mt-1 text-xs text-ink-muted">
+              <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-ink-muted">
                 Create a new official Free Fire competitive squad. You can then add members specifically to this guild.
               </p>
             </div>
 
-            <form onSubmit={handleCreateGuild} className="space-y-4">
+            <form onSubmit={handleCreateGuild} className="space-y-3 sm:space-y-4">
               <div>
                 <label className="mb-1 block label !text-brand-bright font-black">
                   GUILD NAME *

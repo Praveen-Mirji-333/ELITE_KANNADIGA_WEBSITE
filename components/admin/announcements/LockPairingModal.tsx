@@ -29,20 +29,20 @@ export function LockPairingModal({
   return (
     <div className="modal-overlay">
       <div className="modal-panel max-w-lg">
-        <div className="flex items-center justify-between border-b border-line-subtle px-5 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="text-brand-bright" size={22} />
-            <h3 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-wider text-ink">
+        <div className="flex items-center justify-between border-b border-line-subtle px-3.5 py-3 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="text-brand-bright" size={19} />
+            <h3 className="font-display text-sm sm:text-lg font-extrabold uppercase tracking-wider text-ink">
               Confirm &amp; Lock Pairing
             </h3>
           </div>
           <button onClick={onCancel} className="text-ink-subtle transition hover:text-ink p-1" aria-label="Close">
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="space-y-5 p-5 sm:p-6">
-          <div className="rounded-md border border-line-subtle bg-surface-2 p-4 text-center sm:p-5">
+        <div className="space-y-3.5 sm:space-y-5 p-3.5 sm:p-6">
+          <div className="rounded-md border border-line-subtle bg-surface-2 p-3 text-center sm:p-5">
             <p className="eyebrow mb-3">
               {season.name} · Round {pairing.round_number} · Match {pairing.match_number}
             </p>

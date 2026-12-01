@@ -229,7 +229,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto grid min-h-screen w-full max-w-6xl items-start gap-8 px-4 pb-10 pt-6 sm:gap-10 sm:pt-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16 lg:px-8">
+        <div className="relative mx-auto grid min-h-screen w-full max-w-6xl items-start gap-5 px-3 pb-8 pt-4 sm:gap-10 sm:px-4 sm:pb-10 sm:pt-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16 lg:px-8">
           {/* Brand panel */}
           <div className="hidden lg:block">
             <div className="inline-flex items-center gap-3">
@@ -271,8 +271,8 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
 
           {/* Form */}
           <div className="mx-auto w-full max-w-md">
-            <div className="mb-6 flex items-center gap-3 lg:hidden">
-              <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-line bg-surface">
+            <div className="mb-3.5 sm:mb-6 flex items-center gap-2.5 lg:hidden">
+              <span className="grid h-8 w-8 sm:h-10 sm:w-10 place-items-center overflow-hidden rounded-full border border-line bg-surface">
                 <img src="/logo.png" alt="" className="h-full w-full object-cover" />
               </span>
               <span className="flex items-baseline gap-1.5">
@@ -283,21 +283,21 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
               </span>
             </div>
 
-            <div className="card p-5 sm:p-7">
-              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                <Shield size={14} className="text-brand-bright" />
+            <div className="card p-3.5 sm:p-7">
+              <p className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                <Shield size={13} className="text-brand-bright" />
                 Secure player access
               </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink">
+              <h2 className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-bold tracking-tight text-ink">
                 {authMode === 'register' ? 'Create your player account' : 'Welcome back'}
               </h2>
-              <p className="mt-1 text-sm text-ink-muted">
+              <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-ink-muted">
                 {authMode === 'register'
                   ? 'Register with a unique email, password, and Free Fire UID (permanently bound).'
                   : 'Sign in with your registered email and password.'}
               </p>
 
-              <div className="mt-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1">
+              <div className="mt-3.5 sm:mt-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1">
                 {(
                   [
                     ['login', 'Login'],

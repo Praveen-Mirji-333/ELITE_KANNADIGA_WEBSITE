@@ -32,7 +32,7 @@ export default function LivePage() {
 
   return (
     <SitePage>
-      <div className="site-container pb-20 pt-16 sm:pt-20 lg:pb-28">
+      <div className="site-container pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pb-28">
         <PageHeader
           kicker="Live arena"
           title={
@@ -94,8 +94,8 @@ export default function LivePage() {
             }
           />
 
-          <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
-            <div className="relative min-h-[340px] overflow-hidden rounded-xl border border-line bg-surface sm:min-h-[420px]">
+          <div className="grid gap-3.5 sm:gap-5 lg:grid-cols-[1.55fr_1fr]">
+            <div className="relative min-h-[240px] overflow-hidden rounded-xl border border-line bg-surface sm:min-h-[420px]">
               <img
                 src="/images/stream-preview.jpg"
                 alt="ELITE Kannada live broadcast preview"
@@ -104,7 +104,7 @@ export default function LivePage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
 
-              <div className="relative flex min-h-[340px] flex-col justify-between p-5 sm:min-h-[420px] sm:p-7">
+              <div className="relative flex min-h-[240px] flex-col justify-between p-3.5 sm:min-h-[420px] sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="badge badge-brand">
                     <span className="live-dot" aria-hidden="true" />
@@ -117,34 +117,34 @@ export default function LivePage() {
                 </div>
 
                 <div>
-                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-bright">
-                    <Video size={14} />
+                  <p className="flex items-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] text-brand-bright">
+                    <Video size={13} />
                     Free Fire custom room #104
                   </p>
-                  <h2 className="mt-2 max-w-xl text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                  <h2 className="mt-1.5 sm:mt-2 max-w-xl text-lg font-bold tracking-tight text-white sm:text-4xl">
                     ELITE Guild War <span className="text-brand-bright">Finals</span>
                   </h2>
-                  <p className="mt-2 text-xs text-white/65">
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-xs text-white/65">
                     Bermuda · Squad · Best of 3 · Official casters
                   </p>
 
-                  <div className="mt-6 flex flex-wrap gap-2.5">
-                    <button type="button" className="btn-primary">
-                      <Play size={15} fill="currentColor" />
+                  <div className="mt-3.5 sm:mt-6 flex flex-wrap gap-2 sm:gap-2.5">
+                    <button type="button" className="btn-primary btn-sm sm:!min-h-[2.75rem] sm:!px-[1.35rem]">
+                      <Play size={14} fill="currentColor" />
                       Watch livestream
                     </button>
-                    <button type="button" className="btn-secondary border-white/15 bg-black/35 text-white hover:bg-black/50">
+                    <button type="button" className="btn-secondary btn-sm sm:!min-h-[2.75rem] sm:!px-[1.25rem] border-white/15 bg-black/35 text-white hover:bg-black/50">
                       Chat room
-                      <ChevronRight size={15} />
+                      <ChevronRight size={14} />
                     </button>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="card flex flex-col justify-between p-5 sm:p-6">
+            <div className="card flex flex-col justify-between p-3.5 sm:p-6">
               <div>
-                <div className="flex items-center justify-between border-b border-line-subtle pb-4">
+                <div className="flex items-center justify-between border-b border-line-subtle pb-2.5 sm:pb-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
                     Stream intel
                   </p>
@@ -154,7 +154,7 @@ export default function LivePage() {
                   </span>
                 </div>
 
-                <dl className="mt-4 space-y-3.5 text-sm">
+                <dl className="mt-3 sm:mt-4 space-y-2 sm:space-y-3.5 text-xs sm:text-sm">
                   {[
                     ['Channel', 'ELITE ಕನ್ನಡಿಗ'],
                     ['Status', 'Standby'],
@@ -169,9 +169,9 @@ export default function LivePage() {
                 </dl>
               </div>
 
-              <div className="mt-6 flex items-start gap-3 rounded-lg border border-brand-border bg-brand-muted p-3.5">
-                <Sparkles size={17} className="mt-0.5 shrink-0 text-brand-bright" />
-                <p className="text-xs leading-relaxed text-ink-muted">
+              <div className="mt-4 sm:mt-6 flex items-start gap-2.5 rounded-lg border border-brand-border bg-brand-muted p-2.5 sm:p-3.5">
+                <Sparkles size={15} className="mt-0.5 shrink-0 text-brand-bright" />
+                <p className="text-[11px] sm:text-xs leading-relaxed text-ink-muted">
                   Watch 15 minutes of the stream to unlock the Stream XP badge.
                 </p>
               </div>
@@ -195,11 +195,11 @@ export default function LivePage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4">
+            <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4">
               {clips.map((clip: any) => (
                 <article
                   key={clip.id || clip.title}
-                  className="clip-card group relative flex min-h-[190px] flex-col justify-between overflow-hidden border border-line bg-gradient-to-br from-brand-muted via-surface-2 to-canvas p-5 transition-colors hover:border-line-strong sm:p-6"
+                  className="clip-card group relative flex min-h-[120px] flex-col justify-between overflow-hidden border border-line bg-gradient-to-br from-brand-muted via-surface-2 to-canvas p-3.5 transition-colors hover:border-line-strong sm:min-h-[190px] sm:p-6"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="badge border-white/15 bg-black/30 text-white/85">

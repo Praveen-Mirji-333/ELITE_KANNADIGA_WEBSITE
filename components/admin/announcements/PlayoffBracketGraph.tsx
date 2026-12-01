@@ -297,36 +297,36 @@ export function PlayoffBracketGraph({
       </nav>
 
       {/* MAIN CONTAINER */}
-      <main className="mx-auto max-w-[1720px] p-4 sm:p-6 lg:p-7 space-y-6">
+      <main className="mx-auto max-w-[1720px] p-2.5 sm:p-6 lg:p-7 space-y-4 sm:space-y-6">
         {/* DESKTOP 2-COLUMN LAYOUT: LEFT ~75%, RIGHT ~25% */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
           {/* ========================================================= */}
           {/* LEFT SECTION (~75% on lg screens, 9 columns) */}
           {/* ========================================================= */}
-          <div className="lg:col-span-9 space-y-6">
+          <div className="lg:col-span-9 space-y-4 sm:space-y-6">
             {/* 2. TOURNAMENT HEADER / SUMMARY */}
-            <div className="rounded-lg border border-line bg-surface p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
+            <div className="rounded-lg border border-line bg-surface p-3 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-6 shadow-sm">
               {/* Left Info */}
-              <div className="flex items-start gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-2 border border-brand/40 text-brand-bright shadow-sm">
-                  <Trophy size={28} />
+              <div className="flex items-start gap-2.5 sm:gap-4">
+                <div className="flex h-10 w-10 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg bg-surface-2 border border-brand/40 text-brand-bright shadow-sm">
+                  <Trophy size={20} />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-0.5 sm:space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-block rounded px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider bg-brand/10 text-brand-bright border border-brand/30">
+                    <span className="inline-block rounded px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider bg-brand/10 text-brand-bright border border-brand/30">
                       IPL-STYLE PLAYOFF
                     </span>
-                    <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                    <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-ink-muted">
                       {seasonName || 'SEASON 2'}
                     </span>
                   </div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-ink">
+                  <h1 className="font-display text-lg sm:text-3xl font-extrabold uppercase tracking-tight text-ink">
                     KNOCKOUT STAGE
                   </h1>
-                  <p className="text-xs font-extrabold uppercase tracking-widest text-brand-bright">
+                  <p className="text-[11px] sm:text-xs font-extrabold uppercase tracking-widest text-brand-bright">
                     CHAMPIONSHIP BRACKET
                   </p>
-                  <p className="text-xs text-ink-muted max-w-xl leading-relaxed pt-1">
+                  <p className="text-[11px] sm:text-xs text-ink-muted max-w-xl leading-relaxed pt-0.5">
                     Top seeded contenders battle through double-chance Qualifier 1, Eliminators, Quarter-Finals, and
                     the Semi-Final to claim the Grand Championship Trophy.
                   </p>
@@ -334,39 +334,39 @@ export function PlayoffBracketGraph({
               </div>
 
               {/* Right Compact Statistics */}
-              <div className="shrink-0 rounded-lg border border-line bg-surface-2 p-3.5 sm:px-5">
-                <div className="grid grid-cols-4 gap-4 sm:gap-6 text-center">
+              <div className="shrink-0 rounded-lg border border-line bg-surface-2 p-2.5 sm:p-3.5 sm:px-5">
+                <div className="grid grid-cols-4 gap-2 sm:gap-6 text-center">
                   <div className="space-y-0.5">
-                    <div className="flex items-center justify-center text-ink-muted mb-1">
-                      <Users size={15} />
+                    <div className="flex items-center justify-center text-ink-muted mb-0.5">
+                      <Users size={13} />
                     </div>
-                    <span className="font-mono text-xl font-extrabold text-ink block leading-none">6</span>
-                    <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">TEAMS</span>
+                    <span className="font-mono text-base sm:text-xl font-extrabold text-ink block leading-none">6</span>
+                    <span className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-ink-muted">TEAMS</span>
                   </div>
-                  <div className="space-y-0.5 border-l border-line pl-4 sm:pl-6">
-                    <div className="flex items-center justify-center text-ink-muted mb-1">
-                      <Gamepad2 size={15} />
+                  <div className="space-y-0.5 border-l border-line pl-2 sm:pl-6">
+                    <div className="flex items-center justify-center text-ink-muted mb-0.5">
+                      <Gamepad2 size={13} />
                     </div>
-                    <span className="font-mono text-xl font-extrabold text-ink block leading-none">6</span>
-                    <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">MATCHES</span>
+                    <span className="font-mono text-base sm:text-xl font-extrabold text-ink block leading-none">6</span>
+                    <span className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-ink-muted">MATCHES</span>
                   </div>
-                  <div className="space-y-0.5 border-l border-line pl-4 sm:pl-6">
-                    <div className="flex items-center justify-center text-ink mb-1">
-                      <CheckCircle2 size={15} />
+                  <div className="space-y-0.5 border-l border-line pl-2 sm:pl-6">
+                    <div className="flex items-center justify-center text-ink mb-0.5">
+                      <CheckCircle2 size={13} />
                     </div>
-                    <span className="font-mono text-xl font-extrabold text-ink block leading-none">
+                    <span className="font-mono text-base sm:text-xl font-extrabold text-ink block leading-none">
                       {completedCount}
                     </span>
-                    <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">COMPLETED</span>
+                    <span className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-ink-muted">DONE</span>
                   </div>
-                  <div className="space-y-0.5 border-l border-line pl-4 sm:pl-6">
-                    <div className="flex items-center justify-center text-brand-bright mb-1">
-                      <Clock size={15} />
+                  <div className="space-y-0.5 border-l border-line pl-2 sm:pl-6">
+                    <div className="flex items-center justify-center text-brand-bright mb-0.5">
+                      <Clock size={13} />
                     </div>
-                    <span className="font-mono text-xl font-extrabold text-brand-bright block leading-none">
+                    <span className="font-mono text-base sm:text-xl font-extrabold text-brand-bright block leading-none">
                       {remainingCount}
                     </span>
-                    <span className="text-xs font-bold uppercase tracking-wider text-ink-muted">REMAINING</span>
+                    <span className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-ink-muted">LEFT</span>
                   </div>
                 </div>
               </div>

@@ -25,7 +25,7 @@ export default function AchievementsPage() {
 
   return (
     <SitePage>
-      <div className="site-container pb-20 pt-16 sm:pt-20 lg:pb-28">
+      <div className="site-container pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pb-28">
         <PageHeader
           kicker="Hall of fame"
           title={
@@ -61,7 +61,7 @@ export default function AchievementsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5 sm:gap-4">
             {achievements.map((achievement) => {
               const isLegendary = achievement.rarity === 'LEGENDARY'
               const isEpic = achievement.rarity === 'EPIC'
@@ -69,13 +69,13 @@ export default function AchievementsPage() {
               return (
                 <article
                   key={achievement.id}
-                  className={`card flex flex-col p-5 transition-colors hover:border-line-strong sm:p-6 ${
+                  className={`card flex flex-col p-3.5 transition-colors hover:border-line-strong sm:p-6 ${
                     isLegendary ? 'border-brand-border bg-brand-muted' : ''
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-2.5">
                     <span
-                      className={`grid h-11 w-11 place-items-center overflow-hidden rounded-lg border ${
+                      className={`grid h-9 w-9 sm:h-11 sm:w-11 place-items-center overflow-hidden rounded-lg border ${
                         isLegendary
                           ? 'border-brand-border bg-brand/15 text-brand-bright'
                           : 'border-line bg-surface-2 text-ink-muted'
@@ -85,14 +85,14 @@ export default function AchievementsPage() {
                         <img
                           src={achievement.icon_url}
                           alt=""
-                          className="h-7 w-7 object-contain"
+                          className="h-6 w-6 sm:h-7 sm:w-7 object-contain"
                         />
                       ) : (
-                        <Shield size={22} />
+                        <Shield size={19} />
                       )}
                     </span>
                     <span
-                      className={`badge ${
+                      className={`badge !py-0.5 !px-2 text-[10px] ${
                         isLegendary
                           ? 'border-brand-border bg-brand/15 text-brand-bright'
                           : isEpic
@@ -104,17 +104,17 @@ export default function AchievementsPage() {
                     </span>
                   </div>
 
-                  <h2 className="mt-5 text-lg font-semibold tracking-tight text-ink">
+                  <h2 className="mt-3 sm:mt-5 text-base sm:text-lg font-semibold tracking-tight text-ink">
                     {achievement.name}
                   </h2>
 
                   {(achievement.player_name || achievement.player_uid) && (
-                    <div className="mt-3 flex items-center gap-3 rounded-lg border border-line-subtle bg-surface-2 p-2.5">
+                    <div className="mt-2 sm:mt-3 flex items-center gap-2.5 rounded-lg border border-line-subtle bg-surface-2 p-2">
                       <UserAvatar
                         src={achievement.avatar_url}
                         name={achievement.player_name}
                         size="sm"
-                        className="h-9 w-9 shrink-0 border border-line"
+                        className="h-8 w-8 shrink-0 border border-line"
                       />
                       <div className="min-w-0">
                         {achievement.player_name && (
@@ -123,7 +123,7 @@ export default function AchievementsPage() {
                           </p>
                         )}
                         {achievement.player_uid && (
-                          <p className="truncate font-mono text-xs text-brand-bright">
+                          <p className="truncate font-mono text-[11px] text-brand-bright">
                             UID {achievement.player_uid}
                           </p>
                         )}
@@ -131,11 +131,11 @@ export default function AchievementsPage() {
                     </div>
                   )}
 
-                  <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+                  <p className="mt-2 sm:mt-3 text-xs leading-relaxed text-ink-muted">
                     {achievement.description}
                   </p>
 
-                  <div className="mt-auto flex items-center justify-between border-t border-line-subtle pt-4">
+                  <div className="mt-3 sm:mt-auto flex items-center justify-between border-t border-line-subtle pt-2.5 sm:pt-4">
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-brand-bright">
                       <Sparkles size={14} />
                       +{achievement.xp_reward} XP

@@ -79,66 +79,66 @@ export function QuizModal({ isOpen, onClose, onXPClaimed }: QuizModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-3 sm:p-4 backdrop-blur-md overflow-y-auto">
-      <div className="relative my-auto w-full max-w-xl border border-brand-border bg-surface p-4 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-2 sm:p-4 backdrop-blur-md overflow-y-auto">
+      <div className="relative my-auto w-full max-w-xl border border-brand-border bg-surface p-3.5 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 text-ink-muted hover:text-ink"
+          className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
 
-        <div className="mb-6 flex items-center justify-between border-b border-line-subtle pb-4">
-          <div className="flex items-center gap-3">
-            <HelpCircle className="text-brand-bright" size={28} />
+        <div className="mb-3.5 sm:mb-6 flex items-center justify-between border-b border-line-subtle pb-2.5 sm:pb-4 pr-7">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <HelpCircle className="text-brand-bright shrink-0" size={22} />
             <div>
-              <h3 className="font-display text-xl font-extrabold uppercase text-ink">
+              <h3 className="font-display text-base sm:text-xl font-extrabold uppercase text-ink">
                 FREE FIRE QnA ARENA
               </h3>
-              <p className="text-xs font-bold tracking-widest text-brand-bright">
+              <p className="text-[10px] sm:text-xs font-bold tracking-widest text-brand-bright">
                 SERVER-VALIDATED XP QUIZ
               </p>
             </div>
           </div>
           {questions.length > 0 && (
-            <span className="text-xs font-bold tracking-widest text-ink-subtle">
+            <span className="text-xs font-bold tracking-widest text-ink-subtle shrink-0">
               {currentIndex + 1} / {questions.length}
             </span>
           )}
         </div>
 
         {!currentQ ? (
-          <div className="py-12 text-center text-sm text-ink-subtle">
+          <div className="py-10 text-center text-sm text-ink-subtle">
             Loading Quiz Questions...
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-3.5 sm:space-y-6">
             <div className="flex items-center justify-between">
-              <span className="border border-line-subtle bg-surface-2 px-3 py-1 text-xs font-bold text-ink-muted uppercase">
+              <span className="border border-line-subtle bg-surface-2 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-bold text-ink-muted uppercase">
                 {currentQ.category}
               </span>
               <span className="flex items-center gap-1 font-display text-xs font-bold text-brand-bright">
-                <Sparkles size={14} /> +{currentQ.xp_reward} XP REWARD
+                <Sparkles size={13} /> +{currentQ.xp_reward} XP
               </span>
             </div>
 
-            <h4 className="font-display text-lg font-extrabold leading-snug text-ink">
+            <h4 className="font-display text-base sm:text-lg font-extrabold leading-snug text-ink">
               {currentQ.question}
             </h4>
 
-            <div className="space-y-3">
+            <div className="space-y-2 sm:space-y-3">
               {currentQ.options.map((option, idx) => (
                 <button
                   key={idx}
                   disabled={result?.submitted}
                   onClick={() => setSelectedOption(idx)}
-                  className={`w-full border p-4 text-left text-sm font-bold transition ${
+                  className={`w-full border p-2.5 sm:p-4 text-left text-xs sm:text-sm font-bold transition ${
                     selectedOption === idx
                       ? 'border-brand bg-brand-muted text-ink'
                       : 'border-line-subtle bg-surface-2 text-ink hover:border-line-strong hover:text-ink'
                   }`}
                 >
-                  <span className="mr-3 font-display text-brand-bright">
+                  <span className="mr-2 sm:mr-3 font-display text-brand-bright">
                     0{idx + 1}.
                   </span>
                   {option}

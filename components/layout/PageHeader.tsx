@@ -19,9 +19,9 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <header
-      className={`border-b border-line-subtle pb-8 pt-8 sm:pb-10 sm:pt-10 lg:pb-12 lg:pt-12 ${className}`}
+      className={`border-b border-line-subtle pb-4 pt-4 sm:pb-8 sm:pt-8 lg:pb-10 lg:pt-10 ${className}`}
     >
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3.5 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-3xl">
           {kicker && (
             <p className="kicker">
@@ -29,11 +29,11 @@ export function PageHeader({
               {kicker}
             </p>
           )}
-          <h1 className="display-page mt-4 text-ink">{title}</h1>
-          {description && <p className="text-lead mt-4 max-w-2xl">{description}</p>}
-          {meta && <div className="mt-5 flex flex-wrap items-center gap-3">{meta}</div>}
+          <h1 className="display-page mt-2 sm:mt-3.5 text-ink">{title}</h1>
+          {description && <p className="text-lead mt-2 sm:mt-3.5 max-w-2xl !text-xs sm:!text-base">{description}</p>}
+          {meta && <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-5 sm:gap-3">{meta}</div>}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">{actions}</div>}
       </div>
     </header>
   )
