@@ -58,7 +58,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-[#eb3845]/35 border-l-4 border-l-[#eb3845] bg-gradient-to-r from-[#eb3845]/[0.14] via-[#ff5762]/[0.05] to-surface-2 hover:border-[#eb3845]/55',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#ff5762] to-[#c81e2b] text-xs font-extrabold tabular-nums text-white shadow-[0_3px_10px_rgba(235,56,69,0.32)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-[#ff5762] to-[#c81e2b] text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(235,56,69,0.28)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-[#eb3845]/75',
     badgeClass: 'border-[#eb3845]/35 bg-[#eb3845]/[0.12] text-[#b91c1c]',
     ladderTileClass: 'border-[#eb3845]/40 bg-gradient-to-b from-[#eb3845]/[0.13] to-surface-2',
@@ -71,7 +71,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-amber-500/35 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-500/[0.13] via-yellow-400/[0.05] to-surface-2 hover:border-amber-500/55',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-xs font-extrabold tabular-nums text-white shadow-[0_3px_10px_rgba(245,158,11,0.32)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-amber-400 to-amber-600 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(245,158,11,0.28)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-amber-500/70',
     badgeClass: 'border-amber-500/40 bg-amber-500/[0.14] text-amber-900',
     ladderTileClass: 'border-amber-500/40 bg-gradient-to-b from-amber-500/[0.13] to-surface-2',
@@ -84,7 +84,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-violet-500/35 border-l-4 border-l-violet-600 bg-gradient-to-r from-violet-500/[0.12] via-purple-400/[0.04] to-surface-2 hover:border-violet-500/55',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-purple-700 text-xs font-extrabold tabular-nums text-white shadow-[0_3px_10px_rgba(124,58,237,0.30)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-violet-500 to-purple-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(124,58,237,0.26)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-violet-500/65',
     badgeClass: 'border-violet-500/35 bg-violet-500/[0.12] text-violet-900',
     ladderTileClass: 'border-violet-500/35 bg-gradient-to-b from-violet-500/[0.12] to-surface-2',
@@ -97,7 +97,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-blue-500/35 border-l-4 border-l-blue-600 bg-gradient-to-r from-blue-600/[0.11] via-sky-500/[0.04] to-surface-2 hover:border-blue-500/55',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 text-xs font-extrabold tabular-nums text-white shadow-[0_3px_10px_rgba(37,99,235,0.28)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-blue-500 to-blue-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(37,99,235,0.24)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-blue-500/60',
     badgeClass: 'border-blue-500/35 bg-blue-500/[0.12] text-blue-900',
     ladderTileClass: 'border-blue-500/35 bg-gradient-to-b from-blue-500/[0.11] to-surface-2',
@@ -110,7 +110,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-emerald-500/35 border-l-4 border-l-emerald-600 bg-gradient-to-r from-emerald-600/[0.11] via-teal-500/[0.04] to-surface-2 hover:border-emerald-500/55',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 text-xs font-extrabold tabular-nums text-white shadow-[0_3px_10px_rgba(5,150,105,0.26)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-emerald-500 to-teal-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(5,150,105,0.22)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-emerald-500/60',
     badgeClass: 'border-emerald-500/35 bg-emerald-500/[0.12] text-emerald-900',
     ladderTileClass: 'border-emerald-500/35 bg-gradient-to-b from-emerald-500/[0.11] to-surface-2',
@@ -123,7 +123,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-cyan-500/35 border-l-4 border-l-cyan-600 bg-gradient-to-r from-cyan-600/[0.10] via-sky-400/[0.04] to-surface-2 hover:border-cyan-500/55',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-500 to-cyan-700 text-xs font-extrabold tabular-nums text-white shadow-[0_3px_10px_rgba(8,145,178,0.25)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-cyan-500 to-cyan-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(8,145,178,0.22)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-cyan-500/55',
     badgeClass: 'border-cyan-500/35 bg-cyan-500/[0.12] text-cyan-900',
     ladderTileClass: 'border-cyan-500/35 bg-gradient-to-b from-cyan-500/[0.11] to-surface-2',
@@ -136,7 +136,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-orange-500/35 border-l-4 border-l-orange-600 bg-gradient-to-r from-orange-600/[0.10] via-amber-700/[0.04] to-surface-2 hover:border-orange-500/55',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-orange-500 to-amber-700 text-xs font-extrabold tabular-nums text-white shadow-[0_3px_10px_rgba(234,88,12,0.24)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-orange-500 to-amber-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(234,88,12,0.2)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-orange-500/55',
     badgeClass: 'border-orange-500/35 bg-orange-500/[0.12] text-orange-900',
     ladderTileClass: 'border-orange-500/35 bg-gradient-to-b from-orange-500/[0.10] to-surface-2',
@@ -149,7 +149,7 @@ const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
     adminCardClass:
       'border-zinc-400/45 border-l-4 border-l-zinc-600 bg-gradient-to-r from-zinc-700/[0.08] via-zinc-500/[0.03] to-surface-2 hover:border-zinc-500/60',
     rankPillClass:
-      'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-zinc-600 to-zinc-800 text-xs font-extrabold tabular-nums text-white shadow-[0_2px_8px_rgba(24,24,27,0.22)]',
+      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-zinc-600 to-zinc-800 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_5px_rgba(24,24,27,0.18)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
     avatarRingClass: 'border-white ring-2 ring-zinc-400/70',
     badgeClass: 'border-zinc-500/30 bg-zinc-500/[0.12] text-zinc-800',
     ladderTileClass: 'border-zinc-400/45 bg-gradient-to-b from-zinc-500/[0.10] to-surface-2',
@@ -161,7 +161,7 @@ const DEFAULT_GUILD_TIER_THEME: GuildTierTheme = {
   tier: null,
   rowClass: 'border-l-4 border-l-transparent hover:bg-surface-2',
   adminCardClass: 'border-line-subtle border-l-4 border-l-transparent bg-surface-2 hover:border-line',
-  rankPillClass: 'w-8 shrink-0 text-center text-sm font-bold tabular-nums text-ink-subtle',
+  rankPillClass: 'w-5 shrink-0 text-center text-[10px] font-bold tabular-nums text-ink-subtle sm:w-7 sm:text-xs',
   avatarRingClass: 'border-line',
   badgeClass: 'border-black/10 bg-black/[0.04] text-ink-muted',
   ladderTileClass: 'border-line bg-surface-2',

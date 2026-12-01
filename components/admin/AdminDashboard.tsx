@@ -3531,7 +3531,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   <span className="text-xs text-ink-subtle">{guildMembers.length} Members Active</span>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-1">
                   {guildMembers.length === 0 ? (
                     <div className="p-8 text-center border border-line-subtle bg-surface-2 text-ink-subtle text-xs">
                       No members added to {guildInfo?.name || 'this guild'} yet. Use the form above to add registered players!
@@ -3544,61 +3544,61 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       return (
                       <div
                         key={m.id || idx}
-                        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border px-4 py-3 transition ${tierTheme.adminCardClass}`}
+                        className={`flex flex-row items-center justify-between gap-1.5 border px-2 py-[3px] sm:gap-2 sm:px-3 sm:py-1.5 transition ${tierTheme.adminCardClass}`}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
                           <span className={tierTheme.rankPillClass}>
                             #{String(assignedRank).padStart(2, '0')}
                           </span>
                           <UserAvatar
                             src={m.profiles?.avatar_url}
                             name={m.player_name || m.profiles?.ign}
-                            size="md"
-                            className={`border h-10 w-10 shrink-0 ${tierTheme.avatarRingClass}`}
+                            size="sm"
+                            className={`!h-6 !w-6 !text-[9px] sm:!h-8 sm:!w-8 sm:!text-xs border shrink-0 ${tierTheme.avatarRingClass}`}
                           />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-display text-base font-extrabold text-ink truncate">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-nowrap items-center gap-1 overflow-hidden">
+                              <p className="font-display text-[11px] leading-[13px] sm:text-sm sm:leading-tight font-extrabold text-ink truncate min-w-0">
                                 {m.player_name || m.profiles?.ign || 'ELITE_PLAYER'}
                               </p>
-                              <span className={`border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full ${tierTheme.badgeClass}`}>
+                              <span className={`border px-1.5 py-[1px] text-[8px] sm:px-2 sm:py-0.5 sm:text-[10px] font-extrabold uppercase tracking-wider leading-none rounded-full shrink-0 ${tierTheme.badgeClass}`}>
                                 {normalizeGuildRole(m.guild_role)}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2 flex-wrap text-xs font-bold text-ink-subtle mt-0.5">
-                              <span>ID: {m.profiles?.player_id || 'N/A'}</span>
-                              <span>•</span>
+                            <div className="flex items-center gap-1 text-[9px] leading-[11px] sm:text-[11px] sm:leading-tight font-bold text-ink-subtle mt-[1px] sm:mt-0.5 truncate">
+                              <span className="hidden sm:inline">ID: {m.profiles?.player_id || 'N/A'} •</span>
                               <span>UID: {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}</span>
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 border-t sm:border-t-0 border-line-subtle pt-2 sm:pt-0">
-                          <div className="text-left sm:text-right">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-brand-muted border border-brand text-brand-bright font-display font-extrabold text-xs">
-                              ⚔️ {(m.kills || 0).toLocaleString()} KILLS
+                        <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+                          <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-2.5 text-right">
+                            <span className="order-2 sm:order-1 inline-flex items-center gap-0.5 sm:px-2 sm:py-0.5 sm:rounded sm:bg-brand-muted sm:border sm:border-brand text-brand-bright font-display font-bold sm:font-extrabold text-[9px] leading-[11px] sm:text-[11px] sm:leading-tight">
+                              ⚔️ {(m.kills || 0).toLocaleString()}
+                              <span className="hidden sm:inline"> KILLS</span>
                             </span>
-                            <p className="text-xs font-bold text-brand-bright mt-0.5">
+                            <span className="order-1 sm:order-2 text-[10px] leading-[12px] sm:text-xs sm:leading-tight font-bold text-brand-bright tabular-nums sm:min-w-[4.5rem]">
                               {(m.glory_contributed ?? 0).toLocaleString()} GP
-                            </p>
+                            </span>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center sm:gap-1">
                             <button
                               type="button"
                               onClick={() => setEditingMember(m)}
-                              className="text-ink-subtle hover:text-brand-bright p-2 rounded hover:bg-surface-2 transition"
+                              className="text-ink-subtle hover:text-brand-bright p-0.5 sm:p-1.5 rounded hover:bg-surface-2 transition"
                               title="Edit Member Ranking, Kills & Role"
                             >
-                              <Edit2 size={16} />
+                              <Edit2 size={12} />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
-                              className="text-ink-subtle hover:text-brand-bright p-2 rounded hover:bg-surface-2 transition"
+                              className="text-ink-subtle hover:text-brand-bright p-0.5 sm:p-1.5 rounded hover:bg-surface-2 transition"
                               title="Remove Player from Guild"
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={12} />
                             </button>
                           </div>
                         </div>

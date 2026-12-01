@@ -837,7 +837,7 @@ export default function GuildsPage() {
 
         {/* Player Roster Section */}
         <div>
-          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="kicker">
                 <span className="kicker-line" aria-hidden="true" />
@@ -940,9 +940,9 @@ export default function GuildsPage() {
                 return (
                   <div
                     key={m.id || index}
-                    className={`flex flex-col gap-4 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5 ${tierTheme.rowClass}`}
+                    className={`flex flex-row items-center justify-between gap-1.5 px-2 py-[3px] transition-colors sm:gap-2 sm:px-4 sm:py-1.5 ${tierTheme.rowClass}`}
                   >
-                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                    <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
                       <span className={tierTheme.rankPillClass}>
                         #{assignedRank}
                       </span>
@@ -950,51 +950,55 @@ export default function GuildsPage() {
                       <UserAvatar
                         src={m.profiles?.avatar_url}
                         name={m.player_name || m.profiles?.ign}
-                        size="md"
-                        className={`h-10 w-10 shrink-0 border sm:h-11 sm:w-11 ${tierTheme.avatarRingClass}`}
+                        size="sm"
+                        className={`!h-6 !w-6 !text-[9px] sm:!h-8 sm:!w-8 sm:!text-xs shrink-0 border ${tierTheme.avatarRingClass}`}
                       />
 
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <h3 className="truncate text-sm font-semibold text-ink">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-nowrap items-center gap-1 overflow-hidden">
+                          <h3 className="min-w-0 truncate text-[11px] leading-[13px] sm:text-[13px] sm:leading-tight font-semibold text-ink">
                             {m.player_name || m.profiles?.ign || 'ELITE PLAYER'}
                           </h3>
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.07em] leading-tight whitespace-nowrap ${tierTheme.badgeClass}`}
+                            className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-[1px] text-[8px] sm:px-2 sm:py-0.5 sm:text-[10px] font-bold uppercase tracking-[0.04em] leading-none whitespace-nowrap ${tierTheme.badgeClass}`}
                           >
                             {role}
                           </span>
                           {isTopMember && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/[0.14] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.07em] leading-tight text-amber-800 whitespace-nowrap">
-                              <Trophy size={11} />
-                              Top Member
+                            <span
+                              title="Top Member"
+                              className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-500/40 bg-amber-500/[0.14] px-1 py-[1px] text-[8px] sm:px-2 sm:py-0.5 sm:text-[10px] font-bold uppercase tracking-[0.04em] leading-none text-amber-800 whitespace-nowrap"
+                            >
+                              <Trophy size={8} />
+                              <span className="hidden sm:inline">Top Member</span>
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate text-xs text-ink-subtle">
-                          ID {m.profiles?.player_id || 'N/A'} · UID{' '}
-                          {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'} · Level{' '}
-                          {m.profiles?.level || 1}
+                        <p className="mt-[1px] truncate text-[9px] leading-[11px] sm:mt-0.5 sm:text-[11px] sm:leading-tight text-ink-subtle">
+                          <span className="hidden sm:inline">ID {m.profiles?.player_id || 'N/A'} · </span>
+                          UID {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}
+                          <span className="hidden sm:inline"> · Level {m.profiles?.level || 1}</span>
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-3 sm:justify-end sm:border-0 sm:pt-0">
-                      <div className="flex items-center gap-4">
-                        <div>
-                          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                            <Swords size={13} className="text-brand-bright" />
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
+                      <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-3.5">
+                        <div className="order-2 sm:order-1 text-right">
+                          <p className="flex items-center justify-end gap-0.5 text-[9px] leading-[11px] sm:text-xs sm:leading-tight font-semibold text-ink-subtle sm:text-ink tabular-nums">
+                            <Swords size={9} className="text-brand-bright" />
                             {(m.kills || 0).toLocaleString()}
                           </p>
-                          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-subtle">
+                          <p className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.06em] leading-tight text-ink-subtle">
                             Kills
                           </p>
                         </div>
-                        <div>
-                          <p className="text-sm font-semibold text-ink">
+                        <div className="order-1 sm:order-2 text-right sm:min-w-[3.25rem]">
+                          <p className="text-[10px] leading-[12px] sm:text-xs sm:leading-tight font-bold sm:font-semibold text-ink tabular-nums">
                             {(m.glory_contributed ?? 0).toLocaleString()}
+                            <span className="sm:hidden ml-0.5 text-[8px] font-semibold text-ink-subtle">GP</span>
                           </p>
-                          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-subtle">
+                          <p className="hidden sm:block text-[10px] font-semibold uppercase tracking-[0.06em] leading-tight text-ink-subtle">
                             Glory
                           </p>
                         </div>
@@ -1003,9 +1007,9 @@ export default function GuildsPage() {
                       {isTargetNextTier && (
                         <div className="flex items-center">
                           {hasPendingVsTarget ? (
-                            <span className="badge border-brand-border bg-brand-muted text-brand-bright">
-                              <Swords size={11} />
-                              Pending
+                            <span className="badge border-brand-border bg-brand-muted text-brand-bright !py-0.5 !px-1.5 sm:!px-2 !text-[8px] sm:!text-[10px]">
+                              <Swords size={9} />
+                              <span className="hidden sm:inline">Pending</span>
                             </span>
                           ) : targetEligibility?.allowed ? (
                             <button
@@ -1014,44 +1018,45 @@ export default function GuildsPage() {
                                 setChallengeNote('')
                                 setChallengeTarget(m)
                               }}
-                              className="btn-primary btn-sm"
+                              className="inline-flex items-center gap-1 rounded-full bg-brand px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white sm:min-h-7 sm:px-2.5 sm:text-[10px]"
+                              title="Challenge"
                             >
-                              <Swords size={13} />
-                              Challenge
+                              <Swords size={9} />
+                              <span className="hidden xs:inline">Challenge</span>
                             </button>
                           ) : (
                             <button
                               type="button"
                               disabled
                               title={targetEligibility?.reason}
-                              className="btn-secondary btn-sm cursor-not-allowed opacity-60"
+                              className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-ink-subtle opacity-60 cursor-not-allowed sm:min-h-7 sm:px-2.5 sm:text-[10px]"
                             >
-                              <Swords size={13} />
-                              {blockedTag}
+                              <Swords size={9} />
+                              <span className="hidden sm:inline">{blockedTag}</span>
                             </button>
                           )}
                         </div>
                       )}
 
                       {isAdmin && (
-                        <div className="flex items-center gap-1 border-l border-line-subtle pl-2">
+                        <div className="flex items-center border-l border-line-subtle pl-0.5 sm:gap-0.5 sm:pl-1.5">
                           <button
                             type="button"
                             onClick={() => setEditingMember(m)}
-                            className="grid h-9 w-9 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-surface-3 hover:text-ink"
+                            className="grid h-5 w-5 sm:h-7 sm:w-7 place-items-center rounded text-ink-subtle transition-colors hover:bg-surface-3 hover:text-ink"
                             title="Edit ranking, kills and role"
                             aria-label={`Edit ${m.player_name || m.profiles?.ign}`}
                           >
-                            <Edit2 size={16} />
+                            <Edit2 size={12} />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
-                            className="grid h-9 w-9 place-items-center rounded-md text-ink-subtle transition-colors hover:bg-brand-muted hover:text-brand-bright"
+                            className="grid h-5 w-5 sm:h-7 sm:w-7 place-items-center rounded text-ink-subtle transition-colors hover:bg-brand-muted hover:text-brand-bright"
                             title="Remove member from guild"
                             aria-label={`Remove ${m.player_name || m.profiles?.ign}`}
                           >
-                            <Trash2 size={16} />
+                            <Trash2 size={12} />
                           </button>
                         </div>
                       )}
