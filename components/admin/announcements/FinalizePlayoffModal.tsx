@@ -23,74 +23,78 @@ export function FinalizePlayoffModal({
   const top6 = standings.slice(0, 6)
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-panel relative max-w-xl space-y-3.5 sm:space-y-5 p-3.5 text-ink sm:p-6">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Finalize tournament and lock Top 6">
+      <div className="modal-panel relative max-w-xl space-y-5 p-5 text-ink sm:p-6">
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-line-subtle pb-2.5 sm:pb-4">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 rounded bg-brand/20 border border-brand text-brand-bright">
+        <div className="flex items-start justify-between border-b border-ink pb-4">
+          <div className="flex items-center gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
               <Trophy size={20} />
             </div>
             <div>
-              <p className="eyebrow text-brand-bright">Final Stage Confirmation</p>
-              <h3 className="font-display text-base sm:text-xl font-extrabold uppercase tracking-wide text-ink">
-                Finalize Tournament &amp; Lock Top 6
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-red">
+                Final stage confirmation
+              </p>
+              <h3 className="font-sans text-lg font-bold uppercase tracking-tight text-ink sm:text-xl">
+                Finalize tournament &amp; lock Top 6
               </h3>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-1 text-ink-subtle hover:text-ink transition rounded hover:bg-surface-2"
+            className="btn-ghost btn-icon"
+            aria-label="Close"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Warning / Notice */}
-        <div className="flex items-start gap-3 border border-brand bg-brand-muted p-3.5 text-xs text-brand-bright">
-          <AlertTriangle size={18} className="shrink-0 text-brand-bright mt-0.5" />
+        <div className="flex items-start gap-3 border border-ink border-l-4 border-l-brand-red bg-surface p-3.5 text-xs text-muted">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-brand-red" />
           <p className="leading-relaxed">
             All league spins and round matches have completed. Finalizing will lock the{' '}
             <strong className="text-ink">Top 6 Teams</strong> from the points table into the official{' '}
-            <strong className="text-brand-bright">IPL-Style Knockout Bracket</strong>.
+            <strong className="text-brand-red">IPL-Style Knockout Bracket</strong>.
           </p>
         </div>
 
         {/* Top 6 Teams Preview */}
-        <div className="space-y-2">
-          <p className="text-xs font-extrabold uppercase tracking-widest text-ink-subtle">
-            Qualifying Teams (Seeded 1 to 6 from Points Table)
+        <div className="space-y-2.5">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+            Qualifying teams (Seeded 1 to 6 from points table)
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {top6.map((team, idx) => (
               <div
                 key={team.teamId}
-                className={`flex items-center justify-between p-2.5 border text-xs ${
+                className={`flex items-center justify-between border p-3 text-xs ${
                   idx < 2
-                    ? 'border-brand bg-brand-muted text-brand-bright'
+                    ? 'border-ink border-l-4 border-l-brand-red bg-surface'
                     : idx < 4
-                      ? 'border-line bg-surface-3 text-ink'
-                      : 'border-line-subtle bg-surface-2 text-ink'
+                      ? 'border-ink border-l-4 border-l-cobalt bg-paper'
+                      : 'border-rule bg-paper'
                 }`}
               >
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className={`font-display font-extrabold text-xs px-1.5 py-0.5 rounded ${
+                    className={`grid h-6 w-7 shrink-0 place-items-center font-display text-xs tracking-wider ${
                       idx < 2
-                        ? 'bg-brand text-ink'
+                        ? 'bg-brand-red text-paper'
                         : idx < 4
-                          ? 'bg-surface-3 text-ink'
-                          : 'bg-surface-3 text-ink'
+                          ? 'bg-cobalt text-paper'
+                          : 'border border-ink bg-surface text-ink'
                     }`}
                   >
                     #{idx + 1}
                   </span>
-                  <span className="font-bold truncate">{team.teamName}</span>
+                  <span className="truncate font-bold text-ink">{team.teamName}</span>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="font-mono font-bold text-brand-bright">{team.points} pts</span>
-                  <span className="text-xs text-ink-subtle block">
+                <div className="shrink-0 text-right">
+                  <span className="font-mono font-bold text-cobalt tabular-nums">{team.points} pts</span>
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
                     {idx < 2 ? 'Qualifier 1' : idx < 4 ? 'Eliminator 1' : 'Eliminator 2'}
                   </span>
                 </div>
@@ -98,20 +102,20 @@ export function FinalizePlayoffModal({
             ))}
           </div>
           {top6.length < 6 && (
-            <p className="text-xs text-brand-bright italic">
+            <p className="text-xs font-medium italic text-brand-red">
               Notice: Only {top6.length} teams found in standings. Remaining slot(s) will be marked as TBD.
             </p>
           )}
         </div>
 
         {/* Bracket Rules Summary */}
-        <div className="border border-line-subtle bg-surface p-3 text-xs space-y-1.5 text-ink-muted">
-          <p className="font-bold text-ink uppercase text-xs tracking-wider flex items-center gap-1.5">
-            <Flame size={12} className="text-brand-bright" /> IPL Playoff Structure:
+        <div className="space-y-2 border border-rule bg-surface p-4 text-xs text-muted">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-ink">
+            <Flame size={13} className="text-brand-red" /> IPL Playoff Structure:
           </p>
-          <ul className="space-y-1 list-disc list-inside text-ink-muted">
+          <ul className="list-inside list-disc space-y-1">
             <li>
-              <strong className="text-brand-bright">Match 1 (Qualifier 1):</strong> Seed #1 vs Seed #2 (Winner → Grand
+              <strong className="text-brand-red">Match 1 (Qualifier 1):</strong> Seed #1 vs Seed #2 (Winner → Grand
               Finale, Loser → Semi-Final)
             </li>
             <li>
@@ -123,17 +127,17 @@ export function FinalizePlayoffModal({
               Semi-Final)
             </li>
             <li>
-              <strong className="text-brand-bright">Match 5 (Semi-Final):</strong> Loser M1 vs Winner M4 (Winner → Grand
+              <strong className="text-cobalt">Match 5 (Semi-Final):</strong> Loser M1 vs Winner M4 (Winner → Grand
               Finale)
             </li>
             <li>
-              <strong className="text-brand-bright">Match 6 (Grand Finale):</strong> Winner M1 vs Winner M5 (CHAMPION)
+              <strong className="text-brand-red">Match 6 (Grand Finale):</strong> Winner M1 vs Winner M5 (CHAMPION)
             </li>
           </ul>
         </div>
 
         {/* Actions */}
-        <div className="grid grid-cols-1 gap-2 border-t border-line-subtle pt-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 border-t border-rule pt-4 sm:grid-cols-2">
           <button
             type="button"
             onClick={onClose}

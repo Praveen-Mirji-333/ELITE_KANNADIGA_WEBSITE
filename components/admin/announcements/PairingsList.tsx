@@ -44,10 +44,10 @@ interface EditorState {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  scheduled: 'border-line bg-surface-2 text-ink-subtle',
-  locked: 'border-brand bg-brand-muted text-brand-bright',
-  completed: 'border-line-strong bg-surface-3 text-ink',
-  cancelled: 'border-brand-border bg-brand-muted text-brand-bright',
+  scheduled: 'border-rule bg-surface text-muted',
+  locked: 'border-brand-red bg-brand-red text-paper',
+  completed: 'border-ink bg-ink text-paper',
+  cancelled: 'border-rule bg-paper text-brand-red line-through',
 }
 
 export function PairingsList({
@@ -172,22 +172,24 @@ export function PairingsList({
   }
 
   return (
-    <div className="space-y-3.5 sm:space-y-5">
-      <div className="flex flex-col gap-2.5 sm:gap-3.5 border border-line-subtle bg-surface-2 p-3 sm:p-5 sm:flex-row sm:items-center sm:justify-between shadow-sm">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3.5 border border-ink bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-center gap-2.5">
-          <ArrowLeftRight size={18} className="text-brand-bright" />
-          <span className="text-sm sm:text-base font-extrabold uppercase tracking-wider text-ink">
-            Schedule &amp; Locked Pairings ({pairings.length})
+          <ArrowLeftRight size={18} className="text-brand-red" />
+          <span className="text-sm font-bold uppercase tracking-[0.08em] text-ink sm:text-base">
+            Schedule &amp; locked pairings ({pairings.length})
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
+            type="button"
             onClick={() => setShowAll((value) => !value)}
-            className="inline-flex items-center gap-2 border border-line bg-surface-2 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-ink transition hover:bg-surface-3"
+            className="btn-secondary btn-sm"
           >
             <ChevronDown size={14} /> {showAll ? 'Current Round Only' : 'Show All Rounds'}
           </button>
           <button
+            type="button"
             onClick={() =>
               openEditor({
                 mode: 'add',
@@ -197,7 +199,7 @@ export function PairingsList({
               })
             }
             disabled={busy || activeTeams.length < 2}
-            className="inline-flex items-center gap-2 border border-brand bg-brand px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-ink transition hover:bg-brand disabled:opacity-40 shadow-sm"
+            className="btn-primary btn-sm"
           >
             <Plus size={14} /> Add Pairing
           </button>
@@ -211,16 +213,16 @@ export function PairingsList({
 
         return (
           <div key={round} className="space-y-3">
-            <div className="flex items-center justify-between border-b border-line-subtle pb-2.5">
-              <p className="eyebrow !text-xs">Round {round}</p>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-subtle">
+            <div className="flex items-center justify-between border-b border-ink pb-2.5">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink">Round {round}</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-muted tabular-nums">
                 {roundPairings.filter((p) => p.status === 'locked' || p.status === 'completed').length}/
                 {roundPairings.filter((p) => p.status !== 'cancelled').length} locked
               </p>
             </div>
 
             {roundPairings.length === 0 && (
-              <p className="border border-line-subtle p-5 text-center text-sm text-ink-subtle">
+              <p className="border border-rule bg-surface p-5 text-center text-sm text-muted">
                 No pairings scheduled for this round.
               </p>
             )}
@@ -230,42 +232,42 @@ export function PairingsList({
               return (
                 <div
                   key={pairing.id}
-                  className={`flex flex-col gap-3.5 border p-3.5 sm:flex-row sm:items-center sm:justify-between transition-colors ${
+                  className={`flex flex-col gap-3.5 border p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
                     pairing.status === 'completed'
-                      ? 'border-line-strong bg-surface-3'
+                      ? 'border-ink bg-surface'
                       : pairing.status === 'locked'
-                        ? 'border-brand bg-brand-muted'
+                        ? 'border-ink border-l-4 border-l-brand-red bg-paper'
                         : pairing.status === 'cancelled'
-                          ? 'border-brand-border bg-brand-muted opacity-70'
-                          : 'border-line-subtle bg-surface-2 hover:bg-ink/[0.05]'
+                          ? 'border-rule bg-paper opacity-65'
+                          : 'border-rule bg-paper hover:border-ink'
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className="shrink-0 font-mono text-xs font-bold tracking-wider text-brand-bright">
+                    <span className="shrink-0 font-mono text-xs font-bold tracking-wider text-cobalt">
                       {pairing.label || `R${pairing.round_number}-M${pairing.match_number}`}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-right text-xs sm:text-sm font-bold text-brand-bright">
+                    <span className="min-w-0 flex-1 truncate text-right text-xs font-bold text-brand-red sm:text-sm">
                       {teamName(pairing.team_a_id)}
                     </span>
-                    <div className="shrink-0 flex flex-col items-center px-1">
-                      <span className="font-display text-xs sm:text-sm font-extrabold text-ink-muted">
+                    <div className="flex shrink-0 flex-col items-center px-1.5">
+                      <span className="border border-ink bg-surface px-2.5 py-0.5 font-display text-xs tracking-wider text-ink sm:text-sm">
                         {result ? `${result.team_a_score} – ${result.team_b_score}` : 'VS'}
                       </span>
                       {result &&
                         ((result.team_a_rounds_lost ?? 0) > 0 || (result.team_b_rounds_lost ?? 0) > 0) && (
-                          <span className="text-xs font-mono text-brand-bright">
+                          <span className="mt-0.5 font-mono text-[11px] font-semibold text-muted">
                             Lost: {result.team_a_rounds_lost ?? 0}–{result.team_b_rounds_lost ?? 0}
                           </span>
                         )}
                     </div>
-                    <span className="min-w-0 flex-1 truncate text-left text-xs sm:text-sm font-bold text-ink">
+                    <span className="min-w-0 flex-1 truncate text-left text-xs font-bold text-ink sm:text-sm">
                       {teamName(pairing.team_b_id)}
                     </span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <span
-                      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs sm:text-xs font-extrabold uppercase tracking-wider ${
+                      className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
                         STATUS_STYLES[pairing.status]
                       }`}
                     >
@@ -276,8 +278,9 @@ export function PairingsList({
 
                     {pairing.status === 'scheduled' && (
                       <button
+                        type="button"
                         onClick={() => handleCancelPairing(pairing)}
-                        className="border border-line px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink-muted transition hover:border-brand hover:text-brand-bright"
+                        className="border border-rule bg-paper px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-muted transition-colors hover:border-brand-red hover:text-brand-red"
                         title="Remove from the wheel"
                       >
                         Remove
@@ -286,8 +289,9 @@ export function PairingsList({
 
                     {pairing.status === 'locked' && (
                       <button
+                        type="button"
                         onClick={() => handleRestore(pairing)}
-                        className="inline-flex items-center gap-1 border border-line px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink-muted transition hover:border-brand hover:text-brand-bright"
+                        className="inline-flex items-center gap-1 border border-rule bg-paper px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-muted transition-colors hover:border-ink hover:text-ink"
                         title="Return to the wheel"
                       >
                         <Unlock size={11} /> Unlock
@@ -296,8 +300,9 @@ export function PairingsList({
 
                     {pairing.status === 'cancelled' && (
                       <button
+                        type="button"
                         onClick={() => handleRestore(pairing)}
-                        className="inline-flex items-center gap-1 border border-line px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink-muted transition hover:border-line-strong hover:text-ink"
+                        className="inline-flex items-center gap-1 border border-rule bg-paper px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-muted transition-colors hover:border-ink hover:text-ink"
                       >
                         <RotateCcw size={11} /> Restore
                       </button>
@@ -305,8 +310,9 @@ export function PairingsList({
 
                     {pairing.status === 'completed' && result && (
                       <button
+                        type="button"
                         onClick={() => handleDeleteResult(pairing)}
-                        className="border border-line px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink-muted transition hover:border-brand hover:text-brand-bright"
+                        className="border border-rule bg-paper px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-muted transition-colors hover:border-brand-red hover:text-brand-red"
                       >
                         Delete Result
                       </button>
@@ -314,6 +320,7 @@ export function PairingsList({
 
                     {(pairing.status === 'scheduled' || pairing.status === 'locked') && (
                       <button
+                        type="button"
                         onClick={() =>
                           openEditor({
                             mode: 'edit',
@@ -323,19 +330,20 @@ export function PairingsList({
                             teamB: pairing.team_b_id,
                           })
                         }
-                        className="border border-line-subtle p-1 text-ink-subtle transition hover:border-brand hover:text-brand-bright"
+                        className="grid h-7 w-7 place-items-center border border-rule bg-paper text-muted transition-colors hover:border-ink hover:text-ink"
                         title="Edit pairing"
                       >
-                        <Edit2 size={11} />
+                        <Edit2 size={12} />
                       </button>
                     )}
 
                     <button
+                      type="button"
                       onClick={() => handleDeletePairing(pairing)}
-                      className="border border-line-subtle p-1 text-ink-subtle transition hover:border-brand hover:text-brand-bright"
+                      className="grid h-7 w-7 place-items-center border border-rule bg-paper text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
                       title="Delete pairing"
                     >
-                      <Trash2 size={11} />
+                      <Trash2 size={12} />
                     </button>
                   </div>
                 </div>
@@ -346,35 +354,36 @@ export function PairingsList({
       })}
 
       {editor && (
-        <div className="modal-overlay">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Pairing editor">
           <div className="modal-panel max-w-md">
-            <div className="flex items-center justify-between border-b border-line-subtle px-3.5 py-3 sm:px-5 sm:py-4">
-              <h3 className="font-display text-sm font-extrabold uppercase tracking-widest text-ink">
-                {editor.mode === 'add' ? 'Add Pairing' : 'Edit Pairing'}
+            <div className="flex items-center justify-between border-b border-ink bg-surface px-5 py-4">
+              <h3 className="font-sans text-sm font-bold uppercase tracking-[0.12em] text-ink">
+                {editor.mode === 'add' ? 'Add pairing' : 'Edit pairing'}
               </h3>
               <button
+                type="button"
                 onClick={() => setEditor(null)}
-                className="text-ink-subtle transition hover:text-ink"
+                className="btn-ghost btn-icon"
                 aria-label="Close"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-3 sm:space-y-4 p-3.5 sm:p-5">
+            <form onSubmit={handleSave} className="space-y-4 p-5">
               {editorError && (
-                <div className="flex items-start gap-2 rounded-md border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
+                <div className="flex items-start gap-2 border border-brand-red bg-surface p-3 text-xs font-medium text-brand-red">
                   <AlertCircle size={15} className="mt-0.5 shrink-0" />
                   <span>{editorError}</span>
                 </div>
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-subtle">Round</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">Round</label>
                 <select
                   value={editor.round}
                   onChange={(event) => setEditor({ ...editor, round: event.target.value })}
-                  className="field h-10 text-sm"
+                  className="field text-sm"
                 >
                   {Array.from({ length: maxRound }, (_, index) => index + 1).map((round) => (
                     <option key={round} value={round}>
@@ -386,13 +395,13 @@ export function PairingsList({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-subtle">
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     Team A
                   </label>
                   <select
                     value={editor.teamA}
                     onChange={(event) => setEditor({ ...editor, teamA: event.target.value })}
-                    className="field h-10 text-sm"
+                    className="field text-sm"
                   >
                     <option value="">Select team…</option>
                     {activeTeams.map((team) => (
@@ -403,13 +412,13 @@ export function PairingsList({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-subtle">
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     Team B
                   </label>
                   <select
                     value={editor.teamB}
                     onChange={(event) => setEditor({ ...editor, teamB: event.target.value })}
-                    className="field h-10 text-sm"
+                    className="field text-sm"
                   >
                     <option value="">Select team…</option>
                     {activeTeams.map((team) => (
@@ -421,11 +430,11 @@ export function PairingsList({
                 </div>
               </div>
 
-              <p className="text-xs leading-5 text-ink-subtle">
+              <p className="text-xs leading-5 text-muted">
                 The same two teams can only meet once per season, and a team can only appear once per round.
               </p>
 
-              <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setEditor(null)}
@@ -439,7 +448,7 @@ export function PairingsList({
                   disabled={saving || !editor.teamA || !editor.teamB}
                   className="btn-primary w-full whitespace-nowrap"
                 >
-                  {saving ? 'Saving…' : 'Save Pairing'}
+                  {saving ? 'Saving…' : 'Save pairing'}
                 </button>
               </div>
             </form>

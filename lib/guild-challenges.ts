@@ -50,128 +50,117 @@ export interface GuildTierTheme {
   ladderLabelClass: string
 }
 
+/**
+ * Strict design.md palette mapping:
+ * Tier 1: brand-red (#ED1C24)
+ * Tiers 2-3: cobalt (#2B59FF)
+ * Tiers 4-6: black (#000000)
+ * Tiers 7-8: ink / muted neutral (#F8F8F8 / #4E4E4E)
+ * Zero rainbow gradients or rounded pills.
+ */
 const GUILD_TIER_THEMES: Record<number, GuildTierTheme> = {
   1: {
     tier: 1,
-    rowClass:
-      'border-l-4 border-l-[#eb3845] bg-gradient-to-r from-[#eb3845]/[0.15] via-[#ff5762]/[0.06] to-transparent hover:from-[#eb3845]/[0.20]',
-    adminCardClass:
-      'border-[#eb3845]/35 border-l-4 border-l-[#eb3845] bg-gradient-to-r from-[#eb3845]/[0.14] via-[#ff5762]/[0.05] to-surface-2 hover:border-[#eb3845]/55',
+    rowClass: 'border-l-4 border-l-brand-red bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-brand-red bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-[#ff5762] to-[#c81e2b] text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(235,56,69,0.28)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-[#eb3845]/75',
-    badgeClass: 'border-[#eb3845]/35 bg-[#eb3845]/[0.12] text-[#b91c1c]',
-    ladderTileClass: 'border-[#eb3845]/40 bg-gradient-to-b from-[#eb3845]/[0.13] to-surface-2',
-    ladderLabelClass: 'text-[#d92635]',
+      'grid h-7 w-7 shrink-0 place-items-center bg-brand-red font-display text-xs tracking-wider text-paper',
+    avatarRingClass: 'border-brand-red',
+    badgeClass: 'border-brand-red bg-brand-red text-paper',
+    ladderTileClass: 'border-brand-red bg-brand-red text-paper',
+    ladderLabelClass: 'text-paper',
   },
   2: {
     tier: 2,
-    rowClass:
-      'border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-500/[0.14] via-yellow-400/[0.06] to-transparent hover:from-amber-500/[0.20]',
-    adminCardClass:
-      'border-amber-500/35 border-l-4 border-l-amber-500 bg-gradient-to-r from-amber-500/[0.13] via-yellow-400/[0.05] to-surface-2 hover:border-amber-500/55',
+    rowClass: 'border-l-4 border-l-cobalt bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-cobalt bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-amber-400 to-amber-600 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(245,158,11,0.28)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-amber-500/70',
-    badgeClass: 'border-amber-500/40 bg-amber-500/[0.14] text-amber-900',
-    ladderTileClass: 'border-amber-500/40 bg-gradient-to-b from-amber-500/[0.13] to-surface-2',
-    ladderLabelClass: 'text-amber-700',
+      'grid h-7 w-7 shrink-0 place-items-center bg-cobalt font-display text-xs tracking-wider text-paper',
+    avatarRingClass: 'border-cobalt',
+    badgeClass: 'border-cobalt bg-cobalt text-paper',
+    ladderTileClass: 'border-cobalt bg-cobalt text-paper',
+    ladderLabelClass: 'text-paper',
   },
   3: {
     tier: 3,
-    rowClass:
-      'border-l-4 border-l-violet-600 bg-gradient-to-r from-violet-500/[0.13] via-purple-400/[0.05] to-transparent hover:from-violet-500/[0.18]',
-    adminCardClass:
-      'border-violet-500/35 border-l-4 border-l-violet-600 bg-gradient-to-r from-violet-500/[0.12] via-purple-400/[0.04] to-surface-2 hover:border-violet-500/55',
+    rowClass: 'border-l-4 border-l-cobalt bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-cobalt bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-violet-500 to-purple-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(124,58,237,0.26)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-violet-500/65',
-    badgeClass: 'border-violet-500/35 bg-violet-500/[0.12] text-violet-900',
-    ladderTileClass: 'border-violet-500/35 bg-gradient-to-b from-violet-500/[0.12] to-surface-2',
-    ladderLabelClass: 'text-violet-700',
+      'grid h-7 w-7 shrink-0 place-items-center border border-cobalt bg-paper font-display text-xs tracking-wider text-cobalt',
+    avatarRingClass: 'border-cobalt',
+    badgeClass: 'border-cobalt bg-paper text-cobalt',
+    ladderTileClass: 'border-cobalt bg-paper text-ink',
+    ladderLabelClass: 'text-cobalt',
   },
   4: {
     tier: 4,
-    rowClass:
-      'border-l-4 border-l-blue-600 bg-gradient-to-r from-blue-600/[0.12] via-sky-500/[0.05] to-transparent hover:from-blue-600/[0.17]',
-    adminCardClass:
-      'border-blue-500/35 border-l-4 border-l-blue-600 bg-gradient-to-r from-blue-600/[0.11] via-sky-500/[0.04] to-surface-2 hover:border-blue-500/55',
+    rowClass: 'border-l-4 border-l-ink bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-ink bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-blue-500 to-blue-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(37,99,235,0.24)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-blue-500/60',
-    badgeClass: 'border-blue-500/35 bg-blue-500/[0.12] text-blue-900',
-    ladderTileClass: 'border-blue-500/35 bg-gradient-to-b from-blue-500/[0.11] to-surface-2',
-    ladderLabelClass: 'text-blue-700',
+      'grid h-7 w-7 shrink-0 place-items-center bg-ink font-display text-xs tracking-wider text-paper',
+    avatarRingClass: 'border-ink',
+    badgeClass: 'border-ink bg-ink text-paper',
+    ladderTileClass: 'border-ink bg-ink text-paper',
+    ladderLabelClass: 'text-paper',
   },
   5: {
     tier: 5,
-    rowClass:
-      'border-l-4 border-l-emerald-600 bg-gradient-to-r from-emerald-600/[0.12] via-teal-500/[0.05] to-transparent hover:from-emerald-600/[0.17]',
-    adminCardClass:
-      'border-emerald-500/35 border-l-4 border-l-emerald-600 bg-gradient-to-r from-emerald-600/[0.11] via-teal-500/[0.04] to-surface-2 hover:border-emerald-500/55',
+    rowClass: 'border-l-4 border-l-ink bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-ink bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-emerald-500 to-teal-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(5,150,105,0.22)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-emerald-500/60',
-    badgeClass: 'border-emerald-500/35 bg-emerald-500/[0.12] text-emerald-900',
-    ladderTileClass: 'border-emerald-500/35 bg-gradient-to-b from-emerald-500/[0.11] to-surface-2',
-    ladderLabelClass: 'text-emerald-700',
+      'grid h-7 w-7 shrink-0 place-items-center border border-ink bg-surface font-display text-xs tracking-wider text-ink',
+    avatarRingClass: 'border-ink',
+    badgeClass: 'border-ink bg-paper text-ink',
+    ladderTileClass: 'border-ink bg-surface text-ink',
+    ladderLabelClass: 'text-ink',
   },
   6: {
     tier: 6,
-    rowClass:
-      'border-l-4 border-l-cyan-600 bg-gradient-to-r from-cyan-600/[0.11] via-sky-400/[0.05] to-transparent hover:from-cyan-600/[0.16]',
-    adminCardClass:
-      'border-cyan-500/35 border-l-4 border-l-cyan-600 bg-gradient-to-r from-cyan-600/[0.10] via-sky-400/[0.04] to-surface-2 hover:border-cyan-500/55',
+    rowClass: 'border-l-4 border-l-muted bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-muted bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-cyan-500 to-cyan-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(8,145,178,0.22)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-cyan-500/55',
-    badgeClass: 'border-cyan-500/35 bg-cyan-500/[0.12] text-cyan-900',
-    ladderTileClass: 'border-cyan-500/35 bg-gradient-to-b from-cyan-500/[0.11] to-surface-2',
-    ladderLabelClass: 'text-cyan-700',
+      'grid h-7 w-7 shrink-0 place-items-center border border-ink bg-paper font-display text-xs tracking-wider text-ink',
+    avatarRingClass: 'border-ink',
+    badgeClass: 'border-rule bg-surface text-ink',
+    ladderTileClass: 'border-rule bg-paper text-ink',
+    ladderLabelClass: 'text-muted',
   },
   7: {
     tier: 7,
-    rowClass:
-      'border-l-4 border-l-orange-600 bg-gradient-to-r from-orange-600/[0.11] via-amber-700/[0.05] to-transparent hover:from-orange-600/[0.16]',
-    adminCardClass:
-      'border-orange-500/35 border-l-4 border-l-orange-600 bg-gradient-to-r from-orange-600/[0.10] via-amber-700/[0.04] to-surface-2 hover:border-orange-500/55',
+    rowClass: 'border-l-4 border-l-rule-footer-col bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-rule-footer-col bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-orange-500 to-amber-700 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_6px_rgba(234,88,12,0.2)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-orange-500/55',
-    badgeClass: 'border-orange-500/35 bg-orange-500/[0.12] text-orange-900',
-    ladderTileClass: 'border-orange-500/35 bg-gradient-to-b from-orange-500/[0.10] to-surface-2',
-    ladderLabelClass: 'text-orange-700',
+      'grid h-7 w-7 shrink-0 place-items-center border border-rule bg-surface font-display text-xs tracking-wider text-ink',
+    avatarRingClass: 'border-rule',
+    badgeClass: 'border-rule bg-surface text-ink',
+    ladderTileClass: 'border-rule bg-surface text-ink',
+    ladderLabelClass: 'text-muted',
   },
   8: {
     tier: 8,
-    rowClass:
-      'border-l-4 border-l-zinc-600 bg-gradient-to-r from-zinc-700/[0.09] via-zinc-500/[0.04] to-transparent hover:from-zinc-700/[0.14]',
-    adminCardClass:
-      'border-zinc-400/45 border-l-4 border-l-zinc-600 bg-gradient-to-r from-zinc-700/[0.08] via-zinc-500/[0.03] to-surface-2 hover:border-zinc-500/60',
+    rowClass: 'border-l-4 border-l-rule bg-paper hover:bg-surface',
+    adminCardClass: 'border-rule border-l-4 border-l-rule bg-paper hover:border-ink',
     rankPillClass:
-      'grid h-[18px] w-5 shrink-0 place-items-center rounded bg-gradient-to-br from-zinc-600 to-zinc-800 text-[9px] font-extrabold tabular-nums text-white shadow-[0_2px_5px_rgba(24,24,27,0.18)] sm:h-6 sm:w-7 sm:rounded-md sm:text-[11px]',
-    avatarRingClass: 'border-white ring-2 ring-zinc-400/70',
-    badgeClass: 'border-zinc-500/30 bg-zinc-500/[0.12] text-zinc-800',
-    ladderTileClass: 'border-zinc-400/45 bg-gradient-to-b from-zinc-500/[0.10] to-surface-2',
-    ladderLabelClass: 'text-zinc-700',
+      'grid h-7 w-7 shrink-0 place-items-center border border-rule bg-paper font-display text-xs tracking-wider text-muted',
+    avatarRingClass: 'border-rule',
+    badgeClass: 'border-rule bg-paper text-muted',
+    ladderTileClass: 'border-rule bg-paper text-ink',
+    ladderLabelClass: 'text-muted',
   },
 }
 
 const DEFAULT_GUILD_TIER_THEME: GuildTierTheme = {
   tier: null,
-  rowClass: 'border-l-4 border-l-transparent hover:bg-surface-2',
-  adminCardClass: 'border-line-subtle border-l-4 border-l-transparent bg-surface-2 hover:border-line',
-  rankPillClass: 'w-5 shrink-0 text-center text-[10px] font-bold tabular-nums text-ink-subtle sm:w-7 sm:text-xs',
-  avatarRingClass: 'border-line',
-  badgeClass: 'border-black/10 bg-black/[0.04] text-ink-muted',
-  ladderTileClass: 'border-line bg-surface-2',
-  ladderLabelClass: 'text-ink-subtle',
+  rowClass: 'border-l-4 border-l-transparent bg-paper hover:bg-surface',
+  adminCardClass: 'border-rule border-l-4 border-l-transparent bg-paper hover:border-ink',
+  rankPillClass:
+    'grid h-7 w-7 shrink-0 place-items-center border border-rule bg-paper font-display text-xs tracking-wider text-muted',
+  avatarRingClass: 'border-rule',
+  badgeClass: 'border-rule bg-surface text-muted',
+  ladderTileClass: 'border-rule bg-paper text-ink',
+  ladderLabelClass: 'text-muted',
 }
 
-/**
- * Resolves consistent color grading for the 8 guild rank tiers and Top-8 roster slots,
- * keeping rows #9+ neutral so leadership posts and Top-8 members stand out clearly.
- */
 export function getGuildTierTheme(roleRank: number, assignedPosition?: number): GuildTierTheme {
   if (roleRank >= 1 && roleRank <= 7) {
     return GUILD_TIER_THEMES[roleRank] || DEFAULT_GUILD_TIER_THEME
@@ -182,10 +171,6 @@ export function getGuildTierTheme(roleRank: number, assignedPosition?: number): 
   return DEFAULT_GUILD_TIER_THEME
 }
 
-/**
- * Returns the single highest-glory Member (tier 8) eligible to challenge Elder.
- * Tie-breakers: higher kills, then better (lower) roster ranking number.
- */
 export function getHighestGloryMember(members: GuildMember[]): GuildMember | null {
   const onlyMembers = (members || []).filter((m) => getGuildRoleRank(m.guild_role) === 8)
   if (onlyMembers.length === 0) return null
@@ -249,7 +234,6 @@ export function canMemberChallengeTarget(params: {
     }
   }
 
-  // Member (tier 8) -> Elder (tier 7): strictly the highest-glory Member only
   if (challengerTier === 8 && targetTier === 7) {
     const topMember = getHighestGloryMember(allMembers)
     if (!topMember || topMember.id !== challenger.id) {
@@ -329,4 +313,3 @@ export function getMemberChallengeSummary(params: {
     blockReason,
   }
 }
-

@@ -1,22 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import {
-  X,
-  Shield,
-  CheckCircle2,
-  Users,
-  User,
-  Phone,
-  Search,
-  Calendar,
-  Clock,
-  Sparkles,
-  Gamepad2,
-} from 'lucide-react'
+import { X, Search, Clock } from 'lucide-react'
 import { Tournament, TournamentRegistration } from '../../lib/types'
 import { fetchTournamentRegistrationsForAdmin } from '../../lib/supabase'
-import { UserAvatar } from '../ui/UserAvatar'
+import { AntonBadge, CategoryMarker, StatusBanner } from '../ui/editorial'
 
 interface ShowRegistrationModalProps {
   isOpen: boolean
@@ -31,7 +19,6 @@ export function ShowRegistrationModal({
   onClose,
   tournament,
   userRegistration,
-  avatarMap = new Map(),
 }: ShowRegistrationModalProps) {
   const [activeTab, setActiveTab] = useState<'MY_TEAM' | 'ALL_TEAMS'>('MY_TEAM')
   const [allRegistrations, setAllRegistrations] = useState<TournamentRegistration[]>([])
@@ -43,6 +30,15 @@ export function ShowRegistrationModal({
       loadAllTeams(tournament.id)
     }
   }, [isOpen, tournament])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [isOpen, onClose])
 
   async function loadAllTeams(tournamentId: string) {
     setLoadingAll(true)
@@ -70,148 +66,135 @@ export function ShowRegistrationModal({
   })
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4 backdrop-blur-md overflow-y-auto neu-theme">
-      <div className="relative my-auto w-full max-w-3xl modal-panel p-3.5 sm:p-7 flex flex-col text-ink max-h-[94vh] overflow-hidden">
-        {/* Close Button */}
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Squad registration details"
+      onMouseDown={(e) => {
+        if (e.currentTarget === e.target) onClose()
+      }}
+    >
+      <div className="modal-panel relative my-auto flex max-h-[92vh] max-w-3xl flex-col p-6 sm:p-8">
         <button
+          type="button"
           onClick={onClose}
-          className="neu-circle absolute right-3 top-3 sm:right-4 sm:top-4 h-7 w-7 sm:h-8 sm:w-8 text-ink-muted hover:text-ink transition"
+          className="btn-icon absolute right-4 top-4 border border-rule bg-paper text-ink hover:border-ink"
           aria-label="Close"
         >
-          <X size={15} />
+          <X size={18} />
         </button>
 
-        {/* Modal Header */}
-        <div className="border-b border-line-subtle pb-3 sm:pb-5 pr-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg border border-line-strong bg-surface-3 text-ink shrink-0">
-                <Shield size={20} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 rounded bg-surface-3 border border-line-strong px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-extrabold uppercase text-ink tracking-wider">
-                    <CheckCircle2 size={10} /> CONFIRMED
-                  </span>
-                  <span className="text-[10px] sm:text-xs font-bold text-ink-subtle uppercase tracking-widest truncate">
-                    {tournament.game_mode}
-                  </span>
-                </div>
-                <h3 className="font-display text-base sm:text-2xl font-extrabold uppercase text-ink tracking-wide mt-0.5 truncate">
-                  {tournament.title}
-                </h3>
-              </div>
+        {/* Header */}
+        <div className="border-b-2 border-ink pb-5 pr-12">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0">
+              <CategoryMarker accent="cobalt">
+                Confirmed · {tournament.game_mode}
+              </CategoryMarker>
+              <h3 className="mt-2 truncate text-[26px] font-extrabold leading-[30px] text-ink">
+                {tournament.title}
+              </h3>
             </div>
 
-            <div className="text-left sm:text-right flex sm:block items-baseline gap-1.5">
-              <span className="text-[10px] sm:text-xs font-bold text-ink-subtle">PRIZE POOL:</span>
-              <span className="font-display text-sm sm:text-lg font-extrabold text-brand-bright">
+            <div className="border border-ink bg-surface px-3.5 py-2 shrink-0">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-muted">
+                Prize pool
+              </span>
+              <span className="text-base font-extrabold text-ink">
                 {tournament.prize_pool || '₹10,000'}
               </span>
             </div>
           </div>
 
-          {/* Navigation Tabs */}
-          <div className="flex flex-wrap sm:flex-nowrap gap-1.5 sm:gap-2 mt-2.5 sm:mt-5">
+          <div className="mt-5 flex flex-wrap gap-2">
             <button
+              type="button"
               onClick={() => setActiveTab('MY_TEAM')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold tracking-wider sm:tracking-widest uppercase transition ${
-                activeTab === 'MY_TEAM'
-                  ? 'border-b-2 border-line-strong bg-surface-2 text-ink'
-                  : 'text-ink-subtle hover:text-ink'
-              }`}
+              className={`chip ${activeTab === 'MY_TEAM' ? 'chip-active' : ''}`}
             >
-              <User size={12} /> YOUR SQUAD
+              Your squad
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('ALL_TEAMS')}
-              className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold tracking-wider sm:tracking-widest uppercase transition ${
-                activeTab === 'ALL_TEAMS'
-                  ? 'border-b-2 border-line-strong bg-surface-2 text-ink'
-                  : 'text-ink-subtle hover:text-ink'
-              }`}
+              className={`chip ${activeTab === 'ALL_TEAMS' ? 'chip-active' : ''}`}
             >
-              <Users size={12} /> ALL SQUADS ({allRegistrations.length})
+              All squads ({allRegistrations.length})
             </button>
           </div>
         </div>
 
-        {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto py-3 sm:py-5 space-y-3 sm:space-y-5 pr-1 no-scrollbar">
+        {/* Body */}
+        <div className="mt-5 flex-1 overflow-y-auto pr-1 space-y-5">
           {activeTab === 'MY_TEAM' ? (
-            <div className="space-y-3 sm:space-y-5">
+            <div className="space-y-5">
               {userRegistration ? (
                 <>
-                  {/* Team Card Banner */}
-                  <div className="border border-line-strong bg-gradient-to-r from-surface-2 via-surface to-canvas p-3 sm:p-5">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
-                      <div className="min-w-0">
-                        <span className="text-[10px] sm:text-xs font-bold text-ink tracking-widest uppercase">
-                          SQUAD / TEAM NAME
-                        </span>
-                        <h4 className="font-display text-lg sm:text-2xl font-extrabold text-ink uppercase tracking-wide truncate">
-                          {userRegistration.team_name || userRegistration.captain_name || 'REGISTERED TEAM'}
-                        </h4>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-3 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-bold text-ink">
-                          <CheckCircle2 size={12} /> Slot Confirmed
-                        </span>
-                      </div>
+                  <div className="flex flex-col justify-between gap-3 bg-cobalt p-5 text-paper sm:flex-row sm:items-center">
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold uppercase tracking-wider text-paper/80">
+                        Squad / Team name
+                      </span>
+                      <h4 className="mt-1 truncate text-2xl font-extrabold uppercase text-paper">
+                        {userRegistration.team_name || userRegistration.captain_name || 'REGISTERED TEAM'}
+                      </h4>
                     </div>
+                    <span className="inline-flex shrink-0 items-center border border-paper px-3 py-1 text-xs font-bold uppercase tracking-wider text-paper">
+                      Slot confirmed
+                    </span>
                   </div>
 
-                  {/* Captain Information */}
-                  <div className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-2 sm:space-y-3">
-                    <h5 className="eyebrow text-ink flex items-center gap-2">
-                      <Sparkles size={13} /> CAPTAIN / LEADER INTEL
-                    </h5>
-                    <div className="grid gap-2 sm:gap-3 sm:grid-cols-3">
-                      <div className="bg-canvas/40 border border-line-subtle p-2 sm:p-3">
-                        <span className="text-[10px] sm:text-xs font-bold text-ink-subtle block">GAMER NAME (IGN)</span>
-                        <span className="font-display text-sm sm:text-base font-bold text-ink truncate block">
+                  {/* Captain Info */}
+                  <div className="border border-rule bg-paper p-5">
+                    <CategoryMarker accent="black">Captain / Leader Intel</CategoryMarker>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                      <div className="border border-rule bg-surface p-3">
+                        <span className="block text-xs font-bold uppercase text-muted">
+                          Gamer name (IGN)
+                        </span>
+                        <span className="mt-1 block truncate text-base font-bold text-ink">
                           {userRegistration.captain_name}
                         </span>
                       </div>
-                      <div className="bg-canvas/40 border border-line-subtle p-2 sm:p-3">
-                        <span className="text-[10px] sm:text-xs font-bold text-ink block">FREE FIRE UID</span>
-                        <span className="font-mono text-sm sm:text-base font-bold text-ink truncate block">
+                      <div className="border border-rule bg-surface p-3">
+                        <span className="block text-xs font-bold uppercase text-muted">
+                          Free Fire UID
+                        </span>
+                        <span className="mt-1 block truncate font-mono text-base font-bold text-ink">
                           {userRegistration.captain_free_fire_uid || 'N/A'}
                         </span>
                       </div>
-                      <div className="bg-canvas/40 border border-line-subtle p-2 sm:p-3">
-                        <span className="text-[10px] sm:text-xs font-bold text-ink-subtle block">WHATSAPP / PHONE</span>
-                        <span className="text-xs sm:text-sm font-bold text-ink truncate block">
+                      <div className="border border-rule bg-surface p-3">
+                        <span className="block text-xs font-bold uppercase text-muted">
+                          WhatsApp / Phone
+                        </span>
+                        <span className="mt-1 block truncate text-base font-bold text-ink">
                           {userRegistration.phone_number || 'N/A'}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Teammates Section */}
+                  {/* Teammates */}
                   {isSquad && (
-                    <div className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-2 sm:space-y-3">
-                      <h5 className="eyebrow text-brand-bright flex items-center gap-2">
-                        <Gamepad2 size={13} /> REGISTERED SQUAD TEAMMATES
-                      </h5>
-                      <div className="grid gap-2 sm:gap-3 sm:grid-cols-3">
+                    <div className="border border-rule bg-paper p-5">
+                      <CategoryMarker accent="cobalt">Registered squad teammates</CategoryMarker>
+                      <div className="mt-4 grid gap-4 sm:grid-cols-3">
                         {[0, 1, 2].map((idx) => {
                           const name = userRegistration.teammate_names?.[idx] || `Teammate ${idx + 2}`
                           const uid = userRegistration.teammate_uids?.[idx] || 'N/A'
                           return (
-                            <div key={idx} className="bg-canvas/40 border border-line-subtle p-2.5 sm:p-3.5 space-y-1">
-                              <span className="text-[10px] sm:text-xs font-bold text-ink-subtle block">
-                                PLAYER {idx + 2}
+                            <div key={idx} className="border border-rule bg-surface p-3.5">
+                              <span className="block text-xs font-bold uppercase text-muted">
+                                Player {idx + 2}
                               </span>
-                              <p className="font-display text-xs sm:text-sm font-bold text-ink truncate">
+                              <p className="mt-1 truncate text-base font-bold text-ink">
                                 {name}
                               </p>
-                              <div className="flex items-center gap-1.5 pt-1 border-t border-line-subtle">
-                                <span className="text-[11px] sm:text-xs font-bold text-brand-bright">UID:</span>
-                                <span className="font-mono text-[11px] sm:text-xs font-bold text-brand-bright">
-                                  {uid}
-                                </span>
-                              </div>
+                              <p className="mt-2 border-t border-rule pt-2 font-mono text-xs font-bold text-cobalt">
+                                UID: {uid}
+                              </p>
                             </div>
                           )
                         })}
@@ -219,52 +202,49 @@ export function ShowRegistrationModal({
                     </div>
                   )}
 
-                  {/* Match Day Advisory */}
-                  <div className="border border-brand bg-brand-muted p-3 sm:p-4 text-xs text-brand-bright leading-relaxed space-y-1">
-                    <p className="font-bold flex items-center gap-1.5 text-brand-bright uppercase tracking-wide">
-                      <Clock size={14} /> Match Day Check-In Protocol
+                  <StatusBanner tone="info">
+                    <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink">
+                      <Clock size={14} /> Match day check-in protocol
                     </p>
-                    <p className="text-xs text-ink-muted">
-                      Room ID & Password will be provided to the captain 15 minutes before the match start time. Ensure all players join with their verified Free Fire UIDs.
+                    <p className="mt-1 text-sm text-muted">
+                      Room ID &amp; Password will be provided to the captain 15 minutes before the match start time. Ensure all players join with their verified Free Fire UIDs.
                     </p>
-                  </div>
+                  </StatusBanner>
                 </>
               ) : (
-                <div className="border border-line-subtle bg-surface-2 p-8 text-center text-sm text-ink-subtle">
+                <div className="border border-rule p-10 text-center text-base text-muted">
                   You are not currently registered for this tournament.
                 </div>
               )}
             </div>
           ) : (
-            /* ALL TEAMS TAB */
             <div className="space-y-4">
-              {/* Search Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <span className="text-xs font-bold text-ink-muted">
-                  TOTAL REGISTERED TEAMS: <strong className="text-ink">{allRegistrations.length}</strong> / {tournament.max_slots}
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <span className="text-sm font-bold text-ink">
+                  Total registered teams: {allRegistrations.length} / {tournament.max_slots}
                 </span>
                 <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-2.5 text-ink-subtle" size={14} />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={14} />
                   <input
                     type="text"
                     placeholder="Search team, captain or UID..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full border border-line bg-canvas/60 py-1.5 pl-9 pr-3 text-xs text-ink placeholder-ink-subtle focus:border-line-strong focus:outline-none"
+                    className="field pl-9"
                   />
                 </div>
               </div>
 
               {loadingAll ? (
-                <div className="border border-line-subtle p-8 text-center text-xs text-ink-subtle animate-pulse">
+                <div className="border border-rule p-10 text-center text-sm text-muted">
                   Loading registered tournament teams...
                 </div>
               ) : filteredTeams.length === 0 ? (
-                <div className="border border-line-subtle p-8 text-center text-xs text-ink-subtle">
+                <div className="border border-rule p-10 text-center text-sm text-muted">
                   {searchQuery ? 'No registered teams match your search.' : 'No teams registered yet for this tournament.'}
                 </div>
               ) : (
-                <div className="space-y-2 sm:space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+                <div className="max-h-[50vh] divide-y divide-rule overflow-y-auto border border-ink">
                   {filteredTeams.map((reg, idx) => {
                     const isMyTeam =
                       userRegistration &&
@@ -274,49 +254,36 @@ export function ShowRegistrationModal({
                     return (
                       <div
                         key={reg.id || idx}
-                        className={`p-2.5 sm:p-4 border transition ${
-                          isMyTeam
-                            ? 'border-line-strong bg-surface-3'
-                            : 'border-line-subtle bg-surface-2 hover:bg-ink/[0.08]'
-                        }`}
+                        className={`p-4 ${isMyTeam ? 'border-l-4 border-l-cobalt bg-surface' : 'bg-paper'}`}
                       >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 border-b border-line-subtle pb-2 mb-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-display text-sm sm:text-base font-extrabold text-brand-bright shrink-0">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <AntonBadge size="sm" variant={isMyTeam ? 'cobalt' : 'surface'}>
                               #{idx + 1}
-                            </span>
-                            <h5 className="font-display text-sm sm:text-lg font-extrabold uppercase text-ink tracking-wide truncate">
+                            </AntonBadge>
+                            <h5 className="truncate text-lg font-bold uppercase text-ink">
                               {reg.team_name || reg.captain_name || `Team ${idx + 1}`}
                             </h5>
-                            {isMyTeam && (
-                              <span className="rounded bg-surface-3 px-1.5 py-0.5 text-[10px] sm:text-xs font-extrabold uppercase text-ink shrink-0">
-                                YOUR TEAM
-                              </span>
-                            )}
+                            {isMyTeam && <span className="badge-cobalt">Your team</span>}
                           </div>
-                          <span className="text-[11px] sm:text-xs font-bold text-ink flex items-center gap-1">
-                            <CheckCircle2 size={11} /> CONFIRMED
-                          </span>
+                          <span className="badge-ink">Confirmed</span>
                         </div>
 
-                        {/* Players Grid */}
-                        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 lg:grid-cols-4 text-[11px] sm:text-xs">
-                          {/* Captain */}
-                          <div className="bg-canvas/50 p-2 border border-line-subtle rounded">
-                            <span className="text-xs font-bold text-ink block">👑 CAPTAIN</span>
-                            <span className="font-bold text-ink block truncate">{reg.captain_name}</span>
-                            <span className="font-mono text-xs text-ink-subtle block">UID: {reg.captain_free_fire_uid || 'N/A'}</span>
+                        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 text-xs">
+                          <div className="border border-rule bg-surface p-2.5">
+                            <span className="block font-bold text-ink">Captain</span>
+                            <span className="mt-0.5 block truncate font-semibold text-ink">{reg.captain_name}</span>
+                            <span className="block font-mono text-muted">UID: {reg.captain_free_fire_uid || 'N/A'}</span>
                           </div>
 
-                          {/* Teammates */}
                           {[0, 1, 2].map((pIdx) => {
                             const tmName = reg.teammate_names?.[pIdx] || 'Teammate'
                             const tmUid = reg.teammate_uids?.[pIdx] || 'N/A'
                             return (
-                              <div key={pIdx} className="bg-canvas/30 p-2 border border-line-subtle rounded">
-                                <span className="text-xs font-bold text-ink-subtle block">PLAYER {pIdx + 2}</span>
-                                <span className="font-bold text-ink block truncate">{tmName}</span>
-                                <span className="font-mono text-xs text-ink-subtle block">UID: {tmUid}</span>
+                              <div key={pIdx} className="border border-rule bg-paper p-2.5">
+                                <span className="block font-bold text-muted">Player {pIdx + 2}</span>
+                                <span className="mt-0.5 block truncate font-semibold text-ink">{tmName}</span>
+                                <span className="block font-mono text-muted">UID: {tmUid}</span>
                               </div>
                             )
                           })}
@@ -330,13 +297,9 @@ export function ShowRegistrationModal({
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div className="border-t border-line-subtle pt-4 flex justify-end">
-          <button
-            onClick={onClose}
-            className="cut-button bg-surface-3 px-6 py-2.5 text-xs font-extrabold tracking-widest text-ink hover:bg-surface-3 transition"
-          >
-            CLOSE
+        <div className="mt-6 flex justify-end border-t border-rule pt-4">
+          <button type="button" onClick={onClose} className="btn-secondary">
+            Close
           </button>
         </div>
       </div>

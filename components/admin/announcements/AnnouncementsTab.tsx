@@ -300,40 +300,44 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
   }
 
   return (
-    <div className="space-y-3.5 sm:space-y-5">
-      <div className="border border-brand-border bg-brand-muted p-3 sm:p-4">
-        <div className="flex items-start justify-between gap-2.5 sm:gap-3">
+    <div className="space-y-5">
+      <div className="border border-ink border-l-4 border-l-brand-red bg-surface p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="eyebrow mb-0.5 sm:mb-1">Season Control</p>
-            <h3 className="font-display text-base sm:text-lg font-extrabold uppercase tracking-tight text-ink">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-red">
+              Season control
+            </p>
+            <h3 className="mt-1 font-sans text-lg font-bold uppercase tracking-tight text-ink sm:text-xl">
               Announcements — Draw &amp; Results
             </h3>
-            <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs leading-4 sm:leading-5 text-ink-subtle">
+            <p className="mt-1 text-xs leading-relaxed text-muted">
               Every pairing is generated before the wheel spins. The wheel only reveals a pre-made pairing, so a
               duplicate opponent is impossible.
             </p>
           </div>
-          <Trophy className="shrink-0 text-brand-bright" size={22} />
+          <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+            <Trophy size={20} />
+          </span>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
+        <div className="flex items-start gap-2 border border-brand-red bg-surface p-3.5 text-xs font-medium text-brand-red">
           <AlertCircle size={15} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5 sm:gap-3 border border-line-subtle bg-surface-2 p-3 sm:p-4 xl:flex-row xl:items-end xl:justify-between">
+      <div className="flex flex-col gap-3 border border-ink bg-paper p-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:max-w-2xl">
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-subtle">
+            <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
               Tournament
             </label>
             <select
               value={tournamentId}
               onChange={(event) => setTournamentId(event.target.value)}
-              className="w-full border border-line bg-surface px-3 py-2 text-xs font-bold text-ink focus:border-brand focus:outline-none"
+              className="field text-xs font-bold"
             >
               {tournaments.length === 0 && <option value="">No tournaments</option>}
               {tournaments.map((item) => (
@@ -345,12 +349,14 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-subtle">Season</label>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+              Season
+            </label>
             <select
               value={seasonId}
               onChange={(event) => setSeasonId(event.target.value)}
               disabled={seasons.length === 0}
-              className="w-full border border-line bg-surface px-3 py-2 text-xs font-bold text-ink focus:border-brand focus:outline-none disabled:opacity-40"
+              className="field text-xs font-bold disabled:opacity-40"
             >
               {seasons.length === 0 && <option value="">No seasons yet</option>}
               {seasons.map((item) => (
@@ -362,19 +368,21 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setSeasonDialogOpen(true)}
             disabled={!tournament}
-            className="inline-flex items-center gap-2 whitespace-nowrap border border-brand bg-brand px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-ink transition hover:bg-brand disabled:opacity-40 shadow-sm"
+            className="btn-primary btn-sm whitespace-nowrap"
           >
-            <Plus size={14} /> New Season
+            <Plus size={14} /> New season
           </button>
 
           <button
+            type="button"
             onClick={() => loadSeasonList(tournamentId, seasonId)}
             disabled={!tournamentId || loading}
-            className="inline-flex items-center gap-2 border border-line bg-surface-2 px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider text-ink-muted transition hover:bg-surface-3 disabled:opacity-40"
+            className="btn-secondary btn-sm"
             title="Reload seasons"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -383,9 +391,10 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
           {season && (
             <>
               <button
+                type="button"
                 onClick={handleRenameSeason}
                 disabled={busy}
-                className="inline-flex items-center gap-2 border border-line bg-surface-2 px-3.5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-ink-muted transition hover:bg-surface-3 disabled:opacity-40"
+                className="btn-secondary btn-sm"
                 title="Rename this season"
               >
                 <Edit2 size={13} /> Rename
@@ -393,17 +402,20 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
 
               {season.status !== 'completed' && (
                 <button
+                  type="button"
                   onClick={handleCompleteSeason}
                   disabled={busy}
-                  className="inline-flex items-center gap-2 border border-line-strong bg-surface-3 px-3.5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-ink transition hover:bg-surface-3 hover:text-ink disabled:opacity-40"
+                  className="btn-cobalt btn-sm"
                 >
                   <CheckCircle2 size={14} /> Complete
                 </button>
               )}
               <button
+                type="button"
                 onClick={handleDeleteSeason}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 border border-brand-border bg-brand-muted px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider text-brand-bright transition hover:bg-brand hover:text-ink disabled:opacity-40"
+                className="btn-danger btn-icon !h-9 !w-9"
+                title="Delete season"
               >
                 <Trash2 size={14} />
               </button>
@@ -413,63 +425,59 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       </div>
 
       {season && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line-subtle pb-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-ink-subtle">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-rule pb-3.5 text-xs font-bold uppercase tracking-wider text-muted sm:text-sm">
           <span className="inline-flex items-center gap-2 text-ink">
-            <Calendar size={14} className="text-brand-bright" /> {season.name}
+            <Calendar size={14} className="text-brand-red" /> {season.name}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Users size={14} className="text-brand-bright" /> {data?.teams.filter((team) => team.status === 'active').length || 0} teams
+            <Users size={14} className="text-cobalt" />{' '}
+            {data?.teams.filter((team) => team.status === 'active').length || 0} teams
           </span>
-          <span>
-            {season.matches_per_team} matches / team
-          </span>
+          <span>{season.matches_per_team} matches / team</span>
           <span>{season.win_points} pts / win</span>
-          <span className="inline-flex items-center gap-1.5">
-            Round {season.current_round}
-          </span>
-          <span
-            className={`border px-2.5 py-0.5 text-xs font-extrabold tracking-wider ${
-              season.status === 'completed'
-                ? 'border-line-strong bg-surface-3 text-ink'
-                : 'border-brand bg-brand-muted text-brand-bright'
-            }`}
-          >
+          <span className="inline-flex items-center gap-1.5">Round {season.current_round}</span>
+          <span className={`badge ${season.status === 'completed' ? 'badge-ink' : 'badge-brand'}`}>
             {season.status}
           </span>
         </div>
       )}
 
       {season && (
-        <div className="flex border border-line-subtle bg-surface-2 p-1 gap-1">
+        <div className="flex gap-1 border border-ink bg-paper p-1">
           <button
+            type="button"
             onClick={() => setSubTab('WHEEL')}
-            className={`flex flex-1 items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 text-[11px] sm:text-sm font-extrabold uppercase tracking-wider transition truncate ${
-              subTab === 'WHEEL' ? 'bg-brand text-ink shadow-md' : 'text-ink-muted hover:text-ink hover:bg-ink/[0.04]'
+            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors sm:px-4 sm:py-3 ${
+              subTab === 'WHEEL' ? 'bg-ink text-paper' : 'text-muted hover:bg-surface hover:text-ink'
             }`}
           >
             <Dices size={14} className="shrink-0" /> <span className="truncate">Spin Wheel</span>
           </button>
           <button
+            type="button"
             onClick={() => setSubTab('RESULTS')}
-            className={`flex flex-1 items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 text-[11px] sm:text-sm font-extrabold uppercase tracking-wider transition truncate ${
-              subTab === 'RESULTS' ? 'bg-brand text-ink shadow-md' : 'text-ink-muted hover:text-ink hover:bg-ink/[0.04]'
+            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors sm:px-4 sm:py-3 ${
+              subTab === 'RESULTS' ? 'bg-brand-red text-paper' : 'text-muted hover:bg-surface hover:text-ink'
             }`}
           >
-            <BarChart3 size={14} className="shrink-0" /> <span className="sm:hidden">Standings</span><span className="hidden sm:inline">Results &amp; Standings</span>
+            <BarChart3 size={14} className="shrink-0" />{' '}
+            <span className="sm:hidden">Standings</span>
+            <span className="hidden sm:inline">Results &amp; Standings</span>
           </button>
           <button
+            type="button"
             onClick={() => setSubTab('PLAYOFFS')}
-            className={`flex flex-1 items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 text-[11px] sm:text-sm font-extrabold uppercase tracking-wider transition truncate ${
+            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors sm:px-4 sm:py-3 ${
               subTab === 'PLAYOFFS'
-                ? 'bg-brand text-ink shadow-md'
-                : playoffData
-                  ? 'text-brand-bright hover:text-brand-bright hover:bg-ink/[0.04]'
-                  : 'text-ink-muted hover:text-ink hover:bg-ink/[0.04]'
+                ? 'bg-cobalt text-paper'
+                : 'text-muted hover:bg-surface hover:text-ink'
             }`}
           >
-            <Trophy size={14} className="shrink-0" /> <span className="sm:hidden">Playoffs</span><span className="hidden sm:inline">IPL Playoffs (Top 6)</span>
+            <Trophy size={14} className="shrink-0" />{' '}
+            <span className="sm:hidden">Playoffs</span>
+            <span className="hidden sm:inline">IPL Playoffs (Top 6)</span>
             {playoffData?.champion && (
-              <span className="hidden sm:inline ml-1 text-xs bg-canvas/40 text-brand-bright px-2 py-0.5 rounded uppercase font-extrabold">
+              <span className="ml-1 hidden border border-paper/40 bg-brand-red px-1.5 py-0.5 text-[10px] font-bold uppercase text-paper sm:inline">
                 Won
               </span>
             )}
@@ -478,32 +486,32 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       )}
 
       {loading && !data && (
-        <div className="border border-line-subtle p-10 text-center text-xs font-bold uppercase tracking-widest text-ink-subtle">
+        <div className="border border-rule bg-surface p-10 text-center text-xs font-bold uppercase tracking-widest text-muted">
           Loading season…
         </div>
       )}
 
       {!tournament && tournaments.length === 0 && (
-        <div className="border border-line-subtle p-6 text-center text-xs text-ink-subtle">
+        <div className="border border-rule bg-surface p-6 text-center text-xs text-muted">
           No tournaments found. Create a tournament in the TOURNAMENTS tab first.
         </div>
       )}
 
       {!loading && !season && tournament && !error && (
-        <div className="flex flex-col items-center justify-center border border-line-subtle bg-surface p-10 text-center">
-          <Dices size={38} className="mb-3 text-ink-subtle" />
-          <p className="font-display text-sm font-extrabold uppercase tracking-widest text-ink-muted">
+        <div className="flex flex-col items-center justify-center border border-ink bg-surface p-10 text-center">
+          <Dices size={38} className="mb-3 text-brand-red" />
+          <p className="font-sans text-sm font-bold uppercase tracking-wider text-ink">
             No season for this tournament yet
           </p>
-          <p className="mt-1 max-w-md text-xs leading-5 text-ink-subtle">
-            Create a season and the full opponent schedule will be generated automatically from every registered
-            team.
+          <p className="mt-1 max-w-md text-xs leading-5 text-muted">
+            Create a season and the full opponent schedule will be generated automatically from every registered team.
           </p>
           <button
+            type="button"
             onClick={() => setSeasonDialogOpen(true)}
-            className="mt-4 inline-flex items-center gap-2 whitespace-nowrap bg-brand px-4 py-2.5 text-xs font-extrabold uppercase tracking-widest text-ink transition hover:bg-brand"
+            className="btn-primary btn-sm mt-4"
           >
-            <Plus size={13} /> Create First Season
+            <Plus size={14} /> Create first season
           </button>
         </div>
       )}
@@ -511,7 +519,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       {season && data && (
         <>
           {subTab === 'WHEEL' && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               <TeamPool
                 season={season}
                 teams={data.teams}
@@ -559,8 +567,8 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
             />
           )}
 
-          {subTab === 'PLAYOFFS' && (
-            playoffData ? (
+          {subTab === 'PLAYOFFS' &&
+            (playoffData ? (
               <PlayoffBracketGraph
                 bracket={playoffData}
                 standings={standings}
@@ -569,26 +577,26 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
                 notify={notify}
               />
             ) : (
-              <div className="flex flex-col items-center justify-center border border-line-subtle bg-surface p-12 text-center space-y-3">
-                <Trophy size={42} className="text-brand-bright" />
-                <h3 className="font-display text-base font-extrabold uppercase tracking-wider text-ink">
-                  Playoffs Not Finalized Yet
+              <div className="flex flex-col items-center justify-center space-y-3 border border-ink bg-surface p-12 text-center">
+                <Trophy size={40} className="text-brand-red" />
+                <h3 className="font-sans text-base font-bold uppercase tracking-wider text-ink">
+                  Playoffs not finalized yet
                 </h3>
-                <p className="text-xs text-ink-subtle max-w-md leading-relaxed">
+                <p className="max-w-md text-xs leading-relaxed text-muted">
                   Once all tournament wheel spins and round matches are complete, go to the{' '}
                   <strong className="text-ink">Results &amp; Standings</strong> tab and click the{' '}
-                  <strong className="text-brand-bright">Finalize</strong> button below the Points Table to select and lock
+                  <strong className="text-brand-red">Finalize</strong> button below the Points Table to select and lock
                   in the Top 6 teams.
                 </p>
                 <button
+                  type="button"
                   onClick={() => setSubTab('RESULTS')}
-                  className="mt-2 inline-flex items-center gap-2 border border-brand bg-brand/20 hover:bg-brand hover:text-ink px-4 py-2 text-xs font-extrabold uppercase tracking-widest text-brand-bright transition"
+                  className="btn-secondary btn-sm mt-2"
                 >
-                  <BarChart3 size={13} /> View Points Table &amp; Results
+                  <BarChart3 size={14} /> View Points Table &amp; Results
                 </button>
               </div>
-            )
-          )}
+            ))}
         </>
       )}
 

@@ -1,127 +1,126 @@
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 
-const logoUrl = '/logo.png'
-
-const platformLinks = [
-  { label: 'Tournaments', href: '/tournaments' },
-  { label: 'Live standings', href: '/live' },
-  { label: 'Leaderboard', href: '/leaderboard' },
-  { label: 'Elite Army Guild', href: '/guilds' },
-  { label: 'Achievements', href: '/achievements' },
-]
-
-const infoLinks = [
-  { label: 'Privacy policy', href: '/privacy' },
-  { label: 'Terms of service', href: '/terms' },
-  { label: 'Community guidelines', href: '/guidelines' },
+const footerColumns = [
+  {
+    heading: 'Arena',
+    links: [
+      { label: 'Home', href: '/' },
+      { label: 'Tournaments', href: '/tournaments' },
+      { label: 'Live standings', href: '/live' },
+      { label: 'Leaderboard', href: '/leaderboard' },
+    ],
+  },
+  {
+    heading: 'Community',
+    links: [
+      { label: 'Elite Army Guild', href: '/guilds' },
+      { label: 'Achievements', href: '/achievements' },
+      { label: 'Community guidelines', href: '/guidelines' },
+    ],
+  },
+  {
+    heading: 'Account',
+    links: [
+      { label: 'Player dashboard', href: '/dashboard' },
+      { label: 'Admin console', href: '/admin' },
+      { label: 'Contact support', href: '/contact' },
+    ],
+  },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Privacy policy', href: '/privacy' },
+      { label: 'Terms of service', href: '/terms' },
+    ],
+  },
 ]
 
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-canvas-soft">
-      <div className="site-container py-8 sm:py-14">
-        <div className="grid grid-cols-2 gap-6 sm:gap-10 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-          <div className="col-span-2 max-w-sm lg:col-span-1">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="neu-circle grid h-8 w-8 sm:h-10 sm:w-10 place-items-center overflow-hidden rounded-full p-0.5">
-                <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+    <footer className="mt-16 border-t border-rule-footer-top bg-paper">
+      {/* 8px 4-segment color strip: red, cobalt, black, cobalt */}
+      <div className="grid h-2 w-full grid-cols-4" aria-hidden="true">
+        <span className="bg-brand-red" />
+        <span className="bg-cobalt" />
+        <span className="bg-ink" />
+        <span className="bg-cobalt" />
+      </div>
+
+      <div className="mx-auto w-full max-w-[1248px] px-4 py-12 xl:px-0 sm:py-16">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[2fr_1fr] lg:gap-0">
+          {/* Left 2/3: 4 link columns */}
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:pr-10">
+            {footerColumns.map((group) => (
+              <div key={group.heading}>
+                <h3 className="text-[20px] font-semibold leading-[30px] tracking-normal text-ink">
+                  {group.heading}
+                </h3>
+                <ul className="mt-4 space-y-2.5">
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="text-[16px] font-normal leading-[22px] text-muted transition-colors duration-[180ms] hover:text-ink"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* Right 1/3: Collaboration / Arena invite block separated by 1px #707070 rule */}
+          <div className="border-t border-rule-footer-col pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <div className="flex items-center gap-3">
+              <span className="inline-grid h-9 w-9 place-items-center bg-ink font-display text-sm tracking-wider text-paper">
+                EK
               </span>
               <span className="flex items-baseline gap-1.5 leading-none">
-                <span className="text-sm sm:text-base font-bold tracking-[0.12em] text-ink">
-                  ELITE
-                </span>
-                <span className="font-kannada text-xs sm:text-sm font-semibold text-brand-bright">
+                <span className="text-lg font-extrabold text-ink">ELITE</span>
+                <span className="font-kannada text-base font-bold text-brand-red">
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
-            </Link>
-            <p className="mt-2.5 sm:mt-4 text-xs sm:text-sm leading-5 sm:leading-6 text-ink-muted">
-              The official Kannada esports community. Compete in verified
-              tournaments, climb the leaderboards, and build your legacy.
-            </p>
-            <div className="mt-3 sm:mt-5 flex items-center gap-2">
-              <span className="live-dot" aria-hidden="true" />
-              <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                Community online
-              </span>
             </div>
-          </div>
 
-          <div>
-            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-ink">
-              Platform
+            <p className="mt-4 text-[16px] leading-[24px] text-muted">
+              The official Karnataka Free Fire community. Compete in verified
+              tournaments, follow live standings, and build your squad legacy.
             </p>
-            <ul className="mt-2.5 sm:mt-4 space-y-1.5 sm:space-y-2.5">
-              {platformLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-xs sm:text-sm text-ink-muted transition-colors hover:text-brand-bright"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
 
-          <div>
-            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-ink">
-              Information
-            </p>
-            <ul className="mt-2.5 sm:mt-4 space-y-1.5 sm:space-y-2.5">
-              {infoLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-xs sm:text-sm text-ink-muted transition-colors hover:text-brand-bright"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1">
-            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.14em] text-ink">
-              Support
-            </p>
-            <ul className="mt-2.5 sm:mt-4 flex flex-wrap gap-x-5 gap-y-1.5 sm:block sm:space-y-2.5">
-              <li>
-                <Link
-                  href="/contact"
-                  className="text-xs sm:text-sm text-ink-muted transition-colors hover:text-brand-bright"
-                >
-                  Contact support
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/dashboard"
-                  className="text-xs sm:text-sm text-ink-muted transition-colors hover:text-brand-bright"
-                >
-                  Player dashboard
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/admin"
-                  className="text-xs sm:text-sm text-ink-muted transition-colors hover:text-brand-bright"
-                >
-                  Admin console
-                </Link>
-              </li>
-            </ul>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/tournaments" className="btn-primary btn-sm">
+                Enter tournament
+                <ArrowRight size={15} />
+              </Link>
+              <Link href="/contact" className="btn-secondary btn-sm">
+                Contact
+              </Link>
+            </div>
           </div>
         </div>
 
-        <div className="mt-6 sm:mt-12 flex flex-col items-start justify-between gap-2 border-t border-line pt-4 sm:pt-6 sm:flex-row sm:items-center">
-          <p className="text-xs text-ink-subtle">
-            © 2026 ELITE ಕನ್ನಡಿಗ. All rights reserved.
-          </p>
-          <p className="text-xs text-ink-subtle">
-            Built for the Karnataka Free Fire community.
+        {/* Bottom centered utility & copyright beneath #727272 rule */}
+        <div className="mt-12 border-t border-rule-copy pt-6 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] font-medium text-muted">
+            <Link href="/privacy" className="hover:text-ink">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-ink">
+              Terms
+            </Link>
+            <Link href="/guidelines" className="hover:text-ink">
+              Guidelines
+            </Link>
+            <Link href="/contact" className="hover:text-ink">
+              Support
+            </Link>
+          </div>
+          <p className="mt-3 text-[14px] leading-[21px] text-muted">
+            © 2026 ELITE ಕನ್ನಡಿಗ. Built for the Karnataka Free Fire community.
           </p>
         </div>
       </div>

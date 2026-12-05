@@ -18,18 +18,18 @@ interface WheelProps {
 }
 
 const PALETTE = [
-  '#D3100E',
-  '#1A1E24',
-  '#9E0C0B',
-  '#242830',
-  '#E81B18',
-  '#15181D',
-  '#8F0B0A',
-  '#343A45',
-  '#B00D0C',
-  '#101216',
-  '#FF5A57',
-  '#2A0A0A',
+  '#ED1C24',
+  '#000000',
+  '#2B59FF',
+  '#4E4E4E',
+  '#B7141B',
+  '#1C3FB8',
+  '#242424',
+  '#ED1C24',
+  '#000000',
+  '#2B59FF',
+  '#4E4E4E',
+  '#000000',
 ]
 
 const SIZE = 360
@@ -56,7 +56,7 @@ export function Wheel({
   targetIndex,
   spinning,
   onSpinEnd,
-  accent = '#FF5A57',
+  accent = '#ED1C24',
   className,
   isFullscreen = false,
 }: WheelProps) {
@@ -111,8 +111,8 @@ export function Wheel({
         <div
           className={`h-0 w-0 border-x-transparent transition-all ${
             isFullscreen
-              ? 'border-x-[14px] sm:border-x-[18px] border-t-[26px] sm:border-t-[32px] drop-shadow-[0_0_10px_rgba(255,90,87,0.65)]'
-              : 'border-x-[11px] sm:border-x-[13px] border-t-[20px] sm:border-t-[24px] drop-shadow-[0_0_8px_rgba(255,90,87,0.55)]'
+              ? 'border-x-[14px] sm:border-x-[18px] border-t-[26px] sm:border-t-[32px]'
+              : 'border-x-[11px] sm:border-x-[13px] border-t-[20px] sm:border-t-[24px]'
           }`}
           style={{ borderTopColor: accent }}
         />
@@ -120,7 +120,7 @@ export function Wheel({
 
       <div className="relative aspect-square w-full">
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-full w-full" role="img" aria-label="Pairing draw wheel">
-          <circle cx={CENTER} cy={CENTER} r={RADIUS + 6} fill="#08090B" stroke="#242830" strokeWidth="2" />
+          <circle cx={CENTER} cy={CENTER} r={RADIUS + 6} fill="#FFFFFF" stroke="#000000" strokeWidth="3" />
 
           <g
             style={{
@@ -134,8 +134,8 @@ export function Wheel({
                 cx={CENTER}
                 cy={CENTER}
                 r={RADIUS}
-                fill="#101216"
-                stroke="#343A45"
+                fill="#F8F8F8"
+                stroke="#000000"
                 strokeDasharray="6 6"
               />
             )}
@@ -163,16 +163,16 @@ export function Wheel({
                       cy={CENTER}
                       r={RADIUS}
                       fill={color}
-                      fillOpacity={isTarget ? 0.95 : 0.72}
-                      stroke="#08090B"
+                      fillOpacity={isTarget ? 1 : 0.9}
+                      stroke="#FFFFFF"
                       strokeWidth="2"
                     />
                   ) : (
                     <path
                       d={slicePath(start, end, RADIUS)}
                       fill={color}
-                      fillOpacity={isTarget ? 0.95 : 0.72}
-                      stroke="#08090B"
+                      fillOpacity={isTarget ? 1 : 0.9}
+                      stroke="#FFFFFF"
                       strokeWidth="2"
                     />
                   )}
@@ -199,7 +199,7 @@ export function Wheel({
                     fontWeight="700"
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    opacity="0.9"
+                    opacity="0.95"
                     style={{ pointerEvents: 'none' }}
                   >
                     {index + 1}
@@ -210,7 +210,7 @@ export function Wheel({
           </g>
 
           {/* Hub */}
-          <circle cx={CENTER} cy={CENTER} r="40" fill="#08090B" stroke={accent} strokeWidth="3" />
+          <circle cx={CENTER} cy={CENTER} r="40" fill="#000000" stroke="#FFFFFF" strokeWidth="3" />
           <text
             x={CENTER}
             y={CENTER - 3}
