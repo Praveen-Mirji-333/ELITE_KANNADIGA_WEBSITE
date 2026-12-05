@@ -12,10 +12,10 @@ export default function GuidelinesPage() {
       title="Community guidelines"
       description="ELITE ಕನ್ನಡಿಗ runs on three rules: respect your opponents, play clean, and report disputes through official channels."
     >
-      <p>
+      <blockquote>
         These guidelines apply to all community spaces, including match rooms,
         livestreams, Discord, and submitted clips.
-      </p>
+      </blockquote>
 
       <h2>1. Respect every gamer</h2>
       <p>

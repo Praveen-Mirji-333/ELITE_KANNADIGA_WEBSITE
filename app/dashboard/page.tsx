@@ -59,10 +59,10 @@ export default function DashboardPage() {
     return (
       <SitePage>
         <div className="site-container flex min-h-[60vh] items-center justify-center py-24">
-          <div className="w-full max-w-sm space-y-3">
-            <div className="h-4 w-28 animate-pulse rounded bg-surface-2" />
-            <div className="h-10 w-3/4 animate-pulse rounded bg-surface-2" />
-            <div className="h-4 w-1/2 animate-pulse rounded bg-surface-2" />
+          <div className="w-full max-w-sm space-y-3 border border-rule bg-paper p-6">
+            <div className="h-4 w-28 animate-pulse bg-surface" />
+            <div className="h-10 w-3/4 animate-pulse bg-surface" />
+            <div className="h-4 w-1/2 animate-pulse bg-surface" />
           </div>
         </div>
       </SitePage>
@@ -73,18 +73,18 @@ export default function DashboardPage() {
     return (
       <SitePage>
         <div className="site-container flex min-h-[65vh] flex-col items-center justify-center py-24 text-center">
-          <div className="card max-w-md p-8">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-lg border border-line bg-surface-2 text-ink-subtle">
+          <div className="hero-frame max-w-md bg-paper p-8">
+            <span className="mx-auto grid h-12 w-12 place-items-center border border-ink bg-surface text-ink">
               <User size={22} />
             </span>
-            <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">
+            <h1 className="mt-5 font-sans text-2xl font-bold tracking-tight text-ink">
               Player login required
             </h1>
-            <p className="mt-2 text-sm text-ink-muted">
+            <p className="mt-2 text-sm text-muted">
               Sign in with your Free Fire IGN or UID to open your player dashboard,
               manage registrations, and follow live standings.
             </p>
-            <div className="mt-6 flex flex-col gap-2">
+            <div className="mt-6 flex flex-col gap-2.5">
               <Link href="/login" className="btn-primary w-full">
                 <LogIn size={15} />
                 Sign in / Register
@@ -101,13 +101,14 @@ export default function DashboardPage() {
 
   return (
     <SitePage>
-      <div className="site-container pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pb-28">
+      <div className="site-container pb-16 sm:pb-24">
         <PageHeader
           kicker="Player HQ"
+          accent="cobalt"
           title={
             <>
               {profile.ign || profile.username}
-              <span className="text-brand-bright">’s dashboard</span>
+              <span className="text-brand-red">’s dashboard</span>
             </>
           }
           description="Manage your tournament registrations, review your profile, and keep track of everything happening in the arena."
@@ -117,7 +118,7 @@ export default function DashboardPage() {
                 <Sparkles size={12} />
                 {profile.role === 'admin' ? 'Administrator' : 'Elite player'}
               </span>
-              {profile.level && <span className="badge">Level {profile.level}</span>}
+              {profile.level && <span className="badge badge-ink">Level {profile.level}</span>}
             </>
           }
           actions={
@@ -132,25 +133,25 @@ export default function DashboardPage() {
           }
         />
 
-        <div className="grid gap-3 sm:gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           {quickLinks.map((link) => {
             const Icon = link.icon
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className="card card-hover group flex flex-col p-3.5 sm:p-5"
+                className="group flex flex-col border border-ink bg-paper p-5 transition-colors hover:bg-surface sm:p-6"
               >
-                <span className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-surface-2 text-brand-bright">
-                  <Icon size={19} />
+                <span className="grid h-10 w-10 place-items-center border border-ink bg-ink text-paper transition-colors group-hover:bg-brand-red group-hover:border-brand-red">
+                  <Icon size={18} />
                 </span>
-                <h2 className="mt-4 text-sm font-semibold text-ink">
+                <h2 className="mt-5 text-base font-bold text-ink">
                   {link.label}
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                <p className="mt-1 text-xs leading-relaxed text-muted">
                   {link.description}
                 </p>
-                <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ink-subtle transition-colors group-hover:text-brand-bright">
+                <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors group-hover:text-brand-red">
                   Open
                   <ArrowRight size={13} />
                 </span>
@@ -159,13 +160,13 @@ export default function DashboardPage() {
           })}
         </div>
 
-        <div className="card mt-8 p-5 sm:p-6">
+        <div className="mt-8 border border-ink bg-surface p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-ink">
+              <p className="text-sm font-bold text-ink">
                 Your full player dashboard is open
               </p>
-              <p className="mt-1 text-xs text-ink-subtle">
+              <p className="mt-1 text-xs text-muted">
                 Edit your profile, review registrations, and manage your teams in
                 the dashboard window.
               </p>

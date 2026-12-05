@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { CheckCircle2, Shield, X, Lock, Mail, Gamepad, User } from 'lucide-react'
+import { Gamepad, Loader2, Lock, Mail, User, X } from 'lucide-react'
 import {
-  getUserProfile,
   registerWithEmailPasswordUid,
   loginWithEmailAndPassword,
 } from '../../lib/supabase'
+import { CategoryMarker, StatusBanner } from '../ui/editorial'
 
 interface AuthModalProps {
   isOpen: boolean
@@ -33,6 +33,15 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
       setSuccessMsg('')
     }
   }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen || forceLock) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [isOpen, forceLock, onClose])
 
   if (!isOpen) return null
 
@@ -96,189 +105,212 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 overflow-y-auto neu-theme ${
-        forceLock ? 'bg-canvas/95 backdrop-blur-2xl' : 'bg-black/40 backdrop-blur-md'
-      }`}
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ELITE ಕನ್ನಡಿಗ authentication"
+      onMouseDown={(e) => {
+        if (!forceLock && e.currentTarget === e.target) onClose()
+      }}
     >
-      {forceLock && (
-        <>
-          <div className="absolute top-[10%] left-[20%] h-80 w-80 rounded-full bg-brand/10 blur-[130px] pointer-events-none" />
-          <div className="absolute bottom-[10%] right-[20%] h-80 w-80 rounded-full bg-brand-muted blur-[130px] pointer-events-none" />
-        </>
-      )}
-
-      <div className="relative my-auto w-full max-w-md modal-panel p-3.5 sm:p-7 max-h-[94vh] overflow-y-auto no-scrollbar">
+      <div className="modal-panel relative my-auto max-w-md p-6 sm:p-8 no-scrollbar">
         {!forceLock && (
           <button
+            type="button"
             onClick={onClose}
-            className="neu-circle absolute right-3 top-3 sm:right-4 sm:top-4 h-7 w-7 sm:h-8 sm:w-8 text-ink-muted hover:text-ink transition"
+            className="btn-icon absolute right-4 top-4 border border-rule bg-paper text-ink transition-colors hover:border-ink hover:bg-surface"
             aria-label="Close authentication modal"
           >
-            <X size={15} />
+            <X size={18} />
           </button>
         )}
 
-        {/* Branding Header */}
-        <div className="mb-3.5 sm:mb-6 text-center">
-          <div className="mx-auto mb-2 sm:mb-3 h-11 w-11 sm:h-16 sm:w-16 rounded-full neu-circle p-1 shadow-md bg-canvas flex items-center justify-center">
-            <img src="/logo.png" alt="ELITE Kannada" className="h-full w-full rounded-full object-cover" />
+        <div className="border-b border-rule pb-5 pr-10">
+          <div className="mb-3 flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden border border-ink bg-paper">
+              <img src="/logo.png" alt="ELITE ಕನ್ನಡಿಗ" className="h-full w-full object-cover" />
+            </span>
+            <CategoryMarker accent="red">
+              {forceLock ? 'Access restricted' : 'ELITE ಕನ್ನಡಿಗ Arena'}
+            </CategoryMarker>
           </div>
 
-          <p className="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-brand-bright flex items-center justify-center gap-1.5">
-            <Shield size={12} /> {forceLock ? 'ACCESS RESTRICTED • LOGIN REQUIRED' : 'ELITE KANNADA ARENA'}
-          </p>
-          <h2 className="font-display text-xl sm:text-3xl font-extrabold uppercase text-ink tracking-tight mt-0.5 sm:mt-1">
-            ELITE <span className="text-brand">ಕನ್ನಡಿಗ</span>
+          <h2 className="text-[28px] font-extrabold leading-[32px] tracking-[-0.02em] text-ink">
+            ELITE <span className="font-kannada text-brand-red">ಕನ್ನಡಿಗ</span>
           </h2>
-          <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-ink-muted max-w-xs mx-auto">
+          <p className="mt-1.5 text-sm leading-[21px] text-muted">
             {forceLock
-              ? 'Please log in with your Email & Password or register with Email, Password & UID.'
+              ? 'Log in with your Email & Password or register with Email, Password & UID.'
               : 'Join the premier Free Fire competitive community in Karnataka.'}
           </p>
         </div>
 
-        {/* Mode Switcher Tabs */}
-        <div className="mb-3.5 sm:mb-5 grid grid-cols-2 neu-tabs w-full p-1 gap-1">
+        {/* Mode Switcher */}
+        <div className="mt-5 grid grid-cols-2 gap-3" role="tablist">
           <button
             type="button"
+            role="tab"
+            aria-selected={authMode === 'register'}
             onClick={() => {
               setAuthMode('register')
               setErrorMsg('')
               setSuccessMsg('')
             }}
-            className={`py-2 text-[11px] sm:text-xs font-bold tracking-wider uppercase rounded-full transition ${
-              authMode === 'register'
-                ? 'neu-tab-btn active text-white'
-                : 'neu-tab-btn text-ink-muted hover:text-ink'
-            }`}
+            className={`chip w-full ${authMode === 'register' ? 'chip-active' : ''}`}
           >
-            REGISTER
+            Register
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={authMode === 'login'}
             onClick={() => {
               setAuthMode('login')
               setErrorMsg('')
               setSuccessMsg('')
             }}
-            className={`py-2 text-[11px] sm:text-xs font-bold tracking-wider uppercase rounded-full transition ${
-              authMode === 'login'
-                ? 'neu-tab-btn active text-white'
-                : 'neu-tab-btn text-ink-muted hover:text-ink'
-            }`}
+            className={`chip w-full ${authMode === 'login' ? 'chip-active' : ''}`}
           >
-            LOGIN
+            Login
           </button>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
-            {errorMsg}
+          <div className="mt-4">
+            <StatusBanner tone="error">{errorMsg}</StatusBanner>
           </div>
         )}
 
         {successMsg && (
-          <div className="mb-4 flex items-center gap-2 border border-line-strong bg-surface-3 p-3 text-xs text-ink">
-            <CheckCircle2 size={16} />
-            {successMsg}
+          <div className="mt-4">
+            <StatusBanner tone="success">{successMsg}</StatusBanner>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {authMode === 'register' && (
             <div>
-              <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                PLAYER NAME / IGN *
+              <label
+                htmlFor="modal-register-ign"
+                className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+              >
+                Player name / IGN *
               </label>
               <div className="relative">
-                <User className="absolute left-3 top-3 text-ink-subtle" size={16} />
+                <User
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                  size={16}
+                />
                 <input
+                  id="modal-register-ign"
                   type="text"
                   required
                   value={playerName}
                   onChange={(e) => setPlayerName(e.target.value)}
-                  placeholder="e.g. RAJESH FF, DEVA, SNIPER_99"
+                  placeholder="e.g. RAJESH FF, DEVA"
                   autoComplete="nickname"
-                  className="w-full border border-line bg-surface-2 py-2.5 pl-10 pr-4 text-base sm:text-sm text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                  className="field pl-10"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-              EMAIL ADDRESS *
+            <label
+              htmlFor="modal-auth-email"
+              className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+            >
+              Email address *
             </label>
             <div className="relative">
-              <Mail className="absolute left-3 top-3 text-ink-subtle" size={16} />
+              <Mail
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                size={16}
+              />
               <input
+                id="modal-auth-email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="player@example.com"
                 autoComplete="email"
-                className="w-full border border-line bg-surface-2 py-2.5 pl-10 pr-4 text-base sm:text-sm text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                className="field pl-10"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-              PASSWORD *
+            <label
+              htmlFor="modal-auth-password"
+              className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+            >
+              Password *
             </label>
             <div className="relative">
-              <Lock className="absolute left-3 top-3 text-ink-subtle" size={16} />
+              <Lock
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                size={16}
+              />
               <input
+                id="modal-auth-password"
                 type="password"
                 required
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Minimum 6 characters"
                 autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
-                className="w-full border border-line bg-surface-2 py-2.5 pl-10 pr-4 text-base sm:text-sm text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                className="field pl-10"
               />
             </div>
           </div>
 
           {authMode === 'register' && (
             <div>
-              <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                FREE FIRE GAME UID *
+              <label
+                htmlFor="modal-register-uid"
+                className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+              >
+                Free Fire game UID *
               </label>
               <div className="relative">
-                <Gamepad className="absolute left-3 top-3 text-ink-subtle" size={16} />
+                <Gamepad
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                  size={16}
+                />
                 <input
+                  id="modal-register-uid"
                   type="text"
                   inputMode="numeric"
                   required
                   value={freeFireUid}
                   onChange={(e) => setFreeFireUid(e.target.value.replace(/\s+/g, ''))}
                   placeholder="e.g. 1928374650"
-                  className="w-full border border-line bg-surface-2 py-2.5 pl-10 pr-4 text-base sm:text-sm text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                  className="field pl-10 font-mono"
                 />
               </div>
-              <p className="mt-1 text-xs text-ink-subtle">
-                Unique UID permanently bound to your email. If already registered, submitting here will log you right in.
+              <p className="mt-1.5 text-sm leading-[21px] text-muted">
+                Unique UID permanently bound to your email. If already registered, submitting logs you right in.
               </p>
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-6 w-full bg-brand py-3.5 font-display text-xs font-extrabold tracking-widest text-ink transition hover:bg-brand disabled:opacity-50 uppercase shadow-lg shadow-brand/20"
-          >
-            {loading
-              ? 'VERIFYING CREDENTIALS...'
-              : authMode === 'register'
-                ? 'REGISTER & BIND EMAIL + UID'
-                : 'LOGIN TO ARENA'}
+          <button type="submit" disabled={loading} className="btn-primary mt-2 w-full">
+            {loading ? (
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                <span>Verifying credentials...</span>
+              </>
+            ) : authMode === 'register' ? (
+              'Register & bind email + UID'
+            ) : (
+              'Login to arena'
+            )}
           </button>
         </form>
 
-        <div className="mt-5 border-t border-line-subtle pt-4 text-center">
+        <div className="mt-5 border-t border-rule pt-4 text-center">
           {authMode === 'register' ? (
             <button
               type="button"
@@ -287,9 +319,12 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
                 setErrorMsg('')
                 setSuccessMsg('')
               }}
-              className="text-xs font-bold tracking-wider text-ink-muted hover:text-brand-bright transition"
+              className="min-h-[44px] text-sm font-medium text-muted hover:text-ink"
             >
-              ALREADY REGISTERED? <span className="text-brand-bright underline">LOGIN WITH EMAIL</span>
+              Already registered?{' '}
+              <span className="font-bold text-cobalt hover:underline">
+                Login with Email
+              </span>
             </button>
           ) : (
             <button
@@ -299,9 +334,12 @@ export function AuthModal({ isOpen, onClose, onSuccess, forceLock = false }: Aut
                 setErrorMsg('')
                 setSuccessMsg('')
               }}
-              className="text-xs font-bold tracking-wider text-ink-muted hover:text-brand-bright transition"
+              className="min-h-[44px] text-sm font-medium text-muted hover:text-ink"
             >
-              NEW PLAYER? <span className="text-brand-bright underline">REGISTER WITH EMAIL &amp; UID</span>
+              New player?{' '}
+              <span className="font-bold text-cobalt hover:underline">
+                Register with Email &amp; UID
+              </span>
             </button>
           )}
         </div>

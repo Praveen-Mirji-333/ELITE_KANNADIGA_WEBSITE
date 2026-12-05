@@ -27,51 +27,60 @@ export function LockPairingModal({
   if (!isOpen || !pairing) return null
 
   return (
-    <div className="modal-overlay">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm and lock pairing">
       <div className="modal-panel max-w-lg">
-        <div className="flex items-center justify-between border-b border-line-subtle px-3.5 py-3 sm:px-6 sm:py-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="text-brand-bright" size={19} />
-            <h3 className="font-display text-sm sm:text-lg font-extrabold uppercase tracking-wider text-ink">
-              Confirm &amp; Lock Pairing
+        <div className="flex items-center justify-between border-b border-ink bg-surface px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-8 w-8 place-items-center border border-ink bg-brand-red text-paper">
+              <ShieldCheck size={16} />
+            </span>
+            <h3 className="font-sans text-base font-bold uppercase tracking-tight text-ink sm:text-lg">
+              Confirm &amp; lock pairing
             </h3>
           </div>
-          <button onClick={onCancel} className="text-ink-subtle transition hover:text-ink p-1" aria-label="Close">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="btn-ghost btn-icon"
+            aria-label="Close"
+          >
             <X size={18} />
           </button>
         </div>
 
-        <div className="space-y-3.5 sm:space-y-5 p-3.5 sm:p-6">
-          <div className="rounded-md border border-line-subtle bg-surface-2 p-3 text-center sm:p-5">
-            <p className="eyebrow mb-3">
+        <div className="space-y-5 p-5 sm:p-6">
+          <div className="border border-ink bg-surface p-4 text-center sm:p-5">
+            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
               {season.name} · Round {pairing.round_number} · Match {pairing.match_number}
             </p>
             <div className="flex items-center justify-center gap-3">
-              <span className="min-w-0 flex-1 truncate text-right font-display text-lg sm:text-xl font-extrabold uppercase text-brand-bright">
+              <span className="min-w-0 flex-1 truncate text-right font-sans text-base font-bold uppercase text-brand-red sm:text-lg">
                 {teamAName}
               </span>
-              <span className="shrink-0 rounded-md border border-brand bg-brand-muted px-3 py-1 text-xs font-extrabold tracking-widest text-brand-bright">
+              <span className="shrink-0 border border-ink bg-ink px-3 py-1 font-display text-xs tracking-wider text-paper">
                 VS
               </span>
-              <span className="min-w-0 flex-1 truncate text-left font-display text-lg sm:text-xl font-extrabold uppercase text-ink">
+              <span className="min-w-0 flex-1 truncate text-left font-sans text-base font-bold uppercase text-ink sm:text-lg">
                 {teamBName}
               </span>
             </div>
-            <p className="mt-3.5 font-mono text-xs sm:text-sm tracking-widest text-brand-bright">{pairing.label || '—'}</p>
+            <p className="mt-3 font-mono text-xs font-semibold tracking-widest text-cobalt sm:text-sm">
+              {pairing.label || '—'}
+            </p>
           </div>
 
-          <p className="text-xs sm:text-sm leading-relaxed text-ink-muted">
-            Locking writes the label <span className="font-mono font-bold text-brand-bright">{pairing.label || '—'}</span> to the
+          <p className="text-xs leading-relaxed text-muted sm:text-sm">
+            Locking writes the label <span className="font-mono font-bold text-ink">{pairing.label || '—'}</span> to the
             database and removes these two teams from this round&apos;s wheel. You can unlock or delete the pairing
             later.
           </p>
 
-          <div className="grid grid-cols-1 gap-2 pt-2 sm:grid-cols-2">
-            <button onClick={onCancel} disabled={busy} className="btn-secondary w-full">
+          <div className="grid grid-cols-1 gap-2.5 pt-2 sm:grid-cols-2">
+            <button type="button" onClick={onCancel} disabled={busy} className="btn-secondary w-full">
               Cancel
             </button>
-            <button onClick={onConfirm} disabled={busy} className="btn-primary w-full whitespace-nowrap">
-              <Lock size={15} /> {busy ? 'Locking…' : 'Lock Pairing'}
+            <button type="button" onClick={onConfirm} disabled={busy} className="btn-primary w-full whitespace-nowrap">
+              <Lock size={15} /> {busy ? 'Locking…' : 'Lock pairing'}
             </button>
           </div>
         </div>

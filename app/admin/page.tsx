@@ -25,25 +25,31 @@ export default function AdminPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas text-ink neu-theme flex items-center justify-center">
-        <p className="font-display text-lg tracking-widest text-brand-bright animate-pulse">
-          VERIFYING ADMIN CREDENTIALS...
-        </p>
+      <div className="flex min-h-screen items-center justify-center bg-paper text-ink">
+        <div className="border border-ink bg-surface px-8 py-6 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-red">
+            Verifying admin credentials
+          </p>
+        </div>
       </div>
     )
   }
 
   if (isAdmin === false) {
     return (
-      <div className="min-h-screen bg-canvas text-ink neu-theme flex flex-col items-center justify-center p-6 text-center">
-        <div className="card max-w-md p-8 flex flex-col items-center">
-          <ShieldCheck className="text-brand-bright mb-4" size={48} />
-          <h1 className="font-display text-2xl font-extrabold uppercase text-ink">ACCESS RESTRICTED</h1>
-          <p className="mt-2 text-sm text-ink-muted">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-paper p-6 text-center text-ink">
+        <div className="hero-frame flex max-w-md flex-col items-center bg-paper p-8">
+          <span className="mb-5 grid h-14 w-14 place-items-center border border-ink bg-brand-red text-paper">
+            <ShieldCheck size={28} />
+          </span>
+          <h1 className="font-sans text-2xl font-bold uppercase tracking-tight text-ink">
+            Access restricted
+          </h1>
+          <p className="mt-2 text-sm text-muted">
             You must be logged in as an authorized Admin to view the Admin Control Center.
           </p>
           <Link href="/" className="btn-primary mt-6">
-            RETURN TO ARENA HOME
+            Return to arena home
           </Link>
         </div>
       </div>

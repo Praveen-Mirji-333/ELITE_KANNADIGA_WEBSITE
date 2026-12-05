@@ -3,12 +3,10 @@
 import { useState, useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  CheckCircle2,
-  AlertCircle,
   Gamepad,
+  Loader2,
   Lock,
   Mail,
-  Shield,
   User,
 } from 'lucide-react'
 import {
@@ -18,6 +16,7 @@ import {
   loginWithEmailAndPassword,
 } from '../../lib/supabase'
 import { Profile } from '../../lib/types'
+import { CategoryMarker, StatusBanner } from '../ui/editorial'
 
 interface GlobalAuthGateProps {
   children: React.ReactNode
@@ -29,8 +28,6 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
   const [authChecking, setAuthChecking] = useState(true)
   const [userProfile, setUserProfile] = useState<Profile | null>(null)
 
-  // Auth Form State — default to 'register' so first-time non-technical players can join in one step
-  // (and already-registered users can still log in seamlessly from either tab)
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register')
   const [playerName, setPlayerName] = useState('')
   const [freeFireUid, setFreeFireUid] = useState('')
@@ -63,7 +60,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session?.user) {
         const prof = await getUserProfile(session.user.id)
         if (isMounted) {
@@ -84,7 +81,6 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
     }
   }, [])
 
-  // Force redirect to /login whenever user is unauthenticated on any other route
   useEffect(() => {
     if (!authChecking && !userProfile && pathname && pathname !== '/login') {
       try {
@@ -110,7 +106,6 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
           return
         }
 
-        // Player Registration with Name, Email, Password, and permanently bound Free Fire UID
         const res = await registerWithEmailPasswordUid({
           email,
           password,
@@ -152,7 +147,6 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
           }, 400)
         }
       } else {
-        // Login with Email & Password (Players & Admins)
         const res = await loginWithEmailAndPassword(email, password)
         if (!res.success || !res.profile) {
           throw new Error(res.error || 'Login failed. Please verify your email and password.')
@@ -202,121 +196,120 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
     }
   }
 
-  // 1. Initial session verification (or redirecting unauthenticated visitor to /login)
   if (authChecking || (!userProfile && pathname !== '/login')) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas text-ink">
-        <div className="h-14 w-14 animate-pulse rounded-full border border-line p-1">
+      <div className="fixed inset-0 z-[115] flex flex-col items-center justify-center bg-paper px-4 text-ink">
+        <div className="h-14 w-14 border border-ink bg-paper p-1">
           <img
             src="/logo.png"
             alt="ELITE ಕನ್ನಡಿಗ"
-            className="h-full w-full rounded-full object-cover"
+            className="h-full w-full object-cover"
           />
         </div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-ink-subtle">
-          {authChecking ? 'Verifying arena access...' : 'Redirecting to login...'}
-        </p>
+        <div className="mt-5 flex items-center gap-2.5 text-sm font-bold uppercase tracking-[0.1em] text-ink">
+          <Loader2 size={16} className="animate-spin text-ink" />
+          <span>{authChecking ? 'Verifying arena access...' : 'Redirecting to login...'}</span>
+        </div>
       </div>
     )
   }
 
-  // 2. Login / Registration Gate (no pages rendered until authenticated)
   if (!userProfile) {
     return (
-      <div className="relative min-h-screen overflow-hidden bg-canvas text-ink">
-        <div
-          className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-brand/10 blur-[120px]"
-          aria-hidden="true"
-        />
+      <div className="min-h-screen bg-paper text-ink">
+        <div className="h-2 w-full grid grid-cols-4" aria-hidden="true">
+          <span className="bg-brand-red" />
+          <span className="bg-cobalt" />
+          <span className="bg-ink" />
+          <span className="bg-cobalt" />
+        </div>
 
-        <div className="relative mx-auto grid min-h-screen w-full max-w-6xl items-start gap-5 px-3 pb-8 pt-4 sm:gap-10 sm:px-4 sm:pb-10 sm:pt-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16 lg:px-8">
-          {/* Brand panel */}
+        <div className="site-container grid min-h-[calc(100vh-8px)] items-start gap-10 py-8 sm:py-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-[50px]">
+          {/* Brand column */}
           <div className="hidden lg:block">
             <div className="inline-flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-full border border-line bg-surface">
+              <span className="grid h-12 w-12 place-items-center overflow-hidden border border-ink bg-paper">
                 <img src="/logo.png" alt="" className="h-full w-full object-cover" />
               </span>
-              <span className="flex items-baseline gap-1.5">
-                <span className="text-base font-bold tracking-[0.12em] text-ink">
+              <span className="flex items-baseline gap-2">
+                <span className="text-xl font-extrabold tracking-tight text-ink">
                   ELITE
                 </span>
-                <span className="font-kannada text-sm font-semibold text-brand-bright">
+                <span className="font-kannada text-lg font-bold text-brand-red">
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
             </div>
 
             <h1 className="display-hero mt-10 text-ink">
-              Enter the{' '}
-              <span className="block text-brand-bright">arena.</span>
+              Enter the
+              <span className="block text-brand-red">arena.</span>
             </h1>
-            <p className="text-lead mt-5 max-w-md">
+
+            <p className="text-lead mt-6 max-w-[480px]">
               One player identity for verified tournaments, live standings,
               guild rosters, and every ELITE ಕನ್ನಡಿಗ event.
             </p>
 
-            <ul className="mt-8 space-y-3.5">
+            <ul className="mt-8 space-y-4 border-t border-rule pt-8">
               {[
-                'Verified tournament brackets and results',
-                'One Free Fire UID across every event',
-                'Secure player and admin access',
+                'Verified tournament brackets and match results',
+                'One Free Fire UID permanently bound to your account',
+                'Direct access to squad leaderboards and guild challenges',
               ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-sm text-ink-muted">
-                  <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-bright" />
-                  {item}
+                <li key={item} className="flex items-start gap-3 text-base font-medium text-ink">
+                  <span className="mt-2 h-2 w-2 shrink-0 bg-cobalt" aria-hidden="true" />
+                  <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Form */}
-          <div className="mx-auto w-full max-w-md">
-            <div className="mb-3.5 sm:mb-6 flex items-center gap-2.5 lg:hidden">
-              <span className="grid h-8 w-8 sm:h-10 sm:w-10 place-items-center overflow-hidden rounded-full border border-line bg-surface">
+          {/* Auth form frame */}
+          <div className="mx-auto w-full max-w-md lg:max-w-[520px]">
+            <div className="mb-6 flex items-center gap-3 lg:hidden">
+              <span className="grid h-10 w-10 place-items-center overflow-hidden border border-ink bg-paper">
                 <img src="/logo.png" alt="" className="h-full w-full object-cover" />
               </span>
               <span className="flex items-baseline gap-1.5">
-                <span className="text-sm font-bold tracking-[0.12em] text-ink">ELITE</span>
-                <span className="font-kannada text-xs font-semibold text-brand-bright">
+                <span className="text-lg font-extrabold text-ink">ELITE</span>
+                <span className="font-kannada text-base font-bold text-brand-red">
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
             </div>
 
-            <div className="card p-3.5 sm:p-7">
-              <p className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                <Shield size={13} className="text-brand-bright" />
-                Secure player access
-              </p>
-              <h2 className="mt-1.5 sm:mt-2 text-lg sm:text-2xl font-bold tracking-tight text-ink">
+            <div className="border border-rule-box bg-paper p-5 sm:p-8 hero-frame">
+              <CategoryMarker accent="red">Secure player access</CategoryMarker>
+
+              <h2 className="mt-4 text-[28px] font-extrabold leading-[32px] tracking-[-0.02em] text-ink">
                 {authMode === 'register' ? 'Create your player account' : 'Welcome back'}
               </h2>
-              <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-ink-muted">
+              <p className="mt-2 text-base leading-[22px] text-muted">
                 {authMode === 'register'
-                  ? 'Register with a unique email, password, and Free Fire UID (permanently bound).'
+                  ? 'Register with your email, password, and Free Fire UID.'
                   : 'Sign in with your registered email and password.'}
               </p>
 
-              <div className="mt-3.5 sm:mt-5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1">
+              {/* Mode toggle chips */}
+              <div className="mt-6 grid grid-cols-2 gap-3" role="tablist" aria-label="Authentication mode">
                 {(
                   [
-                    ['login', 'Login'],
                     ['register', 'Register'],
+                    ['login', 'Login'],
                   ] as const
                 ).map(([mode, label]) => (
                   <button
                     key={mode}
                     type="button"
+                    role="tab"
+                    aria-selected={authMode === mode}
                     onClick={() => {
                       setAuthMode(mode)
                       setErrorMsg('')
                       setSuccessMsg('')
                     }}
-                    className={`min-h-9 min-w-0 rounded-md px-2 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
-                      authMode === mode
-                        ? 'bg-brand text-white'
-                        : 'text-ink-muted hover:bg-surface-3 hover:text-ink'
-                    }`}
+                    className={`chip w-full ${authMode === mode ? 'chip-active' : ''}`}
                   >
                     {label}
                   </button>
@@ -324,31 +317,29 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
               </div>
 
               {errorMsg && (
-                <div
-                  className="mt-4 flex items-start gap-2 rounded-lg border border-brand-border bg-brand-muted p-3 text-xs text-brand-bright"
-                  role="alert"
-                >
-                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
-                  <span>{errorMsg}</span>
+                <div className="mt-5">
+                  <StatusBanner tone="error">{errorMsg}</StatusBanner>
                 </div>
               )}
 
               {successMsg && (
-                <div className="mt-4 flex items-center gap-2 rounded-lg border border-line-strong bg-surface-3 p-3 text-xs text-ink">
-                  <CheckCircle2 size={16} className="shrink-0" />
-                  <span>{successMsg}</span>
+                <div className="mt-5">
+                  <StatusBanner tone="success">{successMsg}</StatusBanner>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
                 {authMode === 'register' && (
                   <div>
-                    <label className="label mb-1.5 block" htmlFor="register-name">
-                      Player Name / In-Game Name (IGN) <span className="text-brand-bright">*</span>
+                    <label
+                      className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+                      htmlFor="register-name"
+                    >
+                      Player name / IGN *
                     </label>
                     <div className="relative">
                       <User
-                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
                         size={16}
                       />
                       <input
@@ -357,8 +348,8 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                         required
                         value={playerName}
                         onChange={(event) => setPlayerName(event.target.value)}
-                        placeholder="e.g. RAJESH FF, DEVA, SNIPER_99"
-                        className="field h-11 pl-10"
+                        placeholder="e.g. RAJESH FF, DEVA"
+                        className="field pl-10"
                         autoComplete="nickname"
                       />
                     </div>
@@ -366,12 +357,15 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                 )}
 
                 <div>
-                  <label className="label mb-1.5 block" htmlFor="auth-email">
-                    Email address
+                  <label
+                    className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+                    htmlFor="auth-email"
+                  >
+                    Email address *
                   </label>
                   <div className="relative">
                     <Mail
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
                       size={16}
                     />
                     <input
@@ -381,19 +375,22 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
                       placeholder="player@example.com"
-                      className="field h-11 pl-10"
+                      className="field pl-10"
                       autoComplete="email"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="label mb-1.5 block" htmlFor="auth-password">
-                    Password
+                  <label
+                    className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+                    htmlFor="auth-password"
+                  >
+                    Password *
                   </label>
                   <div className="relative">
                     <Lock
-                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
                       size={16}
                     />
                     <input
@@ -403,8 +400,8 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                       minLength={6}
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
-                      placeholder="••••••••"
-                      className="field h-11 pl-10"
+                      placeholder="Minimum 6 characters"
+                      className="field pl-10"
                       autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
                     />
                   </div>
@@ -412,12 +409,15 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
 
                 {authMode === 'register' && (
                   <div>
-                    <label className="label mb-1.5 block" htmlFor="register-uid">
-                      Free Fire UID
+                    <label
+                      className="mb-1.5 block text-[16px] font-semibold leading-[22px] text-ink"
+                      htmlFor="register-uid"
+                    >
+                      Free Fire UID *
                     </label>
                     <div className="relative">
                       <Gamepad
-                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
                         size={16}
                       />
                       <input
@@ -428,26 +428,31 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                         value={freeFireUid}
                         onChange={(event) => setFreeFireUid(event.target.value)}
                         placeholder="e.g. 1928374650"
-                        className="field h-11 pl-10"
+                        className="field pl-10 font-mono"
                         autoComplete="off"
                       />
                     </div>
-                    <p className="mt-1.5 text-xs text-ink-subtle">
-                      Unique key permanently bound to this email. If already registered, submitting logs you right in.
+                    <p className="mt-1.5 text-sm leading-[21px] text-muted">
+                      Permanently bound to this email. If already registered, submitting logs you right in.
                     </p>
                   </div>
                 )}
 
                 <button type="submit" disabled={loading} className="btn-primary w-full">
-                  {loading
-                    ? 'Verifying...'
-                    : authMode === 'register'
-                      ? 'Create account & bind UID'
-                      : 'Login'}
+                  {loading ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" />
+                      <span>Verifying...</span>
+                    </>
+                  ) : authMode === 'register' ? (
+                    'Create account & bind UID'
+                  ) : (
+                    'Login to arena'
+                  )}
                 </button>
               </form>
 
-              <div className="mt-5 border-t border-line-subtle pt-4 text-center">
+              <div className="mt-6 border-t border-rule pt-4 text-center">
                 {authMode === 'register' ? (
                   <button
                     type="button"
@@ -456,10 +461,10 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                       setErrorMsg('')
                       setSuccessMsg('')
                     }}
-                    className="text-xs font-medium text-ink-muted transition-colors hover:text-brand-bright"
+                    className="min-h-[44px] text-sm font-medium text-muted transition-colors hover:text-ink"
                   >
                     Already registered?{' '}
-                    <span className="font-semibold text-brand-bright underline">
+                    <span className="font-bold text-cobalt hover:underline">
                       Login with Email
                     </span>
                   </button>
@@ -471,10 +476,10 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                       setErrorMsg('')
                       setSuccessMsg('')
                     }}
-                    className="text-xs font-medium text-ink-muted transition-colors hover:text-brand-bright"
+                    className="min-h-[44px] text-sm font-medium text-muted transition-colors hover:text-ink"
                   >
                     New player?{' '}
-                    <span className="font-semibold text-brand-bright underline">
+                    <span className="font-bold text-cobalt hover:underline">
                       Create an account
                     </span>
                   </button>
@@ -482,13 +487,13 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
               </div>
             </div>
 
-            <p className="mt-4 text-center text-xs leading-relaxed text-ink-subtle">
+            <p className="mt-5 text-center text-sm leading-[21px] text-muted">
               By continuing you agree to the{' '}
-              <a href="/terms" className="text-ink-muted underline hover:text-brand-bright">
+              <a href="/terms" className="font-semibold text-cobalt hover:underline">
                 terms of service
               </a>{' '}
               and{' '}
-              <a href="/privacy" className="text-ink-muted underline hover:text-brand-bright">
+              <a href="/privacy" className="font-semibold text-cobalt hover:underline">
                 privacy policy
               </a>
               .

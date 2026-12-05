@@ -5,25 +5,19 @@ import Link from 'next/link'
 import {
   ArrowRight,
   ArrowUpRight,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  Compass,
-  Gamepad2,
-  MapPin,
+  BarChart2,
   Play,
-  Shield,
-  Sparkles,
-  Trophy,
-  Users,
-  Search,
-  Flame,
   Radio,
+  Search,
+  Trophy,
   User,
+  Users,
 } from 'lucide-react'
 import { SitePage } from '../components/layout/SitePage'
+import { SectionHeader } from '../components/layout/SectionHeader'
+import { AntonBadge, CategoryMarker, ChapterRule } from '../components/ui/editorial'
+import { HeroShowcase, type HeroSlide } from '../components/home/HeroShowcase'
 import {
-  fetchDynamicHomeStats,
   fetchEliteArmyGuild,
   fetchRankings,
   fetchTournaments,
@@ -32,195 +26,185 @@ import {
 } from '../lib/supabase'
 import type { Guild, GuildMember, Tournament } from '../lib/types'
 
-const mascotSlides = [
+const mascotSlides: HeroSlide[] = [
   {
     id: 1,
-    image: '/images/carousel-elite-kannadiga.jpg',
-    title: 'ELITE ಕನ್ನಡಿಗ',
-    subtitle: 'Official Karnataka Esports Hub',
-    badge: 'COMMUNITY',
-    progress: 100,
+    image: '/images/hero-slide-1.jpg',
+    title: 'ELITE ಕನ್ನಡಿಗ — Guild Showcase',
   },
   {
     id: 2,
-    image: '/images/carousel-elite-army.jpg',
-    title: 'ELITE ARMY',
-    subtitle: 'Official Guild Roster & Squad',
-    badge: 'GUILD ROSTER',
-    progress: 100,
+    image: '/images/hero-slide-2.jpg',
+    title: 'ELITE ARMY — Official Guild Squad',
+  },
+  {
+    id: 3,
+    image: '/images/hero-slide-3.jpg',
+    title: 'ELITE ಕನ್ನಡಿಗ — Championship Arena',
   },
 ]
 
-/* --- Compact Wrapped Navigation Hub (Designed for non-tech & mobile users) --- */
-const navCards = [
+type ArenaCardWatermark = 'crown' | 'trophy' | 'badge'
+
+interface ArenaNavCard {
+  title: string
+  kannadaTitle: string
+  description: string
+  href?: string
+  external?: boolean
+  action?: 'dashboard'
+  tag: string
+  actionText: string
+  isLead?: boolean
+  isLive?: boolean
+  icon?: 'trophy' | 'chart' | 'users' | 'user'
+  watermark?: ArenaCardWatermark
+  mobileImage?: string
+  mobileImgClass?: string
+}
+
+const navCards: ArenaNavCard[] = [
   {
     title: 'Tournaments',
     kannadaTitle: 'ಟೂರ್ನಮೆಂಟ್ಗಳು',
+    description:
+      'Compete in verified Clash Squad and Battle Royale cash brackets with transparent rules and published podium results.',
     href: '/tournaments',
     tag: '₹10,000+ Cash',
-    actionText: 'Enter',
-    isPrimary: true,
-    icon: Trophy,
+    actionText: 'Enter tournaments',
+    isLead: true,
+    icon: 'trophy',
   },
   {
     title: 'Live Arena',
-    kannadaTitle: 'ಲೈವ್ ಪಂದ್ಯಗಳು',
-    href: '/live',
+    kannadaTitle: 'ಲೈವ್ ಪ್ರಸಾರಗಳು',
+    description: 'Live points table, rounds-lost tie-breakers, and official stream intel.',
+    href: 'https://www.youtube.com/@elite-kannadiga',
+    external: true,
     tag: 'Live Stream',
-    actionText: 'Watch',
+    actionText: 'Watch live',
     isLive: true,
-    icon: Radio,
+    mobileImage: '/images/arena-live-promo.png',
+    mobileImgClass: 'bottom-0 right-0 h-[176px] sm:h-[205px]',
   },
   {
     title: 'Leaderboard',
     kannadaTitle: 'ಲೀಡರ್‌ಬೋರ್ಡ್',
+    description: 'Daily login streaks, Gun Gods, and Movement Gods state rankings.',
     href: '/leaderboard',
     tag: 'Top 100 Players',
-    actionText: 'Rankings',
-    icon: Flame,
+    actionText: 'View rankings',
+    icon: 'chart',
+    mobileImage: '/images/arena-leaderboard-promo.png',
+    mobileImgClass: 'bottom-0 -right-4 h-[182px] sm:h-[210px]',
   },
   {
     title: 'Elite Guild',
-    kannadaTitle: 'ಆರ್ಮಿ ಗಿಲ್ಡ್',
+    kannadaTitle: 'ಎಲಿಟ್ ಗಿಲ್ಡ್',
+    description: '8-tier squad hierarchy, verified roster, and 1-rank-above duels.',
     href: '/guilds',
     tag: 'Tier 1 Squad',
-    actionText: 'Roster',
-    icon: Shield,
+    actionText: 'Inspect roster',
+    icon: 'users',
+    watermark: 'crown',
+    mobileImage: '/images/arena-guild-promo.png',
+    mobileImgClass: 'bottom-0 right-0 h-[168px] sm:h-[198px]',
   },
   {
     title: 'Achievements',
     kannadaTitle: 'ಸಾಧನೆಗಳು',
+    description: 'Hall of fame cards, verified player unlocks, and XP rewards.',
     href: '/achievements',
     tag: 'Badges & Trophies',
-    actionText: 'Badges',
-    icon: Sparkles,
+    actionText: 'Browse badges',
+    icon: 'trophy',
+    watermark: 'trophy',
+    mobileImage: '/images/arena-achievements-promo.png',
+    mobileImgClass: 'bottom-0 -right-1 h-[173px] sm:h-[202px]',
   },
   {
     title: 'My Profile',
     kannadaTitle: 'ನನ್ನ ಪ್ರೊಫೈಲ್',
+    description: 'Claim daily XP streaks, update player details, and manage registrations.',
     action: 'dashboard',
     tag: 'UID & Rewards',
-    actionText: 'Account',
-    icon: User,
+    actionText: 'Open profile',
+    icon: 'user',
+    watermark: 'badge',
+    mobileImage: '/images/arena-profile-promo.png',
+    mobileImgClass: 'bottom-0 -right-2 h-[168px] sm:h-[196px]',
   },
 ]
 
-/* --- Light Neumorphic Visualizer Components --- */
-
-// 3D Audio Frequency Waveform (Coral-red active frequency bars)
-function AudioFrequencyWaveform({ active = true, barCount = 18 }: { active?: boolean; barCount?: number }) {
-  const heights = [6, 14, 22, 10, 26, 18, 30, 24, 12, 28, 20, 8, 26, 16, 28, 12, 20, 10, 24, 18]
-  return (
-    <div className="flex items-center gap-1">
-      {Array.from({ length: barCount }).map((_, i) => {
-        const height = heights[i % heights.length]
-        return (
-          <span
-            key={i}
-            className={`w-[2.5px] sm:w-[3px] rounded-full transition-all duration-300 ${
-              active ? 'neu-wave-bar' : 'bg-neutral-300'
-            }`}
-            style={{
-              height: active ? undefined : `${height}px`,
-              animationDelay: `${(i * 0.08).toFixed(2)}s`,
-              animationDuration: `${0.9 + (i % 5) * 0.15}s`,
-            }}
-          />
-        )
-      })}
-    </div>
-  )
+function renderArenaCardIcon(icon?: ArenaNavCard['icon'], isLive?: boolean) {
+  if (isLive) {
+    return <span className="h-2.5 w-2.5 shrink-0 bg-brand-red" aria-hidden="true" />
+  }
+  switch (icon) {
+    case 'trophy':
+      return <Trophy size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+    case 'chart':
+      return <BarChart2 size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+    case 'users':
+      return <Users size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+    case 'user':
+      return <User size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+    default:
+      return <span className="h-2.5 w-2.5 shrink-0 bg-ink" aria-hidden="true" />
+  }
 }
 
-// 3D Circular Progress Dial (Matching circular dials from reference image)
-function NeuCircularDial({
-  percent,
-  size = 64,
-  strokeWidth = 5,
-  label,
-}: {
-  percent: number
-  size?: number
-  strokeWidth?: number
-  label?: string
-}) {
-  const radius = (size - strokeWidth) / 2
-  const circumference = 2 * Math.PI * radius
-  const strokeDashoffset = circumference - (percent / 100) * circumference
+function ArenaWatermark({ kind }: { kind?: ArenaCardWatermark }) {
+  if (!kind) return null
 
-  return (
-    <div className="relative inline-flex flex-col items-center justify-center">
-      <div
-        className="neu-circle relative flex items-center justify-center"
-        style={{ width: `${size}px`, height: `${size}px` }}
+  if (kind === 'crown') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 64 56"
+        fill="none"
+        className="pointer-events-none absolute right-5 top-1/2 h-14 w-16 -translate-y-1/2 text-brand-red/[0.12]"
       >
-        <svg width={size} height={size} className="-rotate-90">
-          {/* Track */}
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="transparent"
-            stroke="rgba(0, 0, 0, 0.08)"
-            strokeWidth={strokeWidth}
-          />
-          {/* Coral-Red Progress Arc */}
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="transparent"
-            stroke="url(#coralGrad)"
-            strokeWidth={strokeWidth}
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            className="transition-all duration-700 ease-out"
-          />
-          <defs>
-            <linearGradient id="coralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ff5e6b" />
-              <stop offset="100%" stopColor="#eb3845" />
-            </linearGradient>
-          </defs>
-        </svg>
+        <path
+          d="M8 42L4 14L20 26L32 8L44 26L60 14L56 42H8ZM8 48H56"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+        />
+      </svg>
+    )
+  }
 
-        {/* Center Percentage */}
-        <span className="absolute text-[10px] sm:text-[11px] font-black tracking-tight text-ink tabular-nums">
-          {percent}%
-        </span>
-      </div>
-      {label && (
-        <span className="mt-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
-          {label}
-        </span>
-      )}
-    </div>
-  )
-}
+  if (kind === 'trophy') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 64 64"
+        fill="currentColor"
+        className="pointer-events-none absolute right-5 top-1/2 h-14 w-14 -translate-y-1/2 text-brand-red/[0.12]"
+      >
+        <path d="M16 10H48V24C48 33 41 40 32 40C23 40 16 33 16 24V10ZM10 14H16V24H12C9 24 8 22 8 19V16C8 14.9 8.9 14 10 14ZM48 14H54C55.1 14 56 14.9 56 16V19C56 22 55 24 52 24H48V14ZM29 40H35V49H43V54H21V49H29V40Z" />
+      </svg>
+    )
+  }
 
-// 3D Mini Bar Chart (Matching telemetry in reference image)
-function NeuMiniBarChart({ values = [30, 50, 40, 70, 60, 90, 100] }: { values?: number[] }) {
   return (
-    <div className="neu-inset-sm flex h-8 sm:h-11 items-end justify-between gap-1 p-1.5 sm:p-2">
-      {values.map((val, idx) => (
-        <div key={idx} className="flex h-full flex-1 flex-col justify-end">
-          <div
-            className="w-full rounded-t-sm transition-all duration-500"
-            style={{
-              height: `${val}%`,
-              background: 'linear-gradient(to top, #eb3845, #ff6b76)',
-              boxShadow: '0 1px 3px rgba(235, 56, 69, 0.25)',
-            }}
-          />
-        </div>
-      ))}
-    </div>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 64 52"
+      fill="none"
+      className="pointer-events-none absolute right-5 top-1/2 h-12 w-16 -translate-y-1/2 text-brand-red/[0.12]"
+    >
+      <rect x="4" y="6" width="56" height="40" stroke="currentColor" strokeWidth="3.5" />
+      <circle cx="20" cy="24" r="6" fill="currentColor" />
+      <path d="M12 37C13.5 32.5 26.5 32.5 28 37" stroke="currentColor" strokeWidth="3" />
+      <path d="M35 19H52M35 28H48M35 35H44" stroke="currentColor" strokeWidth="3" />
+    </svg>
   )
 }
 
 export default function HomePage() {
-  const [activeMascotIndex, setActiveMascotIndex] = useState(0)
   const [activeLeaderboardTab, setActiveLeaderboardTab] = useState<'XP' | 'STREAK' | 'LEVEL'>('XP')
   const [allTournaments, setAllTournaments] = useState<Tournament[]>([])
   const [dbTournaments, setDbTournaments] = useState<Tournament[]>([])
@@ -229,12 +213,6 @@ export default function HomePage() {
     guild: null,
     members: [],
   })
-  const [liveStats, setLiveStats] = useState([
-    { value: '0', label: 'Registered players', chart: [15, 20, 25, 20, 30, 25, 35] },
-    { value: '0', label: 'Tournaments hosted', chart: [15, 20, 25, 20, 30, 25, 35] },
-    { value: '0', label: 'Guild members', chart: [15, 20, 25, 20, 30, 25, 35] },
-    { value: '0', label: 'Arena visits', chart: [15, 20, 25, 20, 30, 25, 35] },
-  ])
   const [tournamentSearch, setTournamentSearch] = useState('')
   const [selectedFormat, setSelectedFormat] = useState('ALL')
 
@@ -242,9 +220,8 @@ export default function HomePage() {
     trackPageVisit(false)
     async function loadData() {
       try {
-        const [fetchedTournaments, dynamicCards, fetchedRankings, fetchedGuild] = await Promise.all([
+        const [fetchedTournaments, fetchedRankings, fetchedGuild] = await Promise.all([
           fetchTournaments(),
-          fetchDynamicHomeStats(),
           fetchRankings(),
           fetchEliteArmyGuild(),
         ])
@@ -256,30 +233,11 @@ export default function HomePage() {
         setDbTournaments((upcomingOrActive.length > 0 ? upcomingOrActive : fetchedTournaments || []).slice(0, 3))
         setRankings(fetchedRankings || [])
         setGuildSummary(fetchedGuild || { guild: null, members: [] })
-
-        const playersVal = dynamicCards?.[0]?.stat_number || '0'
-        const tourneysVal = dynamicCards?.[1]?.stat_number || String((fetchedTournaments || []).length)
-        const visitsVal = dynamicCards?.[2]?.stat_number || '0'
-        const guildMemberCount = String(fetchedGuild?.members?.length || 0)
-
-        setLiveStats([
-          { value: playersVal, label: 'Registered players', chart: [25, 40, 35, 60, 55, 80, 95] },
-          { value: tourneysVal, label: 'Tournaments hosted', chart: [20, 30, 45, 60, 50, 75, 85] },
-          { value: guildMemberCount, label: 'Guild members', chart: [30, 45, 55, 65, 70, 80, 90] },
-          { value: visitsVal, label: 'Arena visits', chart: [40, 55, 60, 75, 85, 90, 100] },
-        ])
       } catch {
         // Keep clean empty defaults on error
       }
     }
     loadData()
-  }, [])
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveMascotIndex((prev) => (prev + 1) % mascotSlides.length)
-    }, 6000)
-    return () => clearInterval(timer)
   }, [])
 
   const handleNavCardClick = (card: (typeof navCards)[0]) => {
@@ -298,10 +256,10 @@ export default function HomePage() {
     tournament_start: tournament.tournament_start,
     entry_status:
       tournament.status === 'registration_open'
-        ? 'REGISTRATION OPEN'
+        ? 'Registration open'
         : tournament.status === 'completed'
-        ? 'COMPLETED'
-        : 'UPCOMING',
+        ? 'Completed'
+        : 'Upcoming',
     prize_pool: tournament.prize_pool || 'TBD',
     slots_filled: tournament.slots_filled || 0,
     max_slots: tournament.max_slots || 48,
@@ -357,8 +315,6 @@ export default function HomePage() {
   const guildMaxMembers = 50
   const guildCapacityPercent = Math.min(100, Math.round((guildMemberCount / guildMaxMembers) * 100))
 
-  const activeSlide = mascotSlides[activeMascotIndex]
-
   const filteredTournaments = currentTournaments.filter((t) => {
     const matchesSearch =
       !tournamentSearch ||
@@ -371,503 +327,440 @@ export default function HomePage() {
   })
 
   return (
-    <SitePage className="neu-theme">
+    <SitePage>
       {/* ============================================================
-          HERO SECTION — Soft Light 3D Battle Console (Optimized for Mobile)
+          HERO SECTION — Strict design.md typography + sculpted showcase frame
           ============================================================ */}
-      <section className="relative overflow-hidden pb-6 pt-16 sm:pb-14 sm:pt-28 lg:pb-16 lg:pt-32">
-        <div className="site-container relative">
-          <div className="grid items-center gap-5 sm:gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
-            {/* Left Column: Brand & High-Octane Title */}
+      <section className="pb-14 pt-2 sm:pb-20 sm:pt-6">
+        <div className="site-container">
+          <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[1fr_1.04fr] lg:gap-10 xl:gap-14">
+            {/* Left column: Single-line on mobile (<640px), stacked editorial lockup from sm+ */}
             <div className="min-w-0">
-              {/* 3D Inset Kicker Pill */}
-              <div className="inline-flex items-center gap-2">
-                <div className="neu-inset-pill flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
-                  <span className="h-2 w-2 rounded-full bg-brand shadow-[0_0_8px_rgba(235,56,69,0.7)]" />
-                  Karnataka&apos;s Official Esports Arena
-                </div>
-              </div>
-
-              {/* Main Heading — Restored to Previous Style */}
-              <h1 className="hero-main-heading mt-3.5 sm:mt-5">
-                <span className="hero-title-elite block text-4xl xs:text-5xl sm:text-7xl lg:text-8xl font-black tracking-[-0.04em] text-neutral-900 drop-shadow-[0_4px_10px_rgba(0,0,0,0.12)]">
+              <h1 className="flex flex-row flex-nowrap items-baseline gap-2 select-none sm:flex-col sm:items-start sm:gap-0">
+                <span className="whitespace-nowrap text-[calc((100vw-32px)/6.2)] font-extrabold leading-[0.94] tracking-[-0.045em] text-ink sm:text-[78px] sm:tracking-[-0.035em] lg:text-[92px] xl:text-[104px]">
                   ELITE
                 </span>
-                <span className="hero-title-kannada font-kannada mt-1.5 sm:mt-2 block text-3xl xs:text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-brand drop-shadow-[0_4px_14px_rgba(235,56,69,0.32)]">
+                <span className="font-kannada mt-0 whitespace-nowrap text-[calc((100vw-32px)/6.8)] font-extrabold leading-[1.14] tracking-[-0.025em] text-brand-red sm:mt-5 sm:text-[72px] sm:tracking-[-0.02em] lg:mt-6 lg:text-[84px] xl:text-[96px]">
                   ಕನ್ನಡಿಗ
                 </span>
               </h1>
 
-              <p className="mt-3 sm:mt-6 max-w-xl text-xs sm:text-base lg:text-lg leading-relaxed text-ink-muted">
-                Enter the premier Free Fire gaming hub in Karnataka. Compete in
-                verified cash tournaments, climb state leaderboards, and
-                represent the Elite Army squad.
+              <p className="mt-4 max-w-[600px] text-[22px] font-extrabold leading-[1.24] tracking-[-0.02em] text-ink sm:mt-8 sm:text-[26px] lg:text-[30px]">
+                Karnataka&apos;s premier Free Fire tournament hub.
               </p>
 
-              {/* 3D Action Buttons (Red BUY pill + Soft Grey BUY pill from reference image) */}
-              <div className="mt-4 sm:mt-8 grid grid-cols-2 xs:flex xs:flex-row items-stretch xs:items-center gap-2 sm:gap-4">
-                <Link href="/tournaments" className="neu-btn-crimson w-full xs:w-auto !min-h-[2.45rem] sm:!min-h-[2.85rem] !px-3 sm:!px-6 !text-[11px] sm:!text-[13px]">
-                  <span>Join Tournament</span>
-                  <ArrowRight size={14} />
-                </Link>
+              <p className="mt-4 max-w-[540px] text-[17px] leading-[1.58] text-muted sm:mt-5 sm:text-[19px]">
+                Compete in verified cash tournaments, climb state leaderboards,
+                and represent the Elite Army squad.
+              </p>
 
-                <Link href="/live" className="neu-btn-dark w-full xs:w-auto !min-h-[2.45rem] sm:!min-h-[2.85rem] !px-3 sm:!px-5 !text-[11px] sm:!text-[13px]">
-                  <Play size={13} className="text-brand" />
-                  <span>Watch Live</span>
+              {/* Hero Actions: sharp 0px buttons per design.md */}
+              <div className="mt-8 flex flex-col gap-3.5 sm:mt-10 sm:flex-row sm:items-center sm:gap-4">
+                <Link href="/tournaments" className="btn-primary btn-lg w-full sm:w-auto">
+                  <span>Join tournament</span>
+                  <ArrowRight size={18} />
                 </Link>
-              </div>
-
-              {/* Tactile Feature Pills */}
-              <div className="mt-4 sm:mt-8 flex flex-wrap items-center gap-1.5 sm:gap-3 text-[10px] sm:text-xs">
-                <span className="neu-badge !py-1 !px-2.5">
-                  <Shield size={13} className="text-brand" />
-                  Verified Results
-                </span>
-                <span className="neu-badge !py-1 !px-2.5">
-                  <Users size={13} className="text-brand" />
-                  Squad &amp; Solo
-                </span>
-                <span className="neu-badge !py-1 !px-2.5">
-                  <Trophy size={13} className="text-brand" />
-                  ₹10,000+ Prize Pools
-                </span>
+                <a
+                  href="https://www.youtube.com/@elite-kannadiga"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary btn-lg w-full sm:w-auto"
+                >
+                  <Play size={16} />
+                  <span>Watch live</span>
+                </a>
               </div>
             </div>
 
-            {/* Right Column: 3D Console Frame (Inspired by top-right card of reference image) */}
-            <div className="relative mx-auto w-full max-w-[440px] sm:max-w-[480px] lg:max-w-none">
-              <div className="neu-raised-lg relative p-3.5 sm:p-5">
-                {/* Media Screen Well */}
-                <div className="neu-inset relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl">
-                  <img
-                    key={activeSlide.image}
-                    src={activeSlide.image}
-                    alt={activeSlide.title}
-                    className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
-                    loading="eager"
-                  />
-                  {/* Subtle dark gradient for legibility over photos */}
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+            {/* Right column: Layered polygon-clipped parent container */}
+            <HeroShowcase slides={mascotSlides} intervalMs={3000} />
+          </div>
+        </div>
+      </section>
 
-                  {/* Top Badge with Hairline Red Accent */}
-                  <div className="absolute left-3 top-3 sm:left-4 sm:top-4">
-                    <span className="neu-badge-crimson !bg-white/95 !py-0.5 sm:!py-1 text-[10px] sm:text-[11px] shadow-md">
-                      <Sparkles size={11} />
-                      {activeSlide.badge}
-                    </span>
-                  </div>
+      {/* ============================================================
+          QUICK ACCESS MOSAIC — 3-col bento with red/blush lead card
+          ============================================================ */}
+      <section className="section border-t-2 border-ink">
+        <div className="site-container">
+          <SectionHeader
+            kicker="Quick access · ನೇರ ಆಯ್ಕೆಗಳು"
+            accent="red"
+            title={
+              <>
+                Arena <span className="text-brand-red">Sections</span>
+              </>
+            }
+            description="Jump straight to tournaments, live standings, state rankings, or your player profile."
+          />
 
-                  {/* Slide Info & Controls */}
-                  <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5 text-white">
-                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-rose-300">
-                      {activeSlide.subtitle}
-                    </p>
-                    <h2 className="mt-0.5 sm:mt-1 text-base sm:text-xl lg:text-2xl font-black tracking-tight text-white drop-shadow">
-                      {activeSlide.title}
-                    </h2>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {navCards.map((card) => {
+              const isAction = Boolean(card.action)
 
-                    {/* Progress Track & Arrow Dials */}
-                    <div className="mt-3 sm:mt-4 flex items-center justify-between gap-2.5">
-                      {/* Recessed Pill Indicator Track */}
-                      <div className="neu-inset-pill flex items-center gap-1.5 bg-black/40 px-2 py-1 sm:px-2.5 sm:py-1.5 backdrop-blur-sm">
-                        {mascotSlides.map((slide, index) => (
-                          <button
-                            key={slide.id}
-                            type="button"
-                            onClick={() => setActiveMascotIndex(index)}
-                            className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 ${
-                              activeMascotIndex === index
-                                ? 'w-5 sm:w-6 bg-brand shadow-[0_0_8px_rgba(235,56,69,0.8)]'
-                                : 'w-1.5 sm:w-2 bg-white/40 hover:bg-white/70'
-                            }`}
-                            aria-label={`Show ${slide.title}`}
-                          />
-                        ))}
-                      </div>
-
-                      {/* 3D Circular Previous & Next Buttons */}
-                      <div className="flex items-center gap-1.5 sm:gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveMascotIndex(
-                              (prev) => (prev - 1 + mascotSlides.length) % mascotSlides.length
-                            )
-                          }
-                          className="neu-circle h-8 w-8 sm:h-9 sm:w-9 text-ink"
-                          aria-label="Previous slide"
-                        >
-                          <ChevronLeft size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setActiveMascotIndex((prev) => (prev + 1) % mascotSlides.length)
-                          }
-                          className="neu-circle h-8 w-8 sm:h-9 sm:w-9 text-ink"
-                          aria-label="Next slide"
-                        >
-                          <ChevronRight size={15} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sub-chassis Dial & Telemetry Row */}
-                <div className="mt-3 sm:mt-4 flex items-center justify-between gap-3 px-1 sm:px-2">
-                  <div className="flex items-center gap-2.5 sm:gap-3">
-                    <NeuCircularDial percent={activeSlide.progress} size={42} strokeWidth={4} />
-                    <div>
-                      <p className="text-[11px] sm:text-xs font-bold text-ink">Elite Activity Score</p>
-                      <p className="text-[10px] sm:text-[11px] text-ink-subtle">Live Guild Sync</p>
-                    </div>
-                  </div>
-
+              if (card.isLead) {
+                return (
                   <Link
-                    href="/guilds"
-                    className="neu-btn-dark !min-h-[2.15rem] sm:!min-h-[2.35rem] !px-3 sm:!px-3.5 text-[11px] sm:text-xs"
+                    key={card.title}
+                    href={card.href!}
+                    className="group relative flex min-h-[363px] flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-5 transition-colors duration-[180ms] sm:min-h-[388px] sm:p-6 md:min-h-0 md:p-8 lg:col-span-2 lg:row-span-2 lg:p-10"
+                    data-reveal
                   >
-                    Guild Roster
-                    <ArrowUpRight size={13} />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+                    {/* Top metadata strip: labels above character (z-30), rule line behind character (z-10) */}
+                    <div className="relative flex items-center justify-between gap-3 pb-3.5 md:pb-4">
+                      <span className="relative z-30 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-ink">
+                        {renderArenaCardIcon(card.icon, card.isLive)}
+                        <span>{card.tag}</span>
+                      </span>
+                      <span
+                        className="relative z-30 h-5 w-px shrink-0 bg-[#DFD2D4] md:hidden"
+                        aria-hidden="true"
+                      />
+                      <span className="font-kannada relative z-30 text-xs font-bold text-ink sm:text-sm">
+                        {card.kannadaTitle}
+                      </span>
+                      <span
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-px bg-[#E5DADF]"
+                        aria-hidden="true"
+                      />
+                    </div>
 
-          {/* ============================================================
-              STATS BAR — 3D Telemetry Mixer Panel (Mobile-optimized)
-              ============================================================ */}
-          <div className="neu-raised mt-6 sm:mt-12 lg:mt-14 grid grid-cols-2 gap-2 sm:gap-4 p-2.5 sm:p-5 lg:grid-cols-4 lg:gap-5">
-            {liveStats.map((stat, idx) => (
-              <div
-                key={stat.label}
-                className="neu-inset-sm flex flex-col justify-between p-2.5 sm:p-4 transition-transform duration-200 hover:scale-[1.02]"
-              >
-                <div className="flex items-start justify-between gap-1.5">
-                  <div>
-                    <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.12em] text-ink-subtle">
-                      Metric 0{idx + 1}
-                    </span>
-                    <p className="mt-0.5 text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-ink">
-                      {stat.value}
-                    </p>
-                  </div>
-                  <span className="neu-circle h-6 w-6 sm:h-7 sm:w-7 text-brand shrink-0">
-                    <Sparkles size={11} />
-                  </span>
-                </div>
+                    {/* Desktop transparent foreground character & lightning sits IN FRONT of the z-10 divider line */}
+                    <img
+                      src="/images/arena-tournaments-promo.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-20 hidden h-full w-full object-cover object-right transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] md:block"
+                    />
 
-                <div className="mt-2.5 sm:mt-3">
-                  <NeuMiniBarChart values={stat.chart} />
-                  <p className="mt-1.5 text-[10px] sm:text-xs font-semibold text-ink-muted truncate">
-                    {stat.label}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+                    {/* Mobile bottom-right foreground character positioned cleanly beside lower CTA */}
+                    <img
+                      src="/images/arena-tournaments-promo.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-4 bottom-0 z-20 h-[198px] w-auto max-w-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] sm:h-[239px] md:hidden"
+                    />
 
-          {/* ============================================================
-              COMPACT WRAPPED NAVIGATION CARDS (Direct Access for Non-Tech Users)
-              ============================================================ */}
-          <div className="mt-6 sm:mt-12 lg:mt-14">
-            <div className="mb-3 sm:mb-6 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="neu-badge-crimson !px-2.5 !py-0.5 sm:!py-1 text-[10px] sm:text-[11px]">
-                  <Compass size={12} />
-                  Quick Access • ನೇರ ಆಯ್ಕೆಗಳು
-                </span>
-                <span className="text-xs font-bold text-ink hidden sm:inline">
-                  Direct navigation without top menu
-                </span>
-              </div>
-              <span className="text-[10px] sm:text-xs font-semibold text-ink-subtle">
-                1-Tap to Open
-              </span>
-            </div>
-
-            {/* 2 columns on mobile, 3 on tablet, 6 on desktop — Wraps cleanly & tightly */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3.5">
-              {navCards.map((card) => {
-                const IconComponent = card.icon
-                const isAction = !!card.action
-
-                const cardContent = (
-                  <div
-                    className={`neu-nav-tile ${
-                      card.isPrimary ? 'featured-tile' : ''
-                    } group flex flex-col justify-between p-2.5 sm:p-3.5 h-full cursor-pointer`}
-                  >
-                    <div>
-                      {/* Top row: Icon with crisp border + Status Badge */}
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span
-                          className={`grid h-7 w-7 sm:h-10 sm:w-10 place-items-center rounded-lg sm:rounded-xl shrink-0 border ${
-                            card.isPrimary
-                              ? 'neu-circle-crimson border-rose-400 shadow-sm'
-                              : 'neu-circle border-neutral-300/80 shadow-xs'
-                          }`}
-                        >
-                          <IconComponent
-                            size={15}
-                            className={card.isPrimary ? 'text-white' : 'text-brand'}
-                          />
-                        </span>
-                        {card.isLive ? (
-                          <span className="neu-badge-crimson !px-2 !py-0.5 text-[9px] sm:text-[10px] shadow-xs">
-                            <span className="h-1.5 w-1.5 rounded-full bg-brand animate-ping" />
-                            Live
-                          </span>
-                        ) : (
-                          <span className="neu-badge !py-0.5 !px-2 text-[9px] sm:text-[10px] !border-neutral-300/80 text-ink-subtle group-hover:!border-brand/50 group-hover:text-brand transition-colors">
-                            {card.actionText}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Middle: Titles */}
-                      <div className="mt-2.5 sm:mt-3">
-                        <p className="font-kannada text-[10px] sm:text-[11px] font-bold text-brand leading-none">
-                          {card.kannadaTitle}
-                        </p>
-                        <h3 className="mt-1 text-xs sm:text-sm font-black text-ink leading-tight group-hover:text-brand transition-colors truncate">
+                    {/* Body copy & CTA */}
+                    <div className="relative z-30 mt-4 flex flex-1 flex-col justify-between md:mt-8 md:max-w-[390px] lg:mt-10">
+                      <div>
+                        <h3 className="text-[38px] font-extrabold leading-[0.98] tracking-[-0.03em] text-ink sm:text-[46px] lg:text-[54px]">
                           {card.title}
                         </h3>
+                        <span
+                          className="mt-2.5 block h-[3.5px] w-14 bg-brand-red md:mt-3 md:hidden"
+                          aria-hidden="true"
+                        />
+                        <p className="mt-3.5 max-w-[225px] text-[14.5px] leading-[1.52] text-muted sm:max-w-[290px] sm:text-[15.5px] md:mt-4 md:max-w-none md:text-[16px]">
+                          {card.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-auto pb-1.5 pt-5 md:mt-8 md:border-t md:border-[#E5DADF] md:pb-0 md:pt-5 lg:mt-10">
+                        <span className="inline-flex items-center gap-2 border border-ink bg-ink px-3.5 py-2.5 text-[12.5px] font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red sm:gap-3 sm:px-6 sm:py-3 sm:text-base">
+                          <span>{card.actionText}</span>
+                          <ArrowRight size={15} />
+                        </span>
                       </div>
                     </div>
+                  </Link>
+                )
+              }
 
-                    {/* Bottom: Crisp divider + tag & arrow */}
-                    <div className="mt-2.5 pt-2 border-t border-black/[0.08] flex items-center justify-between gap-1 text-[10px] sm:text-[11px]">
-                      <span className="font-semibold text-ink-subtle truncate">
-                        {card.tag}
+              const tileBody = (
+                <>
+                  {/* Mobile-only redesigned editorial showcase card (0px sharp geometry) */}
+                  <div className="relative flex min-h-[292px] flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-4 transition-colors duration-[180ms] sm:min-h-[315px] sm:p-5 md:hidden">
+                    <div className="relative flex items-center justify-between gap-3 pb-3">
+                      <span className="relative z-30 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-ink">
+                        {card.isLive ? (
+                          <Radio size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+                        ) : (
+                          renderArenaCardIcon(card.icon, card.isLive)
+                        )}
+                        <span>{card.tag}</span>
                       </span>
+                      <span
+                        className="relative z-30 h-4 w-px shrink-0 bg-[#DFD2D4]"
+                        aria-hidden="true"
+                      />
+                      <span className="font-kannada relative z-30 text-xs font-bold text-ink sm:text-sm">
+                        {card.kannadaTitle}
+                      </span>
+                      <span
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-px bg-[#E5DADF]"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    {card.mobileImage && (
+                      <img
+                        src={card.mobileImage}
+                        alt=""
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute z-20 w-auto max-w-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] ${
+                          card.mobileImgClass || 'bottom-0 right-0 h-[176px]'
+                        }`}
+                      />
+                    )}
+
+                    <div className="relative z-30 mt-3 flex flex-1 flex-col justify-between">
+                      <div>
+                        <h3 className="text-[30px] font-extrabold leading-[1.0] tracking-[-0.03em] text-ink sm:text-[34px]">
+                          {card.title}
+                        </h3>
+                        <span
+                          className="mt-2 block h-[3.5px] w-14 bg-brand-red"
+                          aria-hidden="true"
+                        />
+                        <p className="mt-2.5 max-w-[172px] text-[13.5px] leading-[1.45] text-muted sm:max-w-[250px] sm:text-[14.5px]">
+                          {card.description}
+                        </p>
+                      </div>
+
+                      <div className="mt-auto pb-1 pt-4">
+                        <span className="inline-flex items-center gap-2 border border-ink bg-ink px-3.5 py-2 text-[12.5px] font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red sm:px-5 sm:py-2.5 sm:text-sm">
+                          <span>{card.actionText}</span>
+                          <ArrowRight size={15} />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Desktop/Tablet card (md+) preserved unchanged */}
+                  <div className="relative hidden h-full flex-col justify-between overflow-hidden border border-rule bg-paper p-5 transition-colors duration-[180ms] group-hover:border-ink sm:p-6 md:flex">
+                    <ArenaWatermark kind={card.watermark} />
+
+                    <div className="relative z-10">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-ink">
+                          {renderArenaCardIcon(card.icon, card.isLive)}
+                          <span>{card.tag}</span>
+                        </span>
+                        <span className="font-kannada text-xs font-bold text-muted">
+                          {card.kannadaTitle}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2.5 text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[26px]">
+                        {card.title}
+                      </h3>
+
+                      <p
+                        className={`mt-2 text-[13.5px] leading-[1.5] text-muted sm:text-[14px] ${
+                          card.watermark ? 'max-w-[82%]' : ''
+                        }`}
+                      >
+                        {card.description}
+                      </p>
+                    </div>
+
+                    <div className="relative z-10 mt-5 flex items-center justify-between border-t border-rule pt-3.5 text-sm font-bold text-ink">
+                      <span>{card.actionText}</span>
                       <ArrowRight
-                        size={12}
-                        className="text-brand group-hover:translate-x-0.5 transition-transform shrink-0"
+                        size={15}
+                        className="transition-transform duration-[180ms] group-hover:translate-x-1"
                       />
                     </div>
                   </div>
-                )
+                </>
+              )
 
-                if (isAction) {
-                  return (
-                    <button
-                      key={card.title}
-                      type="button"
-                      onClick={() => handleNavCardClick(card)}
-                      className="text-left w-full focus:outline-none"
-                    >
-                      {cardContent}
-                    </button>
-                  )
-                }
-
+              if (isAction) {
                 return (
-                  <Link key={card.title} href={card.href!} className="focus:outline-none">
-                    {cardContent}
-                  </Link>
+                  <button
+                    key={card.title}
+                    type="button"
+                    onClick={() => handleNavCardClick(card)}
+                    className="group block w-full text-left"
+                    data-reveal
+                  >
+                    {tileBody}
+                  </button>
                 )
-              })}
-            </div>
+              }
+
+              if (card.external) {
+                return (
+                  <a
+                    key={card.title}
+                    href={card.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group block"
+                    data-reveal
+                  >
+                    {tileBody}
+                  </a>
+                )
+              }
+
+              return (
+                <Link key={card.title} href={card.href!} className="group block" data-reveal>
+                  {tileBody}
+                </Link>
+              )
+            })}
           </div>
         </div>
       </section>
 
       {/* ============================================================
-          LIVE BROADCAST — 3D Stream Console & Match Telemetry (Mobile-friendly)
+          LIVE BROADCAST — Asymmetric 1.55fr : 1fr console & telemetry
           ============================================================ */}
-      <section className="py-6 sm:py-16">
+      <section className="section border-t-2 border-ink">
         <div className="site-container">
-          {/* Header */}
-          <div className="mb-4 sm:mb-8 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2">
-                <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">
-                  <Radio size={12} className="animate-pulse" />
-                  Live Broadcast
-                </span>
-              </div>
-              <h2 className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-ink">
-                Featured Arena Match
-              </h2>
-              <p className="mt-1 max-w-xl text-xs sm:text-sm text-ink-muted">
-                Follow live custom rooms, squad tournaments, and community scrims.
-              </p>
-            </div>
+          <SectionHeader
+            kicker="Live broadcast"
+            accent="red"
+            title={
+              <>
+                Featured <span className="text-brand-red">arena</span> match
+              </>
+            }
+            description="Follow live custom rooms, squad tournaments, and verified league standings."
+            action={
+              <Link href="/live" className="btn-secondary">
+                <span>Open live arena</span>
+                <ArrowRight size={16} />
+              </Link>
+            }
+          />
 
-            <Link href="/live" className="neu-btn-dark !min-h-[2.35rem] sm:!min-h-[2.5rem] !px-3.5 sm:!px-4 text-xs w-fit">
-              <span>Open Live Arena</span>
-              <ArrowRight size={13} />
-            </Link>
-          </div>
-
-          <div className="grid gap-5 sm:gap-6 lg:grid-cols-[1.55fr_1fr]">
-            {/* Stream Video Console */}
-            <div className="neu-raised-lg group relative overflow-hidden p-3 sm:p-5">
-              <div className="neu-inset relative aspect-video overflow-hidden rounded-xl sm:rounded-2xl">
+          <div className="grid gap-8 lg:grid-cols-[1.55fr_1fr] lg:gap-[50px]">
+            {/* Broadcast visual frame */}
+            <div className="border border-ink bg-paper" data-reveal>
+              <div className="relative aspect-video w-full overflow-hidden border-b border-ink bg-surface">
                 <img
                   src="/images/stream-preview.jpg"
                   alt="Free Fire live arena broadcast"
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="h-full w-full object-cover"
                   loading="lazy"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
-
-                {/* Badges Overlay */}
-                <div className="absolute inset-x-3 top-3 sm:inset-x-4 sm:top-4 flex items-center justify-between">
-                  <span className="neu-badge-crimson !bg-white/95 !py-0.5 sm:!py-1 text-[10px] sm:text-[11px] shadow-sm">
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand animate-ping" />
-                    Official Cast
-                  </span>
-                  <span className="neu-badge !bg-white/90 !py-0.5 sm:!py-1 text-[10px] sm:text-[11px] shadow-sm text-neutral-800">
-                    1,420 Watching
-                  </span>
-                </div>
-
-                {/* Play Button & Title */}
-                <div className="absolute inset-x-3 bottom-3 sm:inset-x-4 sm:bottom-4 flex items-end justify-between gap-3 sm:gap-4 text-white">
-                  <div>
-                    <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-rose-300">
-                      Custom Room • Finals
-                    </span>
-                    <h3 className="mt-0.5 sm:mt-1 text-sm sm:text-lg lg:text-xl font-bold text-white drop-shadow">
-                      Elite Guild War — Grand Finale
-                    </h3>
-                    <p className="text-[11px] sm:text-xs text-neutral-300">
-                      Bermuda • Squad BR • Round 3
-                    </p>
-                  </div>
-
-                  <Link
-                    href="/live"
-                    className="neu-circle-crimson h-10 w-10 sm:h-12 sm:w-12 shrink-0 shadow-[0_4px_16px_rgba(235,56,69,0.5)]"
-                    aria-label="Watch stream"
-                  >
-                    <Play size={17} className="ml-0.5" fill="currentColor" />
-                  </Link>
-                </div>
+                <span className="badge-brand absolute left-4 top-4">
+                  <span className="live-dot" aria-hidden="true" />
+                  Official cast
+                </span>
+                <span className="badge-ink absolute right-4 top-4">
+                  1,420 watching
+                </span>
               </div>
 
-              {/* Stream Telemetry Strip */}
-              <div className="mt-3 flex items-center justify-between px-1 sm:px-2 text-[11px] sm:text-xs text-ink-subtle">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Radio size={13} className="text-brand" />
-                  Live Match Broadcast
-                </span>
-                <span className="neu-badge !py-0.5 text-[9px]">1080p 60fps</span>
+              <div className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+                <div>
+                  <CategoryMarker accent="red">Custom Room · Finals</CategoryMarker>
+                  <h3 className="mt-2 text-[24px] font-bold leading-[30px] text-ink">
+                    Elite Guild War — Grand Finale
+                  </h3>
+                  <p className="mt-1 text-base text-muted">
+                    Bermuda · Squad Battle Royale · Official casters
+                  </p>
+                </div>
+
+                <a
+                  href="https://www.youtube.com/@elite-kannadiga"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary shrink-0"
+                >
+                  <Play size={16} />
+                  <span>Watch stream</span>
+                </a>
               </div>
             </div>
 
-            {/* Stream Match Telemetry Unit (Matching reference image dial style) */}
-            <div className="neu-raised flex flex-col justify-between p-3.5 sm:p-6">
-              <div>
-                <div className="flex items-center justify-between border-b border-black/[0.08] pb-2.5">
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
-                    Match Telemetry
-                  </p>
-                  <span className="neu-badge-crimson !py-0.5 text-[9px] sm:text-[10px]">Active</span>
-                </div>
-
-                {/* 3D Circular Progress Dials */}
-                <div className="my-2.5 sm:my-5 flex items-center justify-around gap-3 rounded-xl p-1 sm:p-2">
-                  <NeuCircularDial percent={78} size={56} strokeWidth={5} label="Game Time" />
-                  <NeuCircularDial percent={69} size={56} strokeWidth={5} label="Alive Squads" />
-                </div>
-
-                {/* Tactile Data Rows */}
-                <div className="space-y-1.5 sm:space-y-2 text-xs">
-                  {[
-                    ['Channel', 'ELITE ಕನ್ನಡಿಗ'],
-                    ['Game Mode', 'Free Fire Clash Squad'],
-                    ['Current Prize', '₹10,000 Pool'],
-                    ['Server', 'India / Karnataka'],
-                  ].map(([label, value]) => (
-                    <div
-                      key={label}
-                      className="neu-inset-sm flex items-center justify-between px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 text-[11px] sm:text-xs"
-                    >
-                      <span className="text-ink-subtle">{label}</span>
-                      <span className="font-bold text-ink">{value}</span>
-                    </div>
-                  ))}
-                </div>
+            {/* Right column: Solid red editorial callout + open telemetry list */}
+            <div className="flex flex-col justify-between gap-6" data-reveal>
+              <div className="bg-brand-red p-6 text-paper sm:p-8">
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-paper/90">
+                  Active match feed
+                </p>
+                <p className="mt-3 text-[28px] font-extrabold leading-[32px] tracking-[-0.02em] text-paper">
+                  Live points, rounds-lost tie-breakers, and room intel updated every match.
+                </p>
               </div>
 
-              <Link href="/live" className="neu-btn-crimson mt-4 sm:mt-6 w-full !min-h-[2.4rem] sm:!min-h-[2.65rem] text-xs">
-                <span>Enter Live Arena</span>
-                <ArrowUpRight size={15} />
-              </Link>
+              <div className="border border-rule bg-paper p-6">
+                <p className="label border-b border-ink pb-3">Match telemetry</p>
+                <dl className="divide-y divide-rule">
+                  {[
+                    ['Channel', 'ELITE ಕನ್ನಡಿಗ'],
+                    ['Game mode', 'Free Fire Clash Squad'],
+                    ['Prize pool', '₹10,000 Pool'],
+                    ['Server', 'India / Karnataka'],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between gap-4 py-3 text-base">
+                      <dt className="text-muted">{label}</dt>
+                      <dd className="font-bold text-ink">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <Link href="/live" className="btn-primary mt-5 w-full">
+                  <span>Enter live arena</span>
+                  <ArrowUpRight size={16} />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* ============================================================
-          TOURNAMENTS SECTION — 3D Arena Cards & Tactile Filters
+          UPCOMING TOURNAMENTS — Sharp filter bar + 3-column grid
           ============================================================ */}
-      <section className="py-6 sm:py-16">
+      <section className="section border-t-2 border-ink">
         <div className="site-container">
-          {/* Header */}
-          <div className="mb-4 sm:mb-8 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2">
-                <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">
-                  <Trophy size={12} />
-                  Cash Tournaments
-                </span>
-              </div>
-              <h2 className="mt-2 sm:mt-3 text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-ink">
-                Upcoming Battles
-              </h2>
-              <p className="mt-1 max-w-xl text-xs sm:text-sm text-ink-muted">
-                Compete with Karnataka&apos;s best squads. Verified brackets &amp; direct UPI prizes.
-              </p>
-            </div>
+          <SectionHeader
+            kicker="Cash tournaments"
+            accent="cobalt"
+            title={
+              <>
+                Upcoming <span className="text-cobalt">battles</span>
+              </>
+            }
+            description="Compete with Karnataka's best squads. Verified brackets and published results."
+            action={
+              <Link href="/tournaments" className="btn-secondary">
+                <span>View all tournaments</span>
+                <ArrowRight size={16} />
+              </Link>
+            }
+          />
 
-            <Link href="/tournaments" className="neu-btn-dark !min-h-[2.35rem] sm:!min-h-[2.5rem] !px-3.5 sm:!px-4 text-xs w-fit">
-              <span>View All Tournaments</span>
-              <ArrowRight size={13} />
-            </Link>
-          </div>
-
-          {/* 3D Search & Segment Filter Bar */}
-          <div className="neu-raised mb-6 sm:mb-8 flex flex-col gap-3 sm:gap-4 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* 3D Inset Pill Search Input */}
+          {/* Search & Square Filter Chips */}
+          <div className="mb-8 flex flex-col gap-4 border border-rule bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative w-full lg:max-w-md">
               <Search
-                size={15}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-subtle"
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
               />
               <input
                 type="text"
                 placeholder="Search tournament or map (Bermuda, Purgatory)..."
                 value={tournamentSearch}
                 onChange={(e) => setTournamentSearch(e.target.value)}
-                className="neu-inset-pill w-full py-2 sm:py-2.5 pl-10 pr-4 text-xs text-ink placeholder:text-ink-subtle focus:outline-none"
+                className="field pl-10"
+                aria-label="Search upcoming tournaments"
               />
               {tournamentSearch && (
                 <button
                   type="button"
                   onClick={() => setTournamentSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-subtle hover:text-ink"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-bold text-ink hover:text-brand-red"
                 >
                   Clear
                 </button>
               )}
             </div>
 
-            {/* 3D Segmented Control Tabs */}
-            <div className="neu-tabs overflow-x-auto no-scrollbar py-1">
+            <div className="flex flex-wrap items-center gap-2">
               {['ALL', 'CLASH SQUAD', 'BATTLE ROYALE'].map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setSelectedFormat(mode)}
-                  className={`neu-tab-btn whitespace-nowrap !px-3 !py-1 text-[11px] sm:text-xs ${
-                    selectedFormat === mode ? 'active' : ''
-                  }`}
+                  className={`chip ${selectedFormat === mode ? 'chip-active' : ''}`}
                 >
                   {mode}
                 </button>
@@ -875,33 +768,31 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Tournament Cards Grid */}
           {filteredTournaments.length === 0 ? (
-            <div className="neu-raised p-8 text-center">
-              <Trophy size={28} className="mx-auto text-ink-subtle" />
-              <p className="mt-3 text-sm font-bold text-ink">No tournaments scheduled yet</p>
-              <p className="mt-1 text-xs text-ink-muted">
-                Check back soon or ask an admin to publish an upcoming bracket.
+            <div className="border border-rule bg-paper p-10 text-center">
+              <p className="text-[22px] font-bold text-ink">No tournaments scheduled yet</p>
+              <p className="mt-2 text-base text-muted">
+                Check back soon or explore completed events on the tournaments page.
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
               {filteredTournaments.map((tournament) => {
                 const filledPercent =
                   tournament.max_slots > 0
-                    ? Math.round((tournament.slots_filled / tournament.max_slots) * 100)
+                    ? Math.min(100, Math.round((tournament.slots_filled / tournament.max_slots) * 100))
                     : 0
 
                 return (
                   <article
                     key={tournament.id}
-                    className="neu-raised neu-raised-hover flex flex-col justify-between p-3.5 sm:p-6"
+                    className="flex flex-col justify-between border border-rule bg-paper p-6 transition-colors duration-[180ms] hover:border-ink"
+                    data-reveal
                   >
                     <div>
-                      {/* Card Top: Date & Status */}
-                      <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-3">
-                        <span className="flex items-center gap-1.5 text-xs text-ink-subtle font-medium" suppressHydrationWarning>
-                          <Calendar size={13} className="text-brand" />
+                      <div className="flex items-center justify-between gap-2 border-b border-rule pb-4">
+                        <CategoryMarker accent="red">{tournament.entry_status}</CategoryMarker>
+                        <span className="text-sm font-semibold text-muted" suppressHydrationWarning>
                           {tournament.tournament_start
                             ? new Date(tournament.tournament_start).toLocaleDateString('en-US', {
                                 month: 'short',
@@ -910,65 +801,48 @@ export default function HomePage() {
                               })
                             : 'TBD'}
                         </span>
-                        <span className="neu-badge-crimson !py-0.5 text-[10px]">
-                          {tournament.entry_status}
-                        </span>
                       </div>
 
-                      {/* Title */}
-                      <h3 className="mt-3.5 line-clamp-2 text-sm sm:text-base lg:text-lg font-bold tracking-tight text-ink">
+                      <h3 className="mt-5 line-clamp-2 text-[24px] font-bold leading-[30px] text-ink">
                         {tournament.title}
                       </h3>
 
-                      {/* Mode & Map */}
-                      <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-xs text-ink-muted">
-                        <span className="flex items-center gap-1.5">
-                          <Gamepad2 size={13} className="text-brand" />
-                          {tournament.game_mode}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <MapPin size={13} className="text-brand" />
-                          {tournament.map}
-                        </span>
-                      </div>
+                      <p className="mt-2 text-sm font-semibold uppercase tracking-[0.06em] text-cobalt">
+                        {tournament.game_mode} · {tournament.map}
+                      </p>
 
-                      {/* 3D Telemetry Wells: Prize + Slot Dial */}
-                      <div className="mt-4 grid grid-cols-2 gap-2.5">
-                        <div className="neu-inset-sm flex flex-col justify-center p-2.5 sm:p-3">
-                          <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
-                            Prize Pool
-                          </span>
-                          <p className="mt-0.5 text-xs sm:text-sm font-black text-ink">
-                            {tournament.prize_pool}
-                          </p>
+                      <dl className="mt-5 divide-y divide-rule border-t border-rule text-base">
+                        <div className="flex items-center justify-between py-2.5">
+                          <dt className="text-muted">Prize pool</dt>
+                          <dd className="font-bold text-ink">{tournament.prize_pool}</dd>
                         </div>
+                        <div className="flex items-center justify-between py-2.5">
+                          <dt className="text-muted">Slots filled</dt>
+                          <dd className="font-bold text-ink tabular-nums">
+                            {tournament.slots_filled} / {tournament.max_slots}
+                          </dd>
+                        </div>
+                      </dl>
 
-                        <div className="neu-inset-sm flex items-center justify-between p-2.5 sm:p-3">
-                          <div>
-                            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-ink-subtle">
-                              Slots
-                            </span>
-                            <p className="mt-0.5 text-[11px] sm:text-xs font-bold text-ink">
-                              {tournament.slots_filled}/{tournament.max_slots}
-                            </p>
-                          </div>
-                          <NeuCircularDial percent={filledPercent} size={36} strokeWidth={3.5} />
-                        </div>
+                      {/* Sharp progress bar */}
+                      <div className="mt-3 h-2 w-full border border-ink bg-surface">
+                        <div
+                          className="h-full bg-ink"
+                          style={{ width: `${filledPercent}%` }}
+                        />
                       </div>
                     </div>
 
-                    {/* Card Bottom: Action */}
-                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-black/[0.08] pt-3.5">
+                    <div className="mt-6 flex items-center justify-between gap-3 border-t border-rule pt-5">
                       <Link
                         href="/tournaments"
-                        className="text-xs font-bold text-ink-subtle hover:text-ink transition-colors"
+                        className="text-sm font-bold text-cobalt hover:underline"
                       >
-                        Rules
+                        View rules
                       </Link>
-
-                      <Link href="/tournaments" className="neu-btn-crimson !min-h-[2.35rem] !px-3.5 text-xs">
+                      <Link href="/tournaments" className="btn-primary btn-sm">
                         <span>Register</span>
-                        <ArrowRight size={13} />
+                        <ArrowRight size={15} />
                       </Link>
                     </div>
                   </article>
@@ -980,103 +854,201 @@ export default function HomePage() {
       </section>
 
       {/* ============================================================
-          TOP PLAYERS — 3D Telemetry Leaderboard (Mobile-friendly)
+          TOP COMPETITORS — Open editorial list with Anton rank squares
           ============================================================ */}
-      <section className="py-6 sm:py-16">
+      <section className="section border-t-2 border-ink">
         <div className="site-container">
-          <div className="neu-raised p-3.5 sm:p-7">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">
-                  <Flame size={12} />
-                  State Hall of Fame
-                </span>
-                <h2 className="mt-2 sm:mt-3 text-lg sm:text-2xl lg:text-3xl font-black tracking-tight text-ink">
-                  Top Ranked Competitors
-                </h2>
-                <p className="mt-1 text-xs sm:text-sm text-ink-muted">
-                  Current top fraggers, match winners, and K/D leaders across Karnataka.
-                </p>
-              </div>
-
-              {/* 3D Segment Switcher */}
-              <div className="neu-tabs py-1 w-fit">
+          <SectionHeader
+            kicker="State hall of fame"
+            accent="red"
+            title={
+              <>
+                Top ranked <span className="text-brand-red">competitors</span>
+              </>
+            }
+            description="Current top fraggers, login streak leaders, and level rankings across Karnataka."
+            action={
+              <div className="flex flex-wrap items-center gap-2">
                 {(['XP', 'STREAK', 'LEVEL'] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setActiveLeaderboardTab(tab)}
-                    className={`neu-tab-btn !px-3 !py-1 text-[11px] sm:text-xs ${
-                      activeLeaderboardTab === tab ? 'active' : ''
-                    }`}
+                    className={`chip ${activeLeaderboardTab === tab ? 'chip-active' : ''}`}
                   >
                     {tab}
                   </button>
                 ))}
               </div>
-            </div>
+            }
+          />
 
-            {/* Tactile Player Strip List */}
-            <div className="mt-3.5 sm:mt-7 space-y-1.5 sm:space-y-2.5">
-              {sortedTopPlayers.length === 0 ? (
-                <div className="neu-inset-sm p-5 text-center text-xs text-ink-muted">
-                  No ranked players yet. Register and compete in tournaments to appear here.
-                </div>
-              ) : (
-                sortedTopPlayers.map((player) => (
+          <div className="border-t-2 border-ink">
+            {sortedTopPlayers.length === 0 ? (
+              <div className="border-b border-rule py-12 text-center text-base text-muted">
+                No ranked players yet. Register and compete in tournaments to appear here.
+              </div>
+            ) : (
+              <div className="divide-y divide-rule border-b border-ink">
+                {sortedTopPlayers.map((player) => (
                   <div
                     key={`${player.rank}-${player.ign}`}
-                    className="neu-inset-sm flex items-center justify-between gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2.5 transition-all duration-200 hover:scale-[1.01]"
+                    className="flex items-center justify-between gap-4 py-5 transition-colors hover:bg-surface px-2 sm:px-4"
                   >
-                    <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
-                      {/* Rank Badge */}
-                      <span
-                        className={`grid h-6 w-6 sm:h-8 sm:w-8 place-items-center rounded-full text-[11px] sm:text-xs font-black shrink-0 ${
+                    <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+                      <AntonBadge
+                        size="sm"
+                        variant={
                           player.rank === 1
-                            ? 'neu-circle-crimson'
-                            : 'neu-circle text-ink-muted'
-                        }`}
+                            ? 'red'
+                            : player.rank === 2
+                              ? 'cobalt'
+                              : player.rank === 3
+                                ? 'black'
+                                : 'surface'
+                        }
                       >
-                        {player.rank}
-                      </span>
+                        {String(player.rank).padStart(2, '0')}
+                      </AntonBadge>
 
-                      {/* Avatar Well */}
-                      <span className="neu-circle h-6 w-6 sm:h-9 sm:w-9 text-[10px] sm:text-xs font-bold text-ink shrink-0">
-                        {player.ign.slice(0, 2)}
-                      </span>
-
-                      {/* Name */}
-                      <div className="min-w-0 truncate">
-                        <p className="text-xs sm:text-sm font-bold text-ink truncate leading-tight">{player.ign}</p>
-                        <p className="text-[9px] sm:text-[10px] text-ink-subtle truncate leading-tight">Verified Elite Player</p>
+                      <div className="min-w-0">
+                        <p className="truncate text-[20px] font-bold leading-[26px] text-ink">
+                          {player.ign}
+                        </p>
+                        <p className="text-sm font-medium text-muted">
+                          Tier: {player.kd}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Equalizer Waveform & Score */}
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className="hidden sm:block">
-                        <AudioFrequencyWaveform active={player.rank <= 3} barCount={8} />
-                      </div>
-
-                      <div className="text-right">
-                        <p className="text-xs sm:text-sm font-black text-ink leading-tight">
-                          {player.score}{' '}
-                          <span className="text-[10px] sm:text-xs font-semibold text-brand">
-                            {player.label}
-                          </span>
-                        </p>
-                        <p className="text-[9px] sm:text-[10px] text-ink-subtle leading-tight">{player.kd}</p>
-                      </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-[22px] font-extrabold leading-none text-ink tabular-nums">
+                        {player.score}
+                      </p>
+                      <p className="mt-1 text-xs font-bold uppercase tracking-[0.08em] text-cobalt">
+                        {player.label}
+                      </p>
                     </div>
                   </div>
-                ))
-              )}
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-8 flex justify-end">
+            <Link href="/leaderboard" className="btn-secondary">
+              <span>View full leaderboard</span>
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* ============================================================
+          FEATURED GUILD & RECENT CHAMPIONS — Asymmetric 1.3fr : 1fr
+          ============================================================ */}
+      <section className="section border-t-2 border-ink">
+        <div className="site-container">
+          <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-[50px]">
+            {/* Featured Guild */}
+            <div className="flex flex-col justify-between border border-ink bg-paper p-6 sm:p-8" data-reveal>
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-5">
+                  <CategoryMarker accent="red">Official Unit · Tier 1 Pro</CategoryMarker>
+                  <span className="badge-ink">Verified Guild</span>
+                </div>
+
+                <h3 className="mt-6 text-[32px] font-extrabold leading-[36px] tracking-[-0.025em] text-ink">
+                  ELITE ARMY GUILD
+                </h3>
+
+                <p className="text-lead mt-4">
+                  The frontline competitive roster of ELITE ಕನ್ನಡಿಗ. Scrims, official state
+                  qualifiers, and clan tournaments across Karnataka.
+                </p>
+
+                <div className="mt-6 border border-rule bg-surface p-5">
+                  <div className="flex items-center justify-between text-base font-bold text-ink">
+                    <span>Guild capacity</span>
+                    <span className="tabular-nums text-cobalt">
+                      {guildMemberCount} / {guildMaxMembers} Members
+                    </span>
+                  </div>
+                  <div className="mt-3 h-3 w-full border border-ink bg-paper">
+                    <div
+                      className="h-full bg-ink"
+                      style={{ width: `${guildCapacityPercent}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {['Free Fire Tier 1', 'Weekly Scrims', 'Official Roster', 'Verified'].map((tag) => (
+                    <span key={tag} className="badge">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <Link href="/guilds" className="btn-secondary mt-8 w-full">
+                <span>View full guild roster &amp; apply</span>
+                <ArrowRight size={16} />
+              </Link>
             </div>
 
-            <div className="mt-5 sm:mt-6 flex justify-end">
-              <Link href="/leaderboard" className="neu-btn-dark !min-h-[2.35rem] sm:!min-h-[2.5rem] !px-3.5 sm:!px-4 text-xs">
-                <span>View Full Leaderboard</span>
-                <ArrowRight size={13} />
+            {/* Recent Champions */}
+            <div className="flex flex-col justify-between border border-rule bg-paper p-6 sm:p-8" data-reveal>
+              <div>
+                <div className="flex items-center justify-between border-b border-ink pb-5">
+                  <CategoryMarker accent="cobalt">Hall of glory</CategoryMarker>
+                  <span className="badge-cobalt">Verified</span>
+                </div>
+
+                <h3 className="mt-6 text-[28px] font-bold leading-[32px] text-ink">
+                  Recent champions
+                </h3>
+
+                <div className="mt-5 divide-y divide-rule border-t border-rule">
+                  {recentWinners.length === 0 ? (
+                    <p className="py-8 text-center text-base text-muted">
+                      No completed tournament champions recorded yet.
+                    </p>
+                  ) : (
+                    recentWinners.map((winner) => (
+                      <div
+                        key={`${winner.place}-${winner.name}-${winner.tournament}`}
+                        className="flex items-center justify-between gap-4 py-4"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <AntonBadge size="sm" variant="red">
+                            {winner.place}
+                          </AntonBadge>
+                          <div className="min-w-0">
+                            <p className="truncate text-base font-bold text-ink">
+                              {winner.name}
+                            </p>
+                            <p className="truncate text-sm text-muted">
+                              {winner.tournament}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <span className="text-sm font-bold text-cobalt">
+                            {winner.points}
+                          </span>
+                          <p className="text-xs text-muted">{winner.date}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <Link href="/tournaments" className="btn-primary mt-8 w-full">
+                <span>Past tournament results</span>
+                <ArrowUpRight size={16} />
               </Link>
             </div>
           </div>
@@ -1084,163 +1056,29 @@ export default function HomePage() {
       </section>
 
       {/* ============================================================
-          FEATURED GUILD & RECENT CHAMPIONS
+          BOTTOM ARENA CTA — High-contrast editorial section
           ============================================================ */}
-      <section className="py-6 sm:py-16">
-        <div className="site-container grid gap-4 sm:gap-8 lg:grid-cols-2">
-          {/* Featured Guild Unit */}
-          <div className="neu-raised flex flex-col justify-between p-3.5 sm:p-6 lg:p-7">
-            <div>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="neu-circle-crimson h-11 w-11 sm:h-13 sm:w-13 shrink-0">
-                    <Shield size={20} />
-                  </span>
-                  <div>
-                    <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-brand">
-                      Official Unit
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-black text-ink">ELITE ARMY GUILD</h3>
-                  </div>
-                </div>
-                <span className="neu-badge-crimson !py-0.5 text-[10px]">Tier 1 Pro</span>
-              </div>
-
-              <p className="mt-4 text-xs sm:text-sm leading-relaxed text-ink-muted">
-                The frontline competitive roster of ELITE ಕನ್ನಡಿಗ. Scrims, official state
-                qualifiers, and clan tournaments across Karnataka.
-              </p>
-
-              {/* 3D Tactile Member Capacity Slider */}
-              <div className="neu-inset-sm mt-5 p-3 sm:p-4">
-                <div className="flex items-center justify-between text-xs font-bold text-ink">
-                  <span>Guild Capacity</span>
-                  <span className="text-brand">{guildMemberCount} / {guildMaxMembers} Members</span>
-                </div>
-                {/* Sunken track with raised coral-red knob */}
-                <div className="neu-inset-pill relative mt-2.5 h-3 w-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#eb3845] to-[#ff5e6b] shadow-[0_1px_6px_rgba(235,56,69,0.4)]"
-                    style={{ width: `${guildCapacityPercent}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Badges */}
-              <div className="mt-4 flex flex-wrap gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
-                {['Free Fire Tier 1', 'Weekly Scrims', 'Official Roster', 'Verified'].map((tag) => (
-                  <span key={tag} className="neu-badge !py-0.5 !px-2">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <Link href="/guilds" className="neu-btn-dark mt-6 w-full !min-h-[2.5rem] text-xs">
-              <span>View Full Guild Roster &amp; Apply</span>
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-
-          {/* Recent Champions Podium */}
-          <div className="neu-raised flex flex-col justify-between p-3.5 sm:p-6 lg:p-7">
-            <div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-brand">
-                    Hall of Glory
-                  </span>
-                  <h3 className="text-base sm:text-xl font-black text-ink">Recent Champions</h3>
-                </div>
-                <span className="neu-badge !py-0.5 text-[10px]">Verified</span>
-              </div>
-
-              {/* Champions Rows */}
-              <div className="mt-3 sm:mt-4 space-y-1.5 sm:space-y-2.5">
-                {recentWinners.length === 0 ? (
-                  <div className="neu-inset-sm p-5 text-center text-xs text-ink-muted">
-                    No completed tournament champions recorded yet.
-                  </div>
-                ) : (
-                  recentWinners.map((winner) => (
-                    <div
-                      key={`${winner.place}-${winner.name}-${winner.tournament}`}
-                      className="neu-inset-sm flex items-center justify-between gap-2 px-2.5 py-2 sm:p-3"
-                    >
-                      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                        <span
-                          className={`grid h-6 w-7 sm:h-7 sm:w-8 shrink-0 place-items-center rounded-md sm:rounded-lg text-[10px] sm:text-xs font-black ${
-                            winner.place === '1ST'
-                              ? 'neu-circle-crimson'
-                              : 'neu-circle text-ink-muted'
-                          }`}
-                        >
-                          {winner.place}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-bold text-ink truncate leading-tight">{winner.name}</p>
-                          <p className="text-[10px] sm:text-[11px] text-ink-subtle truncate leading-tight">{winner.tournament}</p>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <span className="neu-badge-crimson !py-0.5 !px-2 text-[9px] sm:text-[10px]">
-                          {winner.points}
-                        </span>
-                        <p className="mt-0.5 text-[9px] sm:text-[10px] text-ink-subtle">{winner.date}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <Link href="/tournaments" className="neu-btn-crimson mt-4 sm:mt-6 w-full !min-h-[2.4rem] sm:!min-h-[2.5rem] text-xs">
-              <span>Past Tournament Results</span>
-              <ArrowUpRight size={14} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ============================================================
-          BOTTOM ARENA CTA — 3D Raised Battle Deck
-          ============================================================ */}
-      <section className="py-6 sm:py-18">
+      <section className="section border-t-2 border-ink">
         <div className="site-container">
-          <div className="neu-raised-lg relative overflow-hidden p-4 sm:p-10 lg:p-14">
-            <div className="relative flex flex-col items-start justify-between gap-6 sm:gap-8 md:flex-row md:items-center">
-              <div className="max-w-xl">
-                <span className="neu-badge-crimson !py-0.5 text-[10px] sm:text-[11px]">
-                  <Sparkles size={12} />
-                  Arena Registrations Open
-                </span>
+          <div className="flex flex-col items-start justify-between gap-8 border border-ink bg-surface p-6 sm:p-10 lg:flex-row lg:items-center lg:p-14">
+            <div className="max-w-[640px]">
+              <CategoryMarker accent="cobalt">Arena registrations open</CategoryMarker>
 
-                <h2 className="mt-3 text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-ink">
-                  Step Into The Arena.
-                </h2>
+              <h2 className="display-section mt-4 text-ink">
+                Step into the <span className="text-cobalt">arena.</span>
+              </h2>
 
-                <p className="mt-2 text-xs sm:text-sm leading-relaxed text-ink-muted">
-                  Get your squad registered for the next weekend tournament. Real cash
-                  rewards, live YouTube casting, and verified rankings await.
-                </p>
+              <p className="text-lead mt-5">
+                Get your squad registered for the next weekend tournament. Cash
+                prizes, live casting, and verified rankings await.
+              </p>
+            </div>
 
-                {/* Community Badge Accent */}
-                <div className="mt-4 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-brand shadow-[0_0_8px_rgba(235,56,69,0.7)]" />
-                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-subtle">
-                    Karnataka Official Esports Community
-                  </span>
-                </div>
-              </div>
-
-              {/* Call to action button */}
-              <div className="w-full md:w-auto">
-                <Link href="/tournaments" className="neu-btn-crimson w-full md:w-auto !min-h-[2.85rem] sm:!min-h-[3.25rem] !px-6 sm:!px-8 text-xs sm:text-sm">
-                  <span>Enter Tournament</span>
-                  <ArrowRight size={16} />
-                </Link>
-              </div>
+            <div className="w-full shrink-0 sm:w-auto">
+              <Link href="/tournaments" className="btn-primary btn-lg w-full sm:w-auto">
+                <span>Enter tournament</span>
+                <ArrowRight size={18} />
+              </Link>
             </div>
           </div>
         </div>

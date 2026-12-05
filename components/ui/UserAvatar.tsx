@@ -11,44 +11,35 @@ interface UserAvatarProps {
 }
 
 const sizeClasses: Record<string, string> = {
-  xs: 'h-6 w-6 text-xs',
-  sm: 'h-8 w-8 text-xs',
-  md: 'h-10 w-10 text-xs',
-  lg: 'h-14 w-14 text-base',
-  xl: 'h-20 w-20 text-xl',
+  xs: 'h-6 w-6 text-[10px]',
+  sm: 'h-9 w-9 text-xs',
+  md: 'h-11 w-11 text-sm',
+  lg: 'h-16 w-16 text-lg',
+  xl: 'h-[104px] w-[104px] text-2xl',
 }
 
 function getInitials(name?: string): string {
   if (!name || name.trim() === '') return '?'
   const parts = name.trim().split(/\s+/)
   if (parts.length === 1) {
-    // Single word: take first 2 chars
     return parts[0].slice(0, 2).toUpperCase()
   }
-  // Multiple words: take first letter of first two words
   return (parts[0][0] + parts[1][0]).toUpperCase()
 }
 
-// Simple hash to pick a consistent color from the name
-function getAvatarColor(name?: string): string {
-  const colors = [
-    'bg-brand',
-    'bg-brand',
-    'bg-brand',
-    'bg-surface-3',
-    'bg-surface-3',
-    'bg-surface-3',
-    'bg-surface-3',
-    'bg-surface-3',
-    'bg-surface-3',
-    'bg-surface-3',
+function getAvatarTone(name?: string): string {
+  const tones = [
+    'bg-ink text-paper',
+    'bg-cobalt text-paper',
+    'bg-brand-red text-paper',
+    'bg-surface text-ink',
   ]
-  if (!name) return colors[0]
+  if (!name) return tones[0]
   let hash = 0
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash)
   }
-  return colors[Math.abs(hash) % colors.length]
+  return tones[Math.abs(hash) % tones.length]
 }
 
 export function UserAvatar({
@@ -60,21 +51,20 @@ export function UserAvatar({
 }: UserAvatarProps) {
   const [imgError, setImgError] = useState(false)
 
-  // Filter out known non-avatar URLs (old logo placeholder, /logo.png, etc.)
   const isLogoUrl = (url?: string | null) =>
     !url ||
     url.trim() === '' ||
     url.includes('/logo.png') ||
-    url.includes('hebbkx1anhila5yf') // old vercel blob logo
+    url.includes('hebbkx1anhila5yf')
 
   const hasValidSrc = !imgError && src && !isLogoUrl(src)
   const sizeClass = sizeClasses[size] || sizeClasses.md
   const initials = getInitials(name)
-  const colorClass = getAvatarColor(name)
+  const toneClass = getAvatarTone(name)
 
   return (
     <div
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-surface-2 shadow-md ${sizeClass} ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-none border border-ink bg-surface ${sizeClass} ${className}`}
       title={name || alt}
     >
       {hasValidSrc ? (
@@ -84,12 +74,12 @@ export function UserAvatar({
           onError={() => {
             if (!imgError) setImgError(true)
           }}
-          className="h-full w-full rounded-full object-cover"
+          className="h-full w-full rounded-none object-cover"
           loading="lazy"
         />
       ) : (
         <span
-          className={`flex h-full w-full items-center justify-center rounded-full font-extrabold text-ink ${colorClass}`}
+          className={`flex h-full w-full items-center justify-center rounded-none font-display tracking-wide ${toneClass}`}
         >
           {initials}
         </span>

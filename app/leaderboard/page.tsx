@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { SitePage } from '../../components/layout/SitePage'
 import { PageHeader } from '../../components/layout/PageHeader'
+import { AntonBadge } from '../../components/ui/editorial'
 import {
   fetchRankings,
   fetchPlayerHonors,
@@ -49,11 +50,7 @@ function TierBadge({ tier, rank }: { tier?: string; rank?: string }) {
   return (
     <span
       className={`badge ${
-        isTop
-          ? 'badge-brand'
-          : isSecond
-            ? 'border-brand-border bg-brand-muted text-brand-bright'
-            : ''
+        isTop ? 'badge-brand' : isSecond ? 'badge-cobalt' : ''
       }`}
     >
       {label}
@@ -63,12 +60,12 @@ function TierBadge({ tier, rank }: { tier?: string; rank?: string }) {
 
 function EmptyChampion({ label }: { label: string }) {
   return (
-    <div className="card flex min-h-[280px] flex-col items-center justify-center p-6 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-lg border border-line bg-surface-2 text-ink-subtle">
+    <div className="flex min-h-[260px] flex-col items-center justify-center border border-ink bg-surface p-6 text-center">
+      <span className="grid h-12 w-12 place-items-center border border-ink bg-paper text-ink">
         <Trophy size={22} />
       </span>
-      <p className="mt-4 text-sm font-semibold text-ink">No champion yet</p>
-      <p className="mt-1 max-w-xs text-xs text-ink-subtle">{label}</p>
+      <p className="mt-4 text-sm font-bold text-ink">No champion yet</p>
+      <p className="mt-1 max-w-xs text-xs text-muted">{label}</p>
     </div>
   )
 }
@@ -127,29 +124,28 @@ export default function LeaderboardPage() {
 
   return (
     <SitePage>
-      <div className="site-container pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pb-28">
+      <div className="site-container pb-16 sm:pb-24">
         <PageHeader
+          align="center"
           kicker="Elite standings"
+          accent="red"
           title={
             <>
-              Community <span className="text-brand-bright">leaderboard</span>
+              Community <span className="text-brand-red">leaderboard</span>
             </>
           }
           description={description}
           meta={
             <>
-              <span className="badge">{totalPlayers} ranked players</span>
+              <span className="badge badge-ink">{totalPlayers} ranked players</span>
               <span className="badge">Updated live</span>
             </>
           }
         />
 
         {/* Tabs + search */}
-        <div className="surface mb-4 sm:mb-6 flex flex-col gap-2 p-1.5 sm:p-2 md:flex-row md:items-center md:justify-between">
-          <div
-            className="grid min-w-0 grid-cols-3 gap-1 sm:flex sm:gap-1"
-            role="tablist"
-          >
+        <div className="mb-6 flex flex-col gap-3 border-y border-rule py-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap gap-2" role="tablist">
             {tabs.map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.name
@@ -163,17 +159,10 @@ export default function LeaderboardPage() {
                     setActiveTab(tab.name)
                     setSearchQuery('')
                   }}
-                  className={`flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-bold tracking-[0.05em] uppercase transition-all sm:shrink-0 sm:justify-start sm:gap-2 sm:px-3.5 ${
-                    isActive
-                      ? 'neu-btn-crimson !min-h-9 !py-0 text-white'
-                      : 'neu-btn-dark !min-h-9 !py-0 text-ink-muted hover:text-ink'
-                  }`}
+                  className={isActive ? 'chip-active' : 'chip'}
                 >
-                  <Icon
-                    size={14}
-                    className={`hidden shrink-0 sm:block ${isActive ? 'text-white' : 'text-ink-subtle'}`}
-                  />
-                  <span className="truncate text-[12px] sm:hidden">{tab.short}</span>
+                  <Icon size={14} className="hidden shrink-0 sm:block" />
+                  <span className="sm:hidden">{tab.short}</span>
                   <span className="hidden sm:inline">{tab.name}</span>
                 </button>
               )
@@ -182,7 +171,7 @@ export default function LeaderboardPage() {
 
           <div className="relative w-full shrink-0 md:max-w-xs">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
               size={16}
             />
             <input
@@ -190,14 +179,14 @@ export default function LeaderboardPage() {
               placeholder="Search player or UID..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="field h-10 pl-9 pr-9 text-sm"
+              className="field pl-9 pr-9 text-sm"
               aria-label="Search players"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-ink-subtle transition-colors hover:bg-surface-2 hover:text-ink"
+                className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center border border-transparent text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
                 aria-label="Clear search"
               >
                 <X size={15} />
@@ -206,17 +195,12 @@ export default function LeaderboardPage() {
           </div>
         </div>
 
-        <div className="grid items-start gap-5 lg:grid-cols-[0.85fr_1.15fr] 2xl:grid-cols-[0.8fr_1.2fr]">
+        <div className="grid items-start gap-6 lg:grid-cols-[0.85fr_1.15fr] 2xl:grid-cols-[0.8fr_1.2fr]">
           {activeTab === 'LOGIN STREAK' ? (
             <>
               {streakChampion ? (
-                <div className="space-y-3 sm:space-y-5 self-start lg:sticky lg:top-24">
-                  <div className="card relative overflow-hidden p-3.5 sm:p-6 lg:p-7">
-                  <div
-                    className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand/10 blur-3xl"
-                    aria-hidden="true"
-                  />
-                  <div className="relative">
+                <div className="space-y-5 self-start lg:sticky lg:top-28">
+                  <div className="hero-frame bg-paper p-5 sm:p-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="badge badge-brand">
                         <Trophy size={12} />
@@ -225,64 +209,69 @@ export default function LeaderboardPage() {
                       <TierBadge tier={streakChampion.tier} rank={streakChampion.rank} />
                     </div>
 
-                    <div className="mt-3.5 sm:mt-6 flex items-center gap-3 sm:gap-4">
+                    <div className="mt-5 flex items-center gap-4">
                       <UserAvatar
                         src={streakChampion.avatar_url}
                         name={streakChampion.name}
                         size="lg"
-                        className="!h-12 !w-12 sm:!h-16 sm:!w-16 shrink-0 border-2 border-brand-border"
+                        className="shrink-0"
                       />
                       <div className="min-w-0">
-                        <h2 className="truncate text-lg sm:text-2xl font-bold tracking-tight text-ink">
+                        <h2 className="truncate font-sans text-xl font-bold tracking-tight text-ink sm:text-2xl">
                           {streakChampion.name}
                         </h2>
-                        <p className="mt-0.5 truncate font-mono text-[11px] sm:text-xs text-brand-bright">
+                        <p className="mt-0.5 truncate font-mono text-xs font-semibold text-cobalt">
                           UID: {streakChampion.uid}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] sm:text-xs text-ink-subtle">
+                        <p className="mt-0.5 truncate text-xs text-muted">
                           {streakChampion.guild} · Level {streakChampion.level}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-4 sm:mt-7 grid grid-cols-2 gap-3 border-t border-line-subtle pt-3 sm:pt-5">
+                    <div className="mt-6 grid grid-cols-2 gap-4 border-t border-rule pt-4">
                       <div>
-                        <p className="label">Total logins</p>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-lg sm:text-xl font-bold tracking-tight text-ink">
-                          <Flame size={15} className="text-brand-bright" />
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                          Total logins
+                        </p>
+                        <p className="mt-1 flex items-center gap-1.5 text-xl font-bold tracking-tight text-ink tabular-nums">
+                          <Flame size={16} className="text-brand-red" />
                           {streakChampion.logins}
                         </p>
                       </div>
                       <div>
-                        <p className="label">Total XP</p>
-                        <p className="mt-0.5 text-lg sm:text-xl font-bold tracking-tight text-ink">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                          Total XP
+                        </p>
+                        <p className="mt-1 text-xl font-bold tracking-tight text-ink tabular-nums">
                           {streakChampion.xp.toLocaleString()}
                         </p>
                       </div>
                     </div>
                   </div>
-                  </div>
 
-                  <div className="card p-3.5 sm:p-5">
-                    <p className="label">How streaks work</p>
-                    <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-ink-muted">
-                      <li className="flex gap-2.5">
-                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-brand bg-brand-muted text-[10px] font-bold text-brand-bright">
+                  <div className="border border-ink bg-paper p-5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                      How streaks work
+                    </p>
+                    <ul className="mt-4 space-y-3 text-xs leading-relaxed text-muted">
+                      <li className="flex items-start gap-3">
+                        <AntonBadge variant="red" size="sm">
                           1
-                        </span>
-                        Visit the arena each day to keep your login streak active.
+                        </AntonBadge>
+                        <span>Visit the arena each day to keep your login streak active.</span>
                       </li>
-                      <li className="flex gap-2.5">
-                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-ink-subtle">
+                      <li className="flex items-start gap-3">
+                        <AntonBadge variant="cobalt" size="sm">
                           2
-                        </span>
-                        Compete in verified tournaments and earn XP along the way.
+                        </AntonBadge>
+                        <span>Compete in verified tournaments and earn XP along the way.</span>
                       </li>
-                      <li className="flex gap-2.5">
-                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-ink-subtle">
+                      <li className="flex items-start gap-3">
+                        <AntonBadge variant="black" size="sm">
                           3
-                        </span>
-                        The longest active streak holds the top community ranking.
+                        </AntonBadge>
+                        <span>The longest active streak holds the top community ranking.</span>
                       </li>
                     </ul>
                   </div>
@@ -291,75 +280,77 @@ export default function LeaderboardPage() {
                 <EmptyChampion label="Login streak data will appear when players start visiting." />
               )}
 
-              <div className="card overflow-hidden">
-                <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+              <div className="border border-ink bg-paper">
+                <div className="flex items-center justify-between border-b border-ink bg-surface px-5 py-3">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
                     Login streak rankings
                   </p>
-                  <span className="text-xs text-ink-subtle">{filteredRankings.length}</span>
+                  <span className="text-xs font-bold text-muted tabular-nums">
+                    {filteredRankings.length}
+                  </span>
                 </div>
 
                 {filteredRankings.length === 0 ? (
                   <div className="px-5 py-12 text-center">
-                    <p className="text-sm font-medium text-ink">No players found</p>
-                    <p className="mt-1 text-xs text-ink-subtle">
+                    <p className="text-sm font-bold text-ink">No players found</p>
+                    <p className="mt-1 text-xs text-muted">
                       Try a different name, UID, or guild.
                     </p>
                   </div>
                 ) : (
-                  <div className="max-h-[640px] divide-y divide-line-subtle overflow-y-auto">
-                    {filteredRankings.map((player) => (
-                      <div
-                        key={`${player.rank}-${player.id}-${player.uid}`}
-                        className={`flex items-center gap-2 sm:gap-3 px-2.5 py-1.5 sm:px-5 sm:py-2.5 transition-colors hover:bg-surface-2 ${
-                          player.rank === '01' ? 'bg-brand-muted' : ''
-                        }`}
-                      >
-                        <span
-                          className={`w-6 sm:w-7 shrink-0 text-center text-[11px] sm:text-sm font-bold tabular-nums ${
-                            player.rank === '01' ? 'text-brand-bright' : 'text-ink-subtle'
+                  <div className="max-h-[640px] divide-y divide-rule overflow-y-auto">
+                    {filteredRankings.map((player) => {
+                      const isFirst = player.rank === '01'
+                      const isSecond = player.rank === '02'
+                      return (
+                        <div
+                          key={`${player.rank}-${player.id}-${player.uid}`}
+                          className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface sm:px-5 ${
+                            isFirst ? 'border-l-4 border-l-brand-red bg-surface' : ''
                           }`}
                         >
-                          {player.rank}
-                        </span>
-                        <UserAvatar
-                          src={player.avatar_url}
-                          name={player.name}
-                          size="sm"
-                          className="!h-7 !w-7 sm:!h-9 sm:!w-9 shrink-0 border border-line"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-nowrap items-center gap-1.5 overflow-hidden">
-                            <p className="min-w-0 truncate text-xs sm:text-sm font-semibold text-ink leading-tight">
-                              {player.name}
+                          <AntonBadge
+                            variant={isFirst ? 'red' : isSecond ? 'cobalt' : 'surface'}
+                            size="sm"
+                          >
+                            {player.rank}
+                          </AntonBadge>
+                          <UserAvatar
+                            src={player.avatar_url}
+                            name={player.name}
+                            size="sm"
+                            className="shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate text-sm font-bold text-ink leading-tight">
+                                {player.name}
+                              </p>
+                              <span className="hidden xs:inline-flex shrink-0">
+                                <TierBadge tier={player.tier} rank={player.rank} />
+                              </span>
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-1.5 truncate text-xs leading-tight">
+                              <span className="shrink-0 font-mono text-cobalt">
+                                UID {player.uid}
+                              </span>
+                              <span className="text-muted">·</span>
+                              <span className="truncate text-muted">{player.guild}</span>
+                            </div>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="flex items-center justify-end gap-1 text-sm font-bold text-ink tabular-nums">
+                              <Flame size={12} className="text-brand-red" />
+                              {player.logins}
                             </p>
-                            <span className="hidden xs:inline-flex shrink-0 scale-90 origin-left">
-                              <TierBadge tier={player.tier} rank={player.rank} />
-                            </span>
+                            <p className="mt-0.5 text-xs text-muted tabular-nums">
+                              {player.xp.toLocaleString()} XP
+                            </p>
                           </div>
-                          <div className="mt-0.5 flex items-center gap-1.5 text-[10px] sm:text-xs leading-tight truncate">
-                            <span className="font-mono text-brand-bright shrink-0">
-                              UID {player.uid}
-                            </span>
-                            <span className="text-ink-subtle">·</span>
-                            <span className="truncate text-ink-subtle">{player.guild}</span>
-                          </div>
+                          <ChevronRight size={14} className="hidden shrink-0 text-muted sm:block" />
                         </div>
-                        <div className="shrink-0 text-right">
-                          <p className="flex items-center justify-end gap-1 text-xs sm:text-sm font-semibold text-ink leading-tight">
-                            <Flame size={11} className="text-brand-bright" />
-                            {player.logins}
-                          </p>
-                          <p className="mt-0.5 text-[10px] sm:text-xs text-ink-subtle leading-tight">
-                            {player.xp.toLocaleString()} XP
-                          </p>
-                        </div>
-                        <ChevronRight
-                          size={14}
-                          className="hidden shrink-0 text-ink-subtle sm:block"
-                        />
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -367,13 +358,8 @@ export default function LeaderboardPage() {
           ) : (
             <>
               {honorChampion ? (
-                <div className="space-y-3 sm:space-y-5 self-start lg:sticky lg:top-24">
-                  <div className="card relative overflow-hidden p-3.5 sm:p-6 lg:p-7">
-                  <div
-                    className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand/10 blur-3xl"
-                    aria-hidden="true"
-                  />
-                  <div className="relative">
+                <div className="space-y-5 self-start lg:sticky lg:top-28">
+                  <div className="hero-frame bg-paper p-5 sm:p-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="badge badge-brand">
                         <Trophy size={12} />
@@ -382,68 +368,67 @@ export default function LeaderboardPage() {
                       <TierBadge tier={honorChampion.tier} rank={honorChampion.rank || '01'} />
                     </div>
 
-                    <div className="mt-3.5 sm:mt-6 flex items-center gap-3 sm:gap-4">
+                    <div className="mt-5 flex items-center gap-4">
                       <UserAvatar
                         src={honorChampion.avatar_url}
                         name={honorChampion.player_name}
                         size="lg"
-                        className="!h-12 !w-12 sm:!h-16 sm:!w-16 shrink-0 border-2 border-brand-border"
+                        className="shrink-0"
                       />
                       <div className="min-w-0">
-                        <h2 className="truncate text-lg sm:text-2xl font-bold tracking-tight text-ink">
+                        <h2 className="truncate font-sans text-xl font-bold tracking-tight text-ink sm:text-2xl">
                           {honorChampion.player_name}
                         </h2>
-                        <p className="mt-0.5 truncate font-mono text-[11px] sm:text-xs text-brand-bright">
+                        <p className="mt-0.5 truncate font-mono text-xs font-semibold text-cobalt">
                           UID: {honorChampion.player_uid}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-4 sm:mt-7 border-t border-line-subtle pt-3 sm:pt-5">
-                      <p className="label">
+                    <div className="mt-6 border-t border-rule pt-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
                         {activeTab === 'GUN GODS' ? 'Gun specialty' : 'Movement style'}
                       </p>
-                      <h3 className="mt-1.5 flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
+                      <h3 className="mt-1.5 flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
                         {activeTab === 'GUN GODS' ? (
-                          <Crosshair size={18} className="shrink-0 text-brand-bright" />
+                          <Crosshair size={18} className="shrink-0 text-brand-red" />
                         ) : (
-                          <Zap size={18} className="shrink-0 text-brand-bright" />
+                          <Zap size={18} className="shrink-0 text-cobalt" />
                         )}
                         <span className="truncate">{honorChampion.title_name}</span>
                       </h3>
                       {honorChampion.description && (
-                        <p className="mt-3 rounded-lg border border-line-subtle bg-surface-2 p-3 text-xs leading-relaxed text-ink-muted">
+                        <p className="mt-3 border border-rule bg-surface p-3.5 text-xs leading-relaxed text-muted">
                           {honorChampion.description}
                         </p>
                       )}
                     </div>
                   </div>
-                  </div>
 
-                  <div className="card p-5">
-                    <p className="label">
+                  <div className="border border-ink bg-paper p-5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
                       {activeTab === 'GUN GODS'
                         ? 'How Gun Gods are ranked'
                         : 'How Movement Gods are ranked'}
                     </p>
-                    <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-ink-muted">
-                      <li className="flex gap-2.5">
-                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-brand bg-brand-muted text-[10px] font-bold text-brand-bright">
+                    <ul className="mt-4 space-y-3 text-xs leading-relaxed text-muted">
+                      <li className="flex items-start gap-3">
+                        <AntonBadge variant="red" size="sm">
                           1
-                        </span>
-                        Titles are awarded by admins for verified in-game skill.
+                        </AntonBadge>
+                        <span>Titles are awarded by admins for verified in-game skill.</span>
                       </li>
-                      <li className="flex gap-2.5">
-                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-ink-subtle">
+                      <li className="flex items-start gap-3">
+                        <AntonBadge variant="cobalt" size="sm">
                           2
-                        </span>
-                        Every title includes a specialty and a short performance note.
+                        </AntonBadge>
+                        <span>Every title includes a specialty and a short performance note.</span>
                       </li>
-                      <li className="flex gap-2.5">
-                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[10px] font-bold text-ink-subtle">
+                      <li className="flex items-start gap-3">
+                        <AntonBadge variant="black" size="sm">
                           3
-                        </span>
-                        Rank #1 is the latest top-ranked title holder in this category.
+                        </AntonBadge>
+                        <span>Rank #1 is the latest top-ranked title holder in this category.</span>
                       </li>
                     </ul>
                   </div>
@@ -452,68 +437,71 @@ export default function LeaderboardPage() {
                 <EmptyChampion label="Titles will appear here once the admin awards them." />
               )}
 
-              <div className="card overflow-hidden">
-                <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle">
+              <div className="border border-ink bg-paper">
+                <div className="flex items-center justify-between border-b border-ink bg-surface px-5 py-3">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
                     {activeTab === 'GUN GODS' ? 'Gun Gods' : 'Movement Gods'}
                   </p>
-                  <span className="text-xs text-ink-subtle">{filteredHonors.length}</span>
+                  <span className="text-xs font-bold text-muted tabular-nums">
+                    {filteredHonors.length}
+                  </span>
                 </div>
 
                 {filteredHonors.length === 0 ? (
                   <div className="px-5 py-12 text-center">
-                    <p className="text-sm font-medium text-ink">No titles awarded yet</p>
-                    <p className="mt-1 text-xs text-ink-subtle">
+                    <p className="text-sm font-bold text-ink">No titles awarded yet</p>
+                    <p className="mt-1 text-xs text-muted">
                       The admin can assign titles from the control center.
                     </p>
                   </div>
                 ) : (
-                  <div className="max-h-[640px] divide-y divide-line-subtle overflow-y-auto">
+                  <div className="max-h-[640px] divide-y divide-rule overflow-y-auto">
                     {filteredHonors.map((honor, index) => {
                       const rank = honor.rank || String(index + 1).padStart(2, '0')
+                      const isFirst = rank === '01'
+                      const isSecond = rank === '02'
                       return (
                         <div
                           key={honor.id || `${honor.player_uid}-${index}`}
-                          className={`flex items-start gap-2 sm:gap-3 px-2.5 py-2 sm:px-5 sm:py-3 transition-colors hover:bg-surface-2 ${
-                            rank === '01' ? 'bg-brand-muted' : ''
+                          className={`flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface sm:px-5 ${
+                            isFirst ? 'border-l-4 border-l-brand-red bg-surface' : ''
                           }`}
                         >
-                          <span
-                            className={`mt-0.5 w-6 sm:w-7 shrink-0 text-center text-[11px] sm:text-sm font-bold tabular-nums ${
-                              rank === '01' ? 'text-brand-bright' : 'text-ink-subtle'
-                            }`}
+                          <AntonBadge
+                            variant={isFirst ? 'red' : isSecond ? 'cobalt' : 'surface'}
+                            size="sm"
                           >
                             {rank}
-                          </span>
+                          </AntonBadge>
                           <UserAvatar
                             src={honor.avatar_url}
                             name={honor.player_name}
                             size="sm"
-                            className="!h-7 !w-7 sm:!h-9 sm:!w-9 shrink-0 border border-line"
+                            className="shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-nowrap items-center gap-1.5 overflow-hidden">
-                              <p className="min-w-0 truncate text-xs sm:text-sm font-semibold text-ink leading-tight">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate text-sm font-bold text-ink leading-tight">
                                 {honor.player_name}
                               </p>
-                              <span className="hidden xs:inline-flex shrink-0 scale-90 origin-left">
+                              <span className="hidden xs:inline-flex shrink-0">
                                 <TierBadge tier={honor.tier} rank={rank} />
                               </span>
                             </div>
-                            <p className="mt-0.5 font-mono text-[10px] sm:text-xs text-brand-bright leading-tight">
+                            <p className="mt-0.5 font-mono text-xs text-cobalt leading-tight">
                               UID {honor.player_uid}
                             </p>
-                            <div className="mt-1 sm:mt-1.5 rounded-md border border-line-subtle bg-surface-2 px-2 py-1">
-                              <p className="flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-brand-bright">
+                            <div className="mt-2 border border-rule bg-surface px-3 py-2">
+                              <p className="flex items-center gap-1.5 text-xs font-bold text-brand-red">
                                 {activeTab === 'GUN GODS' ? (
-                                  <Crosshair size={11} className="shrink-0" />
+                                  <Crosshair size={12} className="shrink-0" />
                                 ) : (
-                                  <Zap size={11} className="shrink-0" />
+                                  <Zap size={12} className="shrink-0 text-cobalt" />
                                 )}
                                 <span className="truncate">{honor.title_name}</span>
                               </p>
                               {honor.description && (
-                                <p className="mt-0.5 line-clamp-1 sm:line-clamp-2 text-[10px] sm:text-xs leading-snug text-ink-muted">
+                                <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted">
                                   {honor.description}
                                 </p>
                               )}
@@ -529,14 +517,11 @@ export default function LeaderboardPage() {
           )}
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-xl border border-line bg-surface px-5 py-4 sm:flex-row sm:items-center">
-          <p className="text-xs text-ink-subtle">
+        <div className="mt-8 flex flex-col items-start justify-between gap-3 border border-ink bg-surface px-5 py-4 sm:flex-row sm:items-center">
+          <p className="text-xs font-medium text-muted">
             Rankings update as players visit, compete, and earn verified titles.
           </p>
-          <a
-            href="/achievements"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-brand-bright"
-          >
+          <a href="/achievements" className="btn-secondary btn-sm shrink-0">
             View achievements
             <ArrowRight size={14} />
           </a>

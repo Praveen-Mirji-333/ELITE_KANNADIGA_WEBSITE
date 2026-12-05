@@ -29,6 +29,7 @@ import {
   fetchSiteSetting,
 } from '../../lib/supabase'
 import { LiveTournamentSection } from './LiveTournamentSection'
+import { StatusBanner } from '../ui/editorial'
 
 const PRESET_AVATARS = [
   'https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=150&auto=format&fit=crop&q=80',
@@ -203,49 +204,45 @@ export function PlayerDashboard({
   const progressPercent = Math.min(100, Math.max(0, Math.floor((xpCurrentRange / xpNeededRange) * 100)))
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-1.5 sm:p-4 backdrop-blur-md player-dashboard-root neu-theme">
-      <div className="relative flex h-[96vh] sm:h-[90vh] w-full max-w-5xl 2xl:max-w-6xl 3xl:max-w-7xl flex-col modal-panel overflow-hidden">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Player dashboard">
+      <div className="modal-panel relative flex h-[95vh] w-full max-w-5xl flex-col overflow-hidden p-0 sm:h-[90vh] 2xl:max-w-6xl">
         {/* Header - Profile Photo positioned at top right corner */}
-        <div className="flex items-center justify-between border-b border-line-subtle bg-surface px-3 sm:px-8 py-2.5 sm:py-5 gap-2 sm:gap-3">
+        <div className="flex items-center justify-between gap-3 border-b border-ink bg-surface px-4 py-3.5 sm:px-8 sm:py-5">
           {/* Left Side: User Info */}
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-3 flex-wrap">
-              <h3 className="font-display text-base sm:text-3xl font-extrabold uppercase text-ink truncate max-w-[165px] sm:max-w-none">{profile.ign}</h3>
-              <span className="border border-brand bg-brand-muted px-1.5 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-brand-bright">
-                {profile.player_id}
-              </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="max-w-[175px] truncate font-sans text-lg font-bold uppercase tracking-tight text-ink sm:max-w-none sm:text-2xl">
+                {profile.ign}
+              </h3>
+              <span className="badge badge-brand">{profile.player_id}</span>
               {profile.role === 'admin' && (
-                <span className="border border-brand bg-brand-muted px-1.5 sm:px-2.5 py-0.5 sm:py-1 text-[10px] sm:text-xs font-extrabold tracking-widest text-brand-bright">
-                  ADMIN
-                </span>
+                <span className="badge badge-cobalt">ADMIN</span>
               )}
             </div>
-            <p className="text-[11px] sm:text-sm text-ink-muted truncate">
-              UID: <span className="font-mono font-bold text-ink">{profile.free_fire_uid || 'Not Set'}</span> &bull; LVL {profile.level}
+            <p className="truncate text-xs text-muted sm:text-sm">
+              UID: <span className="font-mono font-bold text-cobalt">{profile.free_fire_uid || 'Not Set'}</span> &bull; LVL {profile.level}
             </p>
           </div>
 
           {/* Right Side: Profile Photo on Right Corner & Controls */}
-          <div className="flex items-center gap-2 sm:gap-5 shrink-0">
-            <div className="relative group shrink-0" title="Click to upload new profile photo">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
+            <div className="group relative shrink-0" title="Click to upload new profile photo">
               {profile.avatar_url ? (
                 <img
                   src={profile.avatar_url}
                   alt={profile.ign}
-                  className="h-9 w-9 sm:h-16 sm:w-16 rounded-full border-2 border-brand object-cover shadow-md shadow-brand/20"
+                  className="h-10 w-10 border border-ink object-cover sm:h-14 sm:w-14"
                 />
               ) : (
-                <div className="h-9 w-9 sm:h-16 sm:w-16 rounded-full border-2 border-brand bg-brand flex items-center justify-center shadow-md shadow-brand/20">
-                  <span className="text-xs sm:text-lg font-extrabold text-ink">
-                    {(profile.ign || profile.username || 'P').slice(0, 2).toUpperCase()}
-                  </span>
+                <div className="grid h-10 w-10 place-items-center border border-ink bg-brand-red font-display text-sm tracking-wider text-paper sm:h-14 sm:w-14 sm:text-lg">
+                  {(profile.ign || profile.username || 'P').slice(0, 2).toUpperCase()}
                 </div>
               )}
               <label
-                className="absolute inset-0 flex items-center justify-center bg-canvas/70 opacity-0 group-hover:opacity-100 rounded-full cursor-pointer transition"
+                className="absolute inset-0 flex cursor-pointer items-center justify-center bg-ink/75 text-paper opacity-0 transition-opacity group-hover:opacity-100"
                 title="Upload Profile Photo"
               >
-                <Camera size={18} className="text-ink" />
+                <Camera size={16} />
                 <input
                   type="file"
                   accept="image/*"
@@ -256,14 +253,20 @@ export function PlayerDashboard({
               </label>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-3">
+            <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={handleLogout}
-                className="flex items-center gap-1 border border-brand-border bg-brand-muted px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-bold text-brand-bright transition hover:bg-brand hover:text-ink"
+                className="btn-danger btn-sm"
               >
-                <LogOut size={13} /> <span className="hidden xs:inline">LOGOUT</span>
+                <LogOut size={13} /> <span>Logout</span>
               </button>
-              <button onClick={onClose} className="p-1 text-ink-muted hover:text-ink transition">
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn-ghost btn-icon"
+                aria-label="Close dashboard"
+              >
                 <X size={20} />
               </button>
             </div>
@@ -271,156 +274,184 @@ export function PlayerDashboard({
         </div>
 
         {/* Level XP Bar */}
-        <div className="border-b border-line-subtle bg-surface px-3 sm:px-8 py-2 sm:py-3.5">
-          <div className="mb-1 flex items-center justify-between text-[11px] sm:text-sm">
-            <span className="font-bold tracking-widest text-ink">
+        <div className="border-b border-rule bg-paper px-4 py-3 sm:px-8">
+          <div className="mb-1.5 flex items-center justify-between text-xs sm:text-sm">
+            <span className="font-bold uppercase tracking-[0.1em] text-ink">
               LVL {profile.level} PROGRESS
             </span>
-            <span className="font-display font-bold text-brand-bright">
+            <span className="font-mono font-bold text-brand-red tabular-nums">
               {profile.total_xp.toLocaleString()} / {nextLevelXp.toLocaleString()} XP ({progressPercent}%)
             </span>
           </div>
-          <div className="h-2 sm:h-3 w-full bg-surface-3">
+          <div className="h-2.5 w-full border border-ink bg-surface">
             <div
-              className="h-full bg-gradient-to-r from-brand-muted via-brand to-brand transition-all duration-500"
+              className="h-full bg-brand-red transition-all duration-300"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-line-subtle bg-canvas px-3 sm:px-8 overflow-x-auto no-scrollbar">
+        <div className="flex gap-1 overflow-x-auto border-b border-ink bg-paper px-4 no-scrollbar sm:px-8">
           {[
-            { id: 'OVERVIEW', label: 'OVERVIEW' },
+            { id: 'OVERVIEW', label: 'Overview' },
             ...(showLiveSection
-              ? [{ id: 'LIVE', label: 'LIVE ARENA', isLive: true }]
+              ? [{ id: 'LIVE', label: 'Live arena', isLive: true }]
               : []),
-            { id: 'SETTINGS', label: 'EDIT PROFILE & DETAILS' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as 'OVERVIEW' | 'LIVE' | 'SETTINGS')}
-              className={`flex items-center gap-1.5 px-3 sm:px-7 py-2 sm:py-4 text-[11px] sm:text-sm font-extrabold tracking-widest transition whitespace-nowrap ${
-                activeTab === tab.id
-                  ? 'border-b-2 border-brand bg-brand-muted text-ink'
-                  : 'text-ink-subtle hover:text-ink'
-              }`}
-            >
-              {tab.isLive ? (
-                <span className="flex items-center gap-2">
-                  <span className="relative flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand" />
+            { id: 'SETTINGS', label: 'Edit profile & details' },
+          ].map((tab) => {
+            const isActive = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id as 'OVERVIEW' | 'LIVE' | 'SETTINGS')}
+                className={`flex items-center gap-2 whitespace-nowrap px-4 py-3 text-xs font-bold uppercase tracking-[0.08em] transition-colors sm:px-6 sm:py-3.5 ${
+                  isActive
+                    ? 'border-b-2 border-brand-red bg-surface text-ink'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                {tab.isLive ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-2 w-2 bg-brand-red" aria-hidden="true" />
+                    <span className="font-bold text-brand-red">Live arena</span>
                   </span>
-                  <span className="text-brand-bright font-extrabold">LIVE ARENA</span>
-                </span>
-              ) : (
-                tab.label
-              )}
-            </button>
-          ))}
+                ) : (
+                  tab.label
+                )}
+              </button>
+            )
+          })}
         </div>
 
         {/* Tab Contents */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-8">
+        <div className="flex-1 overflow-y-auto bg-paper p-4 sm:p-8">
           {activeTab === 'OVERVIEW' && (
-            <div className="space-y-3.5 sm:space-y-6">
+            <div className="space-y-6">
               {/* Daily Streak Box */}
-              <div className="flex flex-col items-start justify-between gap-2.5 sm:gap-5 border border-brand-border bg-gradient-to-r from-brand-muted via-surface to-canvas p-3 sm:p-6 sm:flex-row sm:items-center shadow-lg">
+              <div className="flex flex-col items-start justify-between gap-4 border border-ink border-l-4 border-l-brand-red bg-surface p-4 sm:flex-row sm:items-center sm:p-6">
                 <div className="w-full sm:w-auto">
                   <div className="flex items-center gap-2">
-                    <Flame className="text-brand-bright" size={20} />
-                    <h4 className="font-display text-base sm:text-xl font-extrabold text-ink">DAILY LOGIN STREAK</h4>
+                    <Flame className="text-brand-red" size={20} />
+                    <h4 className="font-sans text-lg font-bold uppercase tracking-tight text-ink">
+                      Daily login streak
+                    </h4>
                   </div>
-                  <p className="mt-0.5 sm:mt-1.5 text-xs sm:text-sm text-ink-muted">
-                    Current Streak: <strong className="text-brand-bright">{profile.login_streak} Days</strong> (Longest: {profile.longest_login_streak} Days)
+                  <p className="mt-1 text-xs text-muted sm:text-sm">
+                    Current Streak: <strong className="text-brand-red">{profile.login_streak} Days</strong> (Longest: {profile.longest_login_streak} Days)
                   </p>
-                  {claimStatus && <p className="mt-1.5 text-xs sm:text-sm font-bold text-ink">{claimStatus}</p>}
+                  {claimStatus && (
+                    <p className="mt-2 text-xs font-bold text-cobalt sm:text-sm">{claimStatus}</p>
+                  )}
                 </div>
                 <button
+                  type="button"
                   onClick={handleDailyClaim}
                   disabled={claiming}
-                  className="w-full sm:w-auto text-center cut-button bg-brand px-4 sm:px-8 py-2 sm:py-3.5 text-xs sm:text-sm font-extrabold tracking-widest text-ink transition hover:bg-brand disabled:opacity-50 shrink-0 shadow-lg"
+                  className="btn-primary w-full shrink-0 sm:w-auto"
                 >
-                  {claiming ? 'CLAIMING...' : 'CLAIM TODAY +10 XP'}
+                  {claiming ? 'Claiming...' : 'Claim today +10 XP'}
                 </button>
               </div>
 
               {/* User Specific Stats Grid */}
-              <div className="grid grid-cols-2 gap-2 sm:gap-5 sm:grid-cols-4">
-                <div className="border border-line-subtle bg-surface-2 p-2.5 sm:p-5 min-w-0 shadow-sm">
-                  <p className="text-[10px] sm:text-xs font-bold tracking-wider text-ink-subtle truncate">TOTAL XP</p>
-                  <p className="font-display mt-0.5 sm:mt-1 text-lg sm:text-3xl lg:text-4xl font-extrabold text-brand-bright truncate">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                <div className="min-w-0 border border-ink bg-paper p-4 sm:p-5">
+                  <p className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                    Total XP
+                  </p>
+                  <p className="mt-1.5 truncate font-sans text-2xl font-bold tracking-tight text-brand-red tabular-nums sm:text-3xl">
                     {profile.total_xp.toLocaleString()}
                   </p>
                 </div>
-                <div className="border border-line-subtle bg-surface-2 p-2.5 sm:p-5 min-w-0 shadow-sm">
-                  <p className="text-[10px] sm:text-xs font-bold tracking-wider text-ink truncate">
-                    PLAYER LEVEL
+                <div className="min-w-0 border border-ink bg-paper p-4 sm:p-5">
+                  <p className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                    Player level
                   </p>
-                  <p className="font-display mt-0.5 sm:mt-1 text-lg sm:text-3xl lg:text-4xl font-extrabold text-ink truncate">
+                  <p className="mt-1.5 truncate font-sans text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">
                     LVL {profile.level}
                   </p>
                 </div>
-                <div className="border border-line-subtle bg-surface-2 p-2.5 sm:p-5 min-w-0 shadow-sm">
-                  <p className="text-[10px] sm:text-xs font-bold tracking-wider text-ink-subtle truncate">REGISTRATIONS</p>
-                  <p className="font-display mt-0.5 sm:mt-1 text-lg sm:text-3xl lg:text-4xl font-extrabold text-ink truncate">
+                <div className="min-w-0 border border-ink bg-paper p-4 sm:p-5">
+                  <p className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                    Registrations
+                  </p>
+                  <p className="mt-1.5 truncate font-sans text-2xl font-bold tracking-tight text-cobalt tabular-nums sm:text-3xl">
                     {registrations.length}
                   </p>
                 </div>
-                <div className="border border-line-subtle bg-surface-2 p-2.5 sm:p-5 min-w-0 shadow-sm">
-                  <p className="text-[10px] sm:text-xs font-bold tracking-wider text-ink-subtle truncate">LOGIN STREAK</p>
-                  <p className="font-display mt-0.5 sm:mt-1 text-lg sm:text-3xl lg:text-4xl font-extrabold text-brand-bright truncate">
+                <div className="min-w-0 border border-ink bg-paper p-4 sm:p-5">
+                  <p className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                    Login streak
+                  </p>
+                  <p className="mt-1.5 truncate font-sans text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">
                     {profile.login_streak} DAYS
                   </p>
                 </div>
               </div>
 
               {/* Player Profile & Personal Details Card */}
-              <div className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-2.5 sm:space-y-4">
+              <div className="space-y-4 border border-ink bg-surface p-4 sm:p-6">
                 <div className="flex items-center justify-between">
-                  <h4 className="eyebrow flex items-center gap-1.5 sm:gap-2">
-                    <User size={14} /> PERSONAL PROFILE & DETAILS
+                  <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                    <User size={14} className="text-cobalt" /> Personal profile &amp; details
                   </h4>
                   <button
                     type="button"
                     onClick={() => setActiveTab('SETTINGS')}
-                    className="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-brand-bright hover:underline uppercase"
+                    className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-brand-red hover:underline"
                   >
                     <Edit3 size={12} /> Edit
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 sm:gap-3 text-xs">
-                  <div className="bg-canvas/50 p-2 sm:p-3 border border-line-subtle rounded min-w-0">
-                    <span className="text-[10px] sm:text-xs text-ink-subtle block font-semibold mb-0.5 truncate">IGN</span>
-                    <strong className="text-ink text-xs sm:text-sm block truncate">{profile.ign || 'Player'}</strong>
+                <div className="grid grid-cols-2 gap-3 text-xs md:grid-cols-3">
+                  <div className="min-w-0 border border-rule bg-paper p-3">
+                    <span className="mb-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+                      IGN
+                    </span>
+                    <strong className="block truncate text-sm text-ink">{profile.ign || 'Player'}</strong>
                   </div>
-                  <div className="bg-canvas/50 p-2 sm:p-3 border border-line-subtle rounded min-w-0">
-                    <span className="text-[10px] sm:text-xs text-ink-subtle block font-semibold mb-0.5 truncate">REAL NAME</span>
-                    <strong className="text-ink text-xs sm:text-sm block truncate">{profile.full_name || 'Not set'}</strong>
+                  <div className="min-w-0 border border-rule bg-paper p-3">
+                    <span className="mb-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+                      Real name
+                    </span>
+                    <strong className="block truncate text-sm text-ink">{profile.full_name || 'Not set'}</strong>
                   </div>
-                  <div className="bg-canvas/50 p-2 sm:p-3 border border-line-subtle rounded min-w-0">
-                    <span className="text-[10px] sm:text-xs text-ink-subtle block font-semibold mb-0.5 truncate">PHONE</span>
-                    <strong className="text-ink text-xs sm:text-sm block truncate">{profile.phone || 'Not set'}</strong>
+                  <div className="min-w-0 border border-rule bg-paper p-3">
+                    <span className="mb-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+                      Phone
+                    </span>
+                    <strong className="block truncate text-sm text-ink">{profile.phone || 'Not set'}</strong>
                   </div>
-                  <div className="bg-canvas/50 p-2 sm:p-3 border border-line-subtle rounded min-w-0">
-                    <span className="text-[10px] sm:text-xs text-ink-subtle block font-semibold mb-0.5 truncate">LOCATION</span>
-                    <strong className="text-ink text-xs sm:text-sm block truncate">{profile.location || 'Karnataka, India'}</strong>
+                  <div className="min-w-0 border border-rule bg-paper p-3">
+                    <span className="mb-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+                      Location
+                    </span>
+                    <strong className="block truncate text-sm text-ink">{profile.location || 'Karnataka, India'}</strong>
                   </div>
-                  <div className="bg-canvas/50 p-2 sm:p-3 border border-line-subtle rounded min-w-0">
-                    <span className="text-[10px] sm:text-xs text-ink-subtle block font-semibold mb-0.5 truncate">INSTAGRAM</span>
-                    <strong className="text-ink text-xs sm:text-sm block truncate">{profile.instagram ? `@${profile.instagram.replace(/^@/, '')}` : 'Not set'}</strong>
+                  <div className="min-w-0 border border-rule bg-paper p-3">
+                    <span className="mb-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+                      Instagram
+                    </span>
+                    <strong className="block truncate text-sm text-ink">
+                      {profile.instagram ? `@${profile.instagram.replace(/^@/, '')}` : 'Not set'}
+                    </strong>
                   </div>
-                  <div className="bg-canvas/50 p-2 sm:p-3 border border-line-subtle rounded min-w-0">
-                    <span className="text-[10px] sm:text-xs text-ink-subtle block font-semibold mb-0.5 truncate">DISCORD</span>
-                    <strong className="text-ink text-xs sm:text-sm block truncate">{profile.discord || 'Not set'}</strong>
+                  <div className="min-w-0 border border-rule bg-paper p-3">
+                    <span className="mb-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
+                      Discord
+                    </span>
+                    <strong className="block truncate text-sm text-ink">{profile.discord || 'Not set'}</strong>
                   </div>
                 </div>
 
                 <div>
-                  <span className="text-ink-subtle block text-[11px] sm:text-xs font-semibold mb-1">WARRIOR BIO</span>
-                  <p className="text-xs sm:text-sm leading-relaxed text-ink-muted bg-canvas/30 p-2 sm:p-3 border border-line-subtle rounded">
+                  <span className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                    Warrior bio
+                  </span>
+                  <p className="border border-rule bg-paper p-3 text-xs leading-relaxed text-muted sm:text-sm">
                     {profile.bio || 'No warrior bio written yet.'}
                   </p>
                 </div>
@@ -428,62 +459,76 @@ export function PlayerDashboard({
 
               {/* User Specific Tournament Registrations */}
               {registrations.length > 0 && (
-                <div className="space-y-2.5 sm:space-y-4 pt-1 sm:pt-2">
-                  <h4 className="eyebrow flex items-center gap-2">
-                    <Swords size={15} /> YOUR TOURNAMENT REGISTRATIONS
+                <div className="space-y-4 pt-2">
+                  <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                    <Swords size={15} className="text-brand-red" /> Your tournament registrations
                   </h4>
-                  <div className="space-y-2.5 sm:space-y-3">
+                  <div className="space-y-3">
                     {registrations.map((reg) => (
                       <div
                         key={reg.id}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between border border-line-subtle bg-surface-2 p-3 sm:p-4 gap-2.5 sm:gap-4"
+                        className="flex flex-col justify-between gap-4 border border-ink bg-paper p-4 sm:flex-row sm:items-center sm:p-5"
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] sm:text-xs font-bold tracking-widest text-brand-bright uppercase">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="badge badge-ink">
                               {reg.tournaments?.game_mode || reg.tournaments?.tournament_type || 'FREE FIRE'}
                             </span>
                             {reg.tournaments?.status === 'completed' && (
-                              <span className="border border-brand bg-brand-muted px-1.5 py-0.5 text-[10px] sm:text-xs font-bold text-brand-bright">
-                                COMPLETED
-                              </span>
+                              <span className="badge badge-cobalt">Completed</span>
                             )}
                           </div>
-                          <h5 className="font-display text-sm sm:text-lg font-extrabold text-brand-bright truncate">
+                          <h5 className="mt-2 truncate font-sans text-base font-bold text-ink sm:text-lg">
                             {reg.tournaments?.title || 'ELITE TOURNAMENT'}
                           </h5>
-                          <div className="mt-1 sm:mt-2 space-y-1 text-xs">
-                            <p className="font-bold text-ink truncate">Team: <span className="text-brand-bright">{reg.team_name || reg.captain_name}</span></p>
-                            <div className="grid grid-cols-2 gap-1 text-[11px] sm:text-xs bg-canvas/40 p-1.5 sm:p-2 border border-line-subtle rounded mt-1">
+                          <div className="mt-2 space-y-2 text-xs">
+                            <p className="truncate font-bold text-ink">
+                              Team: <span className="text-brand-red">{reg.team_name || reg.captain_name}</span>
+                            </p>
+                            <div className="grid grid-cols-2 gap-2 border border-rule bg-surface p-2.5 text-xs">
                               <div className="text-ink">
-                                👑 Leader: <strong className="text-ink">{reg.captain_name}</strong>
-                                <span className="block font-mono text-xs text-brand-bright">UID: {reg.captain_free_fire_uid || 'N/A'}</span>
+                                Leader: <strong>{reg.captain_name}</strong>
+                                <span className="block font-mono text-[11px] text-cobalt">
+                                  UID: {reg.captain_free_fire_uid || 'N/A'}
+                                </span>
                               </div>
                               <div className="text-ink">
-                                🎮 2nd Player: <strong className="text-ink">{reg.teammate_names?.[0] || 'N/A'}</strong>
-                                <span className="block font-mono text-xs text-brand-bright">UID: {reg.teammate_uids?.[0] || 'N/A'}</span>
+                                2nd Player: <strong>{reg.teammate_names?.[0] || 'N/A'}</strong>
+                                <span className="block font-mono text-[11px] text-cobalt">
+                                  UID: {reg.teammate_uids?.[0] || 'N/A'}
+                                </span>
                               </div>
                               <div className="text-ink">
-                                🎮 3rd Player: <strong className="text-ink">{reg.teammate_names?.[1] || 'N/A'}</strong>
-                                <span className="block font-mono text-xs text-brand-bright">UID: {reg.teammate_uids?.[1] || 'N/A'}</span>
+                                3rd Player: <strong>{reg.teammate_names?.[1] || 'N/A'}</strong>
+                                <span className="block font-mono text-[11px] text-cobalt">
+                                  UID: {reg.teammate_uids?.[1] || 'N/A'}
+                                </span>
                               </div>
                               <div className="text-ink">
-                                🎮 4th Player: <strong className="text-ink">{reg.teammate_names?.[2] || 'N/A'}</strong>
-                                <span className="block font-mono text-xs text-brand-bright">UID: {reg.teammate_uids?.[2] || 'N/A'}</span>
+                                4th Player: <strong>{reg.teammate_names?.[2] || 'N/A'}</strong>
+                                <span className="block font-mono text-[11px] text-cobalt">
+                                  UID: {reg.teammate_uids?.[2] || 'N/A'}
+                                </span>
                               </div>
                             </div>
                           </div>
                         </div>
-                        <div className="text-right flex items-center sm:flex-col justify-between sm:justify-center gap-2">
-                          <span className="border border-line-strong bg-surface-3 px-3 py-1 text-xs font-bold uppercase text-ink">
+                        <div className="flex items-center justify-between gap-2 sm:flex-col sm:items-end sm:justify-center">
+                          <span className="badge badge-ink">
                             {reg.registration_status}
                           </span>
                           {reg.placement ? (
-                            <div className="flex items-center gap-2 text-xs font-bold text-brand-bright">
+                            <div className="flex items-center gap-2 text-xs font-bold text-brand-red">
                               <span>
-                                {reg.placement === 1 ? '🥇 1st Place Winner' : reg.placement === 2 ? '🥈 2nd Place Runner Up' : reg.placement === 3 ? '🥉 3rd Place' : `Rank #${reg.placement}`}
+                                {reg.placement === 1
+                                  ? '1st Place Winner'
+                                  : reg.placement === 2
+                                    ? '2nd Place Runner Up'
+                                    : reg.placement === 3
+                                      ? '3rd Place'
+                                      : `Rank #${reg.placement}`}
                               </span>
-                              <span className="text-brand-bright">({reg.kills || 0} Kills)</span>
+                              <span>({reg.kills || 0} Kills)</span>
                             </div>
                           ) : null}
                         </div>
@@ -506,69 +551,65 @@ export function PlayerDashboard({
           )}
 
           {activeTab === 'SETTINGS' && (
-            <div className="max-w-2xl space-y-4 sm:space-y-6">
+            <div className="max-w-2xl space-y-6">
               {/* Profile Photo Section */}
-              <div className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <h4 className="eyebrow flex items-center gap-2">
-                  <Camera size={14} /> PROFILE PHOTO & GAMING AVATAR
+              <div className="space-y-4 border border-ink bg-surface p-4 sm:p-6">
+                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                  <Camera size={14} className="text-brand-red" /> Profile photo &amp; gaming avatar
                 </h4>
 
-                <div className="flex items-center gap-3 sm:gap-4">
+                <div className="flex items-center gap-4">
                   {(editAvatarUrl || profile.avatar_url) ? (
                     <img
                       src={editAvatarUrl || profile.avatar_url || ''}
                       alt={profile.ign}
-                      className="h-14 w-14 sm:h-20 sm:w-20 rounded-full border-2 border-brand object-cover shrink-0 shadow-md"
+                      className="h-16 w-16 shrink-0 border border-ink object-cover sm:h-20 sm:w-20"
                     />
                   ) : (
-                    <div className="h-14 w-14 sm:h-20 sm:w-20 rounded-full border-2 border-brand bg-brand flex items-center justify-center shrink-0 shadow-md">
-                      <span className="text-base sm:text-xl font-extrabold text-ink">
-                        {(profile.ign || profile.username || 'P').slice(0, 2).toUpperCase()}
-                      </span>
+                    <div className="grid h-16 w-16 shrink-0 place-items-center border border-ink bg-brand-red font-display text-xl tracking-wider text-paper sm:h-20 sm:w-20">
+                      {(profile.ign || profile.username || 'P').slice(0, 2).toUpperCase()}
                     </div>
                   )}
 
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <label className="cut-button inline-flex items-center gap-1.5 sm:gap-2 bg-brand hover:bg-brand px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold tracking-widest text-ink cursor-pointer transition">
-                        <Camera size={13} /> {uploadingAvatar ? 'UPLOADING...' : 'UPLOAD PHOTO'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleAvatarFileChange}
-                          className="hidden"
-                          disabled={uploadingAvatar}
-                        />
-                      </label>
-                    </div>
-                    <p className="text-[11px] sm:text-xs text-ink-subtle">
-                      JPG, PNG, WEBP, or choose preset below.
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <label className="btn-primary btn-sm inline-flex cursor-pointer">
+                      <Camera size={13} /> {uploadingAvatar ? 'Uploading...' : 'Upload photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarFileChange}
+                        className="hidden"
+                        disabled={uploadingAvatar}
+                      />
+                    </label>
+                    <p className="text-xs text-muted">
+                      JPG, PNG, WEBP, or choose a preset below.
                     </p>
-                    {avatarMsg && <p className="text-xs font-bold text-brand-bright">{avatarMsg}</p>}
+                    {avatarMsg && <p className="text-xs font-bold text-cobalt">{avatarMsg}</p>}
                   </div>
                 </div>
 
                 {/* Preset Avatars */}
-                <div className="border-t border-line-subtle pt-3">
-                  <span className="text-xs font-bold text-ink-muted block mb-2 uppercase tracking-wider">
+                <div className="border-t border-rule pt-3">
+                  <span className="mb-2 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     Or choose a gaming preset avatar:
                   </span>
                   <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
                     {PRESET_AVATARS.map((presetUrl, idx) => {
-                      const isSelected = (editAvatarUrl === presetUrl) || (profile.avatar_url === presetUrl)
+                      const isSelected = editAvatarUrl === presetUrl || profile.avatar_url === presetUrl
                       return (
                         <button
                           key={idx}
                           type="button"
                           onClick={() => handleSelectPresetAvatar(presetUrl)}
-                          className={`relative h-12 w-12 rounded-full overflow-hidden border-2 transition shrink-0 ${
-                            isSelected ? 'border-brand scale-110 shadow-lg ring-2 ring-brand' : 'border-line hover:border-brand-border'
+                          className={`relative h-12 w-12 shrink-0 overflow-hidden border-2 transition-colors ${
+                            isSelected ? 'border-brand-red' : 'border-rule hover:border-ink'
                           }`}
                         >
                           <img src={presetUrl} alt={`Avatar preset ${idx + 1}`} className="h-full w-full object-cover" />
                           {isSelected && (
-                            <span className="absolute inset-0 bg-brand/30 flex items-center justify-center">
-                              <Check size={14} className="text-white drop-shadow" />
+                            <span className="absolute inset-0 flex items-center justify-center bg-brand-red/35 text-paper">
+                              <Check size={14} />
                             </span>
                           )}
                         </button>
@@ -578,8 +619,8 @@ export function PlayerDashboard({
                 </div>
 
                 {/* Custom Avatar URL option */}
-                <div className="border-t border-line-subtle pt-3">
-                  <label className="text-xs font-bold text-ink-muted block mb-1 uppercase tracking-wider">
+                <div className="border-t border-rule pt-3">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     Or paste image URL:
                   </label>
                   <div className="flex gap-2">
@@ -588,12 +629,12 @@ export function PlayerDashboard({
                       value={editAvatarUrl}
                       onChange={(e) => setEditAvatarUrl(e.target.value)}
                       placeholder="https://example.com/avatar.jpg"
-                      className="w-full border border-line bg-surface-2 px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                      className="field text-xs"
                     />
                     <button
                       type="button"
                       onClick={() => handleSelectPresetAvatar(editAvatarUrl)}
-                      className="border border-brand-border bg-brand-muted px-3 py-1.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink shrink-0"
+                      className="btn-secondary btn-sm shrink-0"
                     >
                       Apply
                     </button>
@@ -602,21 +643,17 @@ export function PlayerDashboard({
               </div>
 
               {/* Edit Profile & Personal Details Form */}
-              <form onSubmit={handleSaveProfile} className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <h4 className="eyebrow flex items-center gap-2">
-                  <User size={14} /> EDIT PERSONAL & IN-GAME DETAILS
+              <form onSubmit={handleSaveProfile} className="space-y-4 border border-ink bg-paper p-4 sm:p-6">
+                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                  <User size={14} className="text-cobalt" /> Edit personal &amp; in-game details
                 </h4>
 
-                {saveMsg && (
-                  <div className="border border-brand bg-brand-muted p-2.5 sm:p-3 text-xs text-brand-bright font-bold">
-                    {saveMsg}
-                  </div>
-                )}
+                {saveMsg && <StatusBanner tone="info">{saveMsg}</StatusBanner>}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      PLAYER / IN-GAME NAME (IGN) *
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Player / in-game name (IGN) *
                     </label>
                     <input
                       type="text"
@@ -624,119 +661,119 @@ export function PlayerDashboard({
                       value={editIgn}
                       onChange={(e) => setEditIgn(e.target.value)}
                       placeholder="e.g. RAJESH FF, DEVA"
-                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                      className="field"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      FULL REAL NAME
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Full real name
                     </label>
                     <input
                       type="text"
                       value={editFullName}
                       onChange={(e) => setEditFullName(e.target.value)}
                       placeholder="Your actual name"
-                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                      className="field"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      PHONE / WHATSAPP NUMBER
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Phone / WhatsApp number
                     </label>
                     <input
                       type="tel"
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                      className="field"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      CITY / LOCATION
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      City / Location
                     </label>
                     <input
                       type="text"
                       value={editLocation}
                       onChange={(e) => setEditLocation(e.target.value)}
                       placeholder="e.g. Bengaluru, Hubli, Mysuru"
-                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                      className="field"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      INSTAGRAM USERNAME
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Instagram username
                     </label>
                     <input
                       type="text"
                       value={editInstagram}
                       onChange={(e) => setEditInstagram(e.target.value)}
                       placeholder="e.g. elite_warrior"
-                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                      className="field"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      DISCORD TAG
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Discord tag
                     </label>
                     <input
                       type="text"
                       value={editDiscord}
                       onChange={(e) => setEditDiscord(e.target.value)}
                       placeholder="e.g. warrior#1234"
-                      className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                      className="field"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                    WARRIOR BIO
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                    Warrior bio
                   </label>
                   <textarea
                     rows={3}
                     value={editBio}
                     onChange={(e) => setEditBio(e.target.value)}
                     placeholder="Tell other Karnataka players about your playstyle, best weapons, and achievements..."
-                    className="w-full border border-line bg-surface-2 px-4 py-2.5 text-base sm:text-sm text-ink focus:border-brand focus:outline-none"
+                    className="field min-h-[92px] py-2.5"
                   />
                 </div>
 
                 {/* Read only Unique Identifiers */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-line-subtle pt-3">
+                <div className="grid grid-cols-1 gap-4 border-t border-rule pt-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                      FREE FIRE UID (PERMANENTLY BOUND)
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Free Fire UID (permanently bound)
                     </label>
                     <input
                       type="text"
                       value={editUid}
                       readOnly
                       disabled
-                      className="w-full cursor-not-allowed border border-line bg-surface-2/60 px-4 py-2.5 text-base sm:text-sm text-ink-muted focus:outline-none font-mono"
+                      className="field cursor-not-allowed bg-surface font-mono text-muted"
                     />
                   </div>
 
                   {profile.email && (
                     <div>
-                      <label className="mb-1 block text-xs font-bold tracking-widest text-ink-muted">
-                        REGISTERED EMAIL (UNIQUE KEY)
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                        Registered email (unique key)
                       </label>
                       <input
                         type="email"
                         value={profile.email}
                         readOnly
                         disabled
-                        className="w-full cursor-not-allowed border border-line bg-surface-2/60 px-4 py-2.5 text-base sm:text-sm text-ink-muted focus:outline-none"
+                        className="field cursor-not-allowed bg-surface text-muted"
                       />
                     </div>
                   )}
@@ -746,9 +783,9 @@ export function PlayerDashboard({
                   <button
                     type="submit"
                     disabled={savingEdit}
-                    className="cut-button flex items-center gap-2 bg-brand px-6 py-3 text-xs font-extrabold tracking-widest text-ink transition hover:bg-brand disabled:opacity-50 shadow-md"
+                    className="btn-primary"
                   >
-                    <Save size={15} /> {savingEdit ? 'SAVING DETAILS...' : 'SAVE CHANGES'}
+                    <Save size={15} /> {savingEdit ? 'Saving details...' : 'Save changes'}
                   </button>
                 </div>
               </form>

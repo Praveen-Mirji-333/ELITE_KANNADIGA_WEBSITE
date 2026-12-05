@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { ChevronRight, Menu, Search, User, X } from 'lucide-react'
+import { ArrowRight, LogOut, Menu, Search, User, X } from 'lucide-react'
 import type { Profile } from '../lib/types'
 import { getUserProfile, supabase } from '../lib/supabase'
+import { UserAvatar } from './ui/UserAvatar'
 
 const AuthModal = dynamic(
   () => import('./auth/AuthModal').then((mod) => mod.AuthModal),
@@ -24,20 +25,21 @@ const AdminDashboard = dynamic(
 const logoUrl = '/logo.png'
 
 const navItems = [
-  { name: 'HOME', path: '/' },
-  { name: 'TOURNAMENTS', path: '/tournaments' },
-  { name: 'LIVE', path: '/live', isLive: true },
-  { name: 'LEADERBOARD', path: '/leaderboard' },
-  { name: 'GUILDS', path: '/guilds' },
-  { name: 'ACHIEVEMENTS', path: '/achievements' },
+  { name: 'Home', path: '/' },
+  { name: 'Tournaments', path: '/tournaments' },
+  { name: 'Live', path: '/live', isLive: true },
+  { name: 'Leaderboard', path: '/leaderboard' },
+  { name: 'Guilds', path: '/guilds' },
+  { name: 'Achievements', path: '/achievements' },
 ]
 
 const searchLinks = [
-  { label: 'Tournaments', description: 'Browse and register for events', href: '/tournaments' },
-  { label: 'Live standings', description: 'Points table and broadcasts', href: '/live' },
-  { label: 'Leaderboard', description: 'Top players and login streaks', href: '/leaderboard' },
-  { label: 'Elite Army Guild', description: 'Roster and guild stats', href: '/guilds' },
-  { label: 'Achievements', description: 'Unlocked badges and XP', href: '/achievements' },
+  { label: 'Tournaments', description: 'Browse brackets, rules, and register your squad', href: '/tournaments' },
+  { label: 'Live standings', description: 'Points table, match results, and broadcasts', href: '/live' },
+  { label: 'Leaderboard', description: 'Login streaks, Gun Gods, and Movement Gods', href: '/leaderboard' },
+  { label: 'Elite Army Guild', description: 'Squad hierarchy, roster, and rank challenges', href: '/guilds' },
+  { label: 'Achievements', description: 'Unlocked hall of fame badges and XP rewards', href: '/achievements' },
+  { label: 'Contact support', description: 'Email support and community Discord channels', href: '/contact' },
 ]
 
 export function Navbar() {
@@ -110,11 +112,23 @@ export function Navbar() {
 
   useEffect(() => {
     if (typeof document === 'undefined') return
-    const isOverlayOpen = menuOpen || searchOpen
+    const isOverlayOpen = menuOpen || searchOpen || adminOpen || dashboardOpen
     document.body.style.overflow = isOverlayOpen ? 'hidden' : ''
     return () => {
       document.body.style.overflow = ''
     }
+  }, [menuOpen, searchOpen, adminOpen, dashboardOpen])
+
+  useEffect(() => {
+    if (!menuOpen && !searchOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        setSearchOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [menuOpen, searchOpen])
 
   async function loadUser() {
@@ -171,163 +185,219 @@ export function Navbar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 h-14 border-b border-line-subtle bg-canvas/90 backdrop-blur-xl sm:h-[68px] lg:h-[72px]">
-        <div className="site-container flex h-full items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="group flex shrink-0 items-center gap-2.5"
-            aria-label="ELITE ಕನ್ನಡಿಗ home"
-          >
-            <span className="grid h-9 w-9 place-items-center overflow-hidden rounded-full border border-line bg-surface sm:h-10 sm:w-10">
-              <img
-                src={logoUrl}
-                alt=""
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            </span>
-            <span className="flex items-baseline gap-1.5 leading-none">
-              <span className="text-sm font-bold tracking-[0.12em] text-ink sm:text-base">
-                ELITE
+      <header className="fixed inset-x-0 top-0 z-[99] bg-paper">
+        {/* Mobile & Tablet Bar (< 1024px): single 64px bar */}
+        <div className="border-b border-rule-nav bg-paper lg:hidden">
+          <div className="site-container flex h-16 items-center justify-between gap-3">
+            <Link
+              href="/"
+              className="flex min-w-0 items-center gap-2.5"
+              aria-label="ELITE ಕನ್ನಡಿಗ home"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden border border-ink bg-paper">
+                <img src={logoUrl} alt="" className="h-full w-full object-cover" />
               </span>
-              <span className="font-kannada text-xs font-semibold text-brand-bright sm:text-sm">
-                ಕನ್ನಡಿಗ
+              <span className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[16px] font-extrabold tracking-tight text-ink">
+                  ELITE
+                </span>
+                <span className="font-kannada text-[15px] font-bold text-brand-red">
+                  ಕನ್ನಡಿಗ
+                </span>
               </span>
-            </span>
-          </Link>
+            </Link>
 
-          <nav className="hidden h-full items-center gap-1 xl:flex" aria-label="Primary">
-            {navItems.map((item) => {
-              const isActive =
-                item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)
-              return (
-                <Link
-                  key={item.name}
-                  href={item.path}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`relative flex h-full items-center gap-2 px-3 text-xs font-semibold tracking-[0.14em] transition-colors ${
-                    isActive
-                      ? 'text-ink'
-                      : 'text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {item.isLive && (
-                    <span className="live-dot h-1.5 w-1.5" aria-hidden="true" />
-                  )}
-                  {item.name}
-                  {isActive && (
-                    <span
-                      className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand"
-                      aria-hidden="true"
-                    />
-                  )}
-                </Link>
-              )
-            })}
-          </nav>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="hidden xl:block">
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="neu-circle h-9 w-9 text-ink"
+                className="inline-grid h-11 w-11 place-items-center border border-rule bg-paper text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-ink/5"
                 aria-label="Search"
-                title="Search"
               >
-                <Search size={16} />
+                <Search size={18} />
               </button>
-            </div>
 
-            {userProfile ? (
-              <button
-                type="button"
-                onClick={handleProfileClick}
-                className="neu-raised-sm flex min-h-10 items-center gap-2 !rounded-full px-2.5 py-1 transition-all"
-                title={`${userProfile.ign || userProfile.username} profile`}
-              >
-                <span className="relative grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full border border-black/[0.08] bg-surface-2">
-                  {userProfile.avatar_url &&
-                  !userProfile.avatar_url.includes('hebbkx1anhila5yf') &&
-                  !userProfile.avatar_url.includes('/logo.png') ? (
-                    <img
-                      src={userProfile.avatar_url}
-                      alt=""
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-xs font-bold text-brand-bright">
-                      {(userProfile.ign || userProfile.username || 'U')
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </span>
-                  )}
-                  <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full border border-surface bg-brand-bright" />
-                </span>
-                <span className="hidden text-left xl:block pr-1">
-                  <span className="block max-w-[110px] truncate text-xs font-semibold text-ink">
+              {userProfile ? (
+                <button
+                  type="button"
+                  onClick={handleProfileClick}
+                  className="inline-flex h-11 items-center gap-2 border border-ink bg-paper px-2.5 text-sm font-bold text-ink transition-colors duration-[180ms] hover:bg-ink/5"
+                  aria-label={`${userProfile.ign || userProfile.username} profile`}
+                >
+                  <UserAvatar
+                    src={userProfile.avatar_url}
+                    name={userProfile.ign || userProfile.username}
+                    size="xs"
+                    className="h-6 w-6"
+                  />
+                  <span className="hidden max-w-[90px] truncate sm:inline">
                     {userProfile.ign || userProfile.username}
                   </span>
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-brand-bright">
-                    {userProfile.role === 'admin' ? 'Admin' : 'Player'}
-                  </span>
-                </span>
-              </button>
-            ) : authLoading ? (
-              <span className="h-9 w-9 animate-pulse rounded-full border border-line bg-surface-2" />
-            ) : (
-              <div className="hidden sm:block">
+                </button>
+              ) : authLoading ? (
+                <span className="h-11 w-11 border border-rule bg-surface" />
+              ) : (
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="btn-primary !min-h-9 !py-0 !px-3.5 text-xs"
+                  className="inline-flex h-11 items-center gap-1.5 border border-ink bg-ink px-3.5 text-sm font-bold text-paper transition-colors duration-[180ms] hover:bg-paper hover:text-ink"
                 >
-                  <User size={14} />
-                  Sign in
+                  <User size={15} />
+                  <span>Sign in</span>
                 </button>
-              </div>
-            )}
+              )}
 
-            <div className="xl:hidden">
               <button
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
-                className="neu-circle h-9 w-9 text-ink"
+                className="inline-grid h-11 w-11 place-items-center border border-ink bg-paper text-ink transition-colors duration-[180ms] hover:bg-ink hover:text-paper"
                 aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={menuOpen}
                 aria-controls="mobile-navigation"
               >
-                {menuOpen ? <X size={18} /> : <Menu size={18} />}
+                {menuOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Desktop Unified Bar (>= 1024px): everything inside top & bottom rules at uniform h-11 */}
+        <div className="hidden bg-paper pt-2 lg:block">
+          <div className="border-y border-rule-nav bg-paper">
+            <div className="site-container flex h-[60px] items-center justify-between gap-4">
+              <Link
+                href="/"
+                className="group flex h-11 shrink-0 items-center gap-2.5"
+                aria-label="ELITE ಕನ್ನಡಿಗ home"
+              >
+                <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden border border-ink bg-paper">
+                  <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+                </span>
+                <span className="flex items-baseline gap-1.5 leading-none">
+                  <span className="text-[18px] font-extrabold tracking-[-0.025em] text-ink xl:text-[20px]">
+                    ELITE
+                  </span>
+                  <span className="font-kannada text-[16px] font-bold text-brand-red xl:text-[18px]">
+                    ಕನ್ನಡಿಗ
+                  </span>
+                </span>
+              </Link>
+
+              <nav
+                className="flex h-11 items-center gap-4 xl:gap-6 2xl:gap-7"
+                aria-label="Primary"
+              >
+                {navItems.map((item) => {
+                  const isActive =
+                    item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.path}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`inline-flex h-11 items-center gap-1.5 border-b-2 text-[14px] leading-none whitespace-nowrap transition-colors duration-[180ms] xl:text-[15.5px] ${
+                        isActive
+                          ? 'border-brand-red font-bold text-brand-red'
+                          : 'border-transparent font-semibold text-ink hover:text-brand-red'
+                      }`}
+                    >
+                      {item.isLive && (
+                        <span
+                          className={`h-2 w-2 shrink-0 ${
+                            isActive ? 'bg-brand-red' : 'bg-ink'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{item.name}</span>
+                    </Link>
+                  )
+                })}
+              </nav>
+
+              <div className="flex h-11 shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  className="inline-flex h-11 w-11 items-center justify-center gap-2 border border-rule bg-paper text-sm font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-surface xl:w-auto xl:px-3.5"
+                  aria-label="Search site"
+                >
+                  <Search size={16} />
+                  <span className="hidden xl:inline">Search</span>
+                </button>
+
+                {userProfile ? (
+                  <div className="flex h-11 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleProfileClick}
+                      className="inline-flex h-11 items-center gap-2.5 border border-ink bg-paper px-2.5 text-left transition-colors duration-[180ms] hover:bg-ink/5 xl:px-3"
+                      title={`${userProfile.ign || userProfile.username} profile`}
+                    >
+                      <UserAvatar
+                        src={userProfile.avatar_url}
+                        name={userProfile.ign || userProfile.username}
+                        size="xs"
+                        className="h-7 w-7"
+                      />
+                      <span className="min-w-0">
+                        <span className="block max-w-[110px] truncate text-sm font-bold leading-tight text-ink xl:max-w-[130px]">
+                          {userProfile.ign || userProfile.username}
+                        </span>
+                        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] leading-none text-cobalt">
+                          {userProfile.role === 'admin' ? 'Admin' : 'Player'}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="inline-flex h-11 w-11 items-center justify-center gap-1.5 border border-ink bg-paper text-xs font-bold uppercase tracking-[0.06em] text-ink transition-colors duration-[180ms] hover:border-brand-red hover:bg-brand-red hover:text-paper xl:w-auto xl:px-3"
+                      aria-label="Log out"
+                      title="Log out"
+                    >
+                      <LogOut size={15} />
+                      <span className="hidden xl:inline">Logout</span>
+                    </button>
+                  </div>
+                ) : authLoading ? (
+                  <span className="h-11 w-28 border border-rule bg-surface" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalOpen(true)}
+                    className="inline-flex h-11 items-center gap-2 border border-ink bg-ink px-4 text-sm font-bold text-paper transition-colors duration-[180ms] hover:bg-paper hover:text-ink"
+                  >
+                    <User size={15} />
+                    <span>Sign in</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </header>
 
+      {/* Full-screen Mobile Menu below 64px bar */}
       {menuOpen && (
-        <>
-          <button
-            type="button"
-            className="fixed inset-0 z-40 bg-canvas/60 backdrop-blur-sm xl:hidden"
-            aria-label="Close navigation menu"
-            onClick={() => setMenuOpen(false)}
-          />
-          <div
-            id="mobile-navigation"
-            className="fixed inset-x-0 top-14 z-40 max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-line bg-canvas px-4 pb-4 pt-2.5 sm:top-[68px] sm:max-h-[calc(100dvh-4.25rem)] lg:top-[72px] lg:max-h-[calc(100dvh-4.5rem)] xl:hidden"
-          >
+        <div
+          id="mobile-navigation"
+          className="fixed inset-x-0 bottom-0 top-16 z-[98] flex flex-col justify-between overflow-y-auto border-t border-ink bg-paper p-4 lg:hidden"
+        >
+          <div>
             <button
               type="button"
               onClick={() => {
                 setMenuOpen(false)
                 setSearchOpen(true)
               }}
-              className="mb-1.5 flex min-h-9 w-full items-center gap-2.5 rounded-lg border border-line bg-surface px-3 text-xs sm:text-sm text-ink-muted"
+              className="mb-4 flex min-h-[46px] w-full items-center gap-3 border border-input-border bg-paper px-3 text-base font-medium text-muted transition-colors hover:border-ink hover:text-ink"
             >
-              <Search size={15} />
-              Search the arena
+              <Search size={18} />
+              <span>Search the arena...</span>
             </button>
 
-            <nav aria-label="Mobile">
+            <nav aria-label="Mobile" className="border-t border-rule">
               {navItems.map((item) => {
                 const isActive =
                   item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)
@@ -337,35 +407,54 @@ export function Navbar() {
                     href={item.path}
                     onClick={() => setMenuOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`flex min-h-10 items-center justify-between border-b border-line-subtle px-1 text-xs sm:text-sm font-semibold tracking-[0.12em] ${
-                      isActive ? 'text-ink' : 'text-ink-muted'
+                    className={`flex items-center justify-between border-b border-rule py-4 text-[28px] leading-[32px] tracking-[-0.02em] ${
+                      isActive ? 'font-extrabold text-brand-red' : 'font-bold text-ink'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      {item.isLive && <span className="live-dot h-1.5 w-1.5" />}
+                    <span className="flex items-center gap-3">
+                      {item.isLive && (
+                        <span
+                          className={`h-2.5 w-2.5 shrink-0 ${
+                            isActive ? 'bg-brand-red' : 'bg-ink'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
                       {item.name}
                     </span>
-                    <ChevronRight
-                      size={16}
-                      className={isActive ? 'text-brand-bright' : 'text-ink-subtle'}
-                    />
+                    <ArrowRight size={20} className={isActive ? 'text-brand-red' : 'text-ink'} />
                   </Link>
                 )
               })}
             </nav>
+          </div>
 
+          <div className="mt-6 border-t border-ink pt-4">
             {userProfile ? (
-              <div className="mt-4 flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-3">
-                <span className="min-w-0 text-xs text-ink-subtle">
-                  Signed in as{' '}
-                  <strong className="block truncate text-sm font-semibold text-ink">
-                    {userProfile.ign || userProfile.username}
-                  </strong>
-                </span>
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleProfileClick}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <UserAvatar
+                    src={userProfile.avatar_url}
+                    name={userProfile.ign || userProfile.username}
+                    size="sm"
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-base font-bold text-ink">
+                      {userProfile.ign || userProfile.username}
+                    </span>
+                    <span className="block text-xs font-bold uppercase tracking-wider text-cobalt">
+                      Open {userProfile.role === 'admin' ? 'Admin console' : 'Player HQ'}
+                    </span>
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="btn-danger btn-sm"
+                  className="btn-danger btn-sm shrink-0"
                 >
                   Log out
                 </button>
@@ -377,19 +466,20 @@ export function Navbar() {
                   setMenuOpen(false)
                   setAuthModalOpen(true)
                 }}
-                className="btn-primary mt-4 w-full"
+                className="btn-primary w-full"
               >
-                <User size={16} />
+                <User size={18} />
                 Sign in / Register
               </button>
             )}
           </div>
-        </>
+        </div>
       )}
 
+      {/* Search Overlay */}
       {searchOpen && (
         <div
-          className="modal-overlay items-start pt-14 sm:pt-24"
+          className="modal-overlay items-start pt-16 sm:pt-24"
           role="dialog"
           aria-modal="true"
           aria-label="Search ELITE Kannada"
@@ -397,31 +487,31 @@ export function Navbar() {
             if (event.currentTarget === event.target) setSearchOpen(false)
           }}
         >
-          <div className="modal-panel max-w-xl p-0">
-            <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-              <Search size={18} className="shrink-0 text-ink-subtle" />
+          <div className="dropdown-frame w-full max-w-xl bg-paper">
+            <div className="flex items-center gap-3 border-b border-ink px-4 py-3">
+              <Search size={18} className="shrink-0 text-ink" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search pages, tournaments, players..."
-                className="h-10 w-full border-0 bg-transparent px-0 text-sm text-ink shadow-none focus:shadow-none"
+                className="h-10 w-full border-0 bg-paper px-0 text-base font-medium text-ink placeholder:text-placeholder focus:outline-none"
                 autoFocus
                 aria-label="Search"
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
-                className="btn-ghost h-9 w-9 shrink-0 px-0"
+                className="inline-grid h-11 w-11 shrink-0 place-items-center border border-transparent text-ink transition-colors hover:border-ink hover:bg-surface"
                 aria-label="Close search"
               >
                 <X size={18} />
               </button>
             </div>
-            <div className="max-h-[50vh] overflow-y-auto p-2">
+            <div className="max-h-[55vh] divide-y divide-rule overflow-y-auto">
               {filteredLinks.length === 0 ? (
-                <p className="px-3 py-8 text-center text-sm text-ink-subtle">
-                  No pages match “{searchQuery}”.
+                <p className="px-4 py-10 text-center text-sm text-muted">
+                  No pages match &ldquo;{searchQuery}&rdquo;.
                 </p>
               ) : (
                 filteredLinks.map((item) => (
@@ -429,24 +519,24 @@ export function Navbar() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setSearchOpen(false)}
-                    className="flex items-center justify-between gap-4 rounded-lg px-3 py-3 transition-colors hover:bg-surface-2"
+                    className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-surface"
                   >
                     <span>
-                      <span className="block text-sm font-semibold text-ink">
+                      <span className="block text-base font-bold text-ink">
                         {item.label}
                       </span>
-                      <span className="mt-0.5 block text-xs text-ink-subtle">
+                      <span className="mt-0.5 block text-sm text-muted">
                         {item.description}
                       </span>
                     </span>
-                    <ChevronRight size={16} className="shrink-0 text-ink-subtle" />
+                    <ArrowRight size={16} className="shrink-0 text-ink" />
                   </Link>
                 ))
               )}
             </div>
-            <div className="border-t border-line px-4 py-2.5">
-              <p className="text-xs text-ink-subtle">
-                Tip: use the page search on Tournaments to filter live events.
+            <div className="border-t border-rule bg-surface px-4 py-3">
+              <p className="text-xs font-medium text-muted">
+                Tip: use the filter chips on Tournaments to filter live events. Press Esc to close.
               </p>
             </div>
           </div>

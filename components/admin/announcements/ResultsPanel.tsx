@@ -181,7 +181,7 @@ export function ResultsPanel({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard icon={Users} label="Teams" value={String(activeTeams.length)} />
         <SummaryCard icon={ClipboardList} label="Matches" value={String(totalMatches)} />
@@ -191,11 +191,11 @@ export function ResultsPanel({
 
       {/* 1. Points Table & Standings (Top) */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <p className="eyebrow flex items-center gap-2">
-            <Trophy size={13} className="text-brand-bright" /> Points Table & Standings
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+            <Trophy size={14} className="text-brand-red" /> Points Table &amp; Standings
           </p>
-          <p className="text-xs font-bold uppercase tracking-widest text-ink-subtle">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
             Win = {season.win_points} pts · Tie-breaker: 1. Points → 2. Least Rounds Lost
           </p>
         </div>
@@ -204,16 +204,16 @@ export function ResultsPanel({
 
         {/* Finalize Button - Displayed when all spins and rounds finish or if already finalized */}
         {totalMatches > 0 && completedMatches >= totalMatches ? (
-          <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-brand bg-brand-muted p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-start justify-between gap-4 border border-ink border-l-4 border-l-brand-red bg-surface p-4 sm:flex-row sm:items-center sm:p-5">
             <div className="flex items-start gap-3">
-              <div className="rounded-md border border-brand bg-brand/15 p-2.5 text-brand-bright">
-                <Trophy size={22} />
+              <div className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                <Trophy size={20} />
               </div>
               <div>
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-brand-bright flex items-center gap-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-brand-red">
                   All Spins &amp; Tournament Rounds Finished ({completedMatches}/{totalMatches} Complete)
                 </h4>
-                <p className="text-xs text-ink-muted">
+                <p className="mt-0.5 text-xs text-muted">
                   {playoffBracket
                     ? 'Playoff bracket generated. Top 6 teams are competing in the IPL-style knockout.'
                     : 'All matches have been played. Click Finalize to select the Top 6 teams and launch the IPL Playoff Bracket.'}
@@ -225,20 +225,23 @@ export function ResultsPanel({
               {playoffBracket ? (
                 <>
                   <button
+                    type="button"
                     onClick={() => setFinalizeModalOpen(true)}
                     className="btn-secondary btn-sm w-full sm:w-auto"
                   >
                     Re-finalize top 6
                   </button>
                   <button
+                    type="button"
                     onClick={onOpenPlayoffs}
-                    className="btn-primary btn-sm w-full whitespace-nowrap sm:w-auto"
+                    className="btn-cobalt btn-sm w-full whitespace-nowrap sm:w-auto"
                   >
                     <Trophy size={13} /> View playoff graph
                   </button>
                 </>
               ) : (
                 <button
+                  type="button"
                   onClick={() => setFinalizeModalOpen(true)}
                   className="btn-primary w-full sm:w-auto"
                 >
@@ -248,41 +251,44 @@ export function ResultsPanel({
             </div>
           </div>
         ) : playoffBracket ? (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border border-line-strong bg-surface-3 p-4 rounded">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 size={18} className="text-ink shrink-0" />
+          <div className="flex flex-col items-center justify-between gap-3 border border-ink border-l-4 border-l-cobalt bg-surface p-4 sm:flex-row">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 size={18} className="shrink-0 text-cobalt" />
               <div>
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-ink">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-ink">
                   Playoffs Active ({completedMatches}/{totalMatches} matches finished)
                 </h4>
-                <p className="text-xs text-ink-muted">
+                <p className="text-xs text-muted">
                   Top 6 teams have already been finalized into the IPL Playoff Tree.
                 </p>
               </div>
             </div>
             <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
               <button
+                type="button"
                 onClick={() => setFinalizeModalOpen(true)}
                 className="btn-secondary btn-sm w-full sm:w-auto"
               >
                 Re-finalize
               </button>
               <button
+                type="button"
                 onClick={onOpenPlayoffs}
-                className="btn-primary btn-sm w-full whitespace-nowrap sm:w-auto"
+                className="btn-cobalt btn-sm w-full whitespace-nowrap sm:w-auto"
               >
                 <Trophy size={13} /> View playoff graph
               </button>
             </div>
           </div>
         ) : totalMatches > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border border-line-subtle bg-surface p-3 text-xs text-ink-subtle rounded">
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-rule bg-surface p-3.5 text-xs text-muted">
             <span>
               Tournament in progress: <strong className="text-ink">{completedMatches} / {totalMatches}</strong> matches finished.
-              The <strong className="text-brand-bright">Finalize</strong> button will appear once all spins and rounds finish.
+              The <strong className="text-brand-red">Finalize</strong> button will appear once all spins and rounds finish.
             </span>
             {standings.length >= 2 && (
               <button
+                type="button"
                 onClick={() => setFinalizeModalOpen(true)}
                 className="btn-secondary btn-sm"
                 title="Preview finalization before all matches finish"
@@ -312,17 +318,17 @@ export function ResultsPanel({
       />
 
       {/* 3. Match Results (Bottom) */}
-      <div className="border border-line-subtle bg-surface-2 p-4">
-        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-ink">
-            <BarChart3 size={15} className="text-brand-bright" /> Match Results
+      <div className="border border-ink bg-paper p-4 sm:p-5">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+            <BarChart3 size={15} className="text-brand-red" /> Match Results
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={roundFilter}
               onChange={(event) => setRoundFilter(event.target.value)}
-              className="border border-line bg-surface px-3 py-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-ink focus:border-brand focus:outline-none"
+              className="field !w-auto text-xs font-bold uppercase tracking-wider sm:text-sm"
             >
               <option value="all">All Rounds</option>
               {rounds.map((round) => (
@@ -333,19 +339,19 @@ export function ResultsPanel({
             </select>
 
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 text-ink-subtle" size={15} />
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={15} />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search team or match…"
-                className="w-52 border border-line bg-surface-2 py-2 pl-9 pr-3 text-xs sm:text-sm text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                className="field w-52 pl-9 text-xs sm:text-sm"
               />
             </div>
           </div>
         </div>
 
         {matchPairings.length === 0 ? (
-          <div className="border border-line-subtle p-8 text-center text-sm text-ink-subtle">
+          <div className="border border-rule bg-surface p-8 text-center text-sm text-muted">
             No locked pairings yet. Use the Spin Wheel tab to reveal and lock matches first.
           </div>
         ) : (
@@ -380,11 +386,11 @@ function SummaryCard({
   value: string
 }) {
   return (
-    <div className="border border-line-subtle bg-surface-2 p-4 shadow-sm">
-      <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-ink-subtle">
-        <Icon size={14} className="text-brand-bright" /> {label}
+    <div className="border border-ink bg-paper p-4">
+      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-muted">
+        <Icon size={14} className="text-brand-red" /> {label}
       </p>
-      <p className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-ink">{value}</p>
+      <p className="mt-1.5 font-sans text-2xl font-bold text-ink tabular-nums sm:text-3xl">{value}</p>
     </div>
   )
 }
@@ -509,31 +515,31 @@ function MatchResultRow({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`border p-3 transition-colors ${
-        saved ? 'border-line-strong bg-surface-3' : 'border-line-subtle bg-surface-2'
+      className={`border p-4 transition-colors ${
+        saved ? 'border-ink border-l-4 border-l-cobalt bg-surface' : 'border-rule bg-paper'
       }`}
     >
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3.5">
         {/* Header row: Match code + saved details */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs tracking-wider text-brand-bright font-bold">
+            <span className="font-mono text-xs font-bold tracking-wider text-cobalt">
               {pairing.label || `R${pairing.round_number}-M${pairing.match_number}`}
             </span>
             {saved && (
-              <span className="inline-flex items-center gap-1 border border-line-strong bg-surface-3 px-1.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-ink">
-                <CheckCircle2 size={9} /> Saved
+              <span className="badge badge-cobalt">
+                <CheckCircle2 size={10} /> Saved
               </span>
             )}
           </div>
 
           {saved && result && (
-            <div className="flex items-center gap-2 text-xs text-ink-subtle">
-              <span className="font-bold text-ink">
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="font-bold text-ink tabular-nums">
                 Score: {result.team_a_score} – {result.team_b_score}
               </span>
               <span>•</span>
-              <span className="text-brand-bright font-bold">
+              <span className="font-bold text-brand-red tabular-nums">
                 Rounds Lost: {result.team_a_rounds_lost ?? 0} – {result.team_b_rounds_lost ?? 0}
               </span>
             </div>
@@ -541,53 +547,49 @@ function MatchResultRow({
         </div>
 
         {/* Inputs layout */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto_1fr] items-center">
+        <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_auto_1fr]">
           {/* Team A */}
           <div className="flex flex-col md:items-end">
-            <span className="truncate text-xs font-extrabold text-ink">{teamAName}</span>
-            <span className="text-xs uppercase tracking-wider text-ink-subtle">Team A</span>
+            <span className="truncate text-sm font-bold text-ink">{teamAName}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">Team A</span>
           </div>
 
           {/* Central inputs for Rounds Lost & Score */}
-          <div className="flex flex-col items-center gap-2 bg-canvas/40 border border-line-subtle p-2.5">
+          <div className="flex flex-col items-center gap-2 border border-ink bg-surface p-3">
             {/* Rounds Lost Input Row */}
             <div className="flex flex-col items-center">
               <div className="flex items-center gap-2">
-                <div className="text-center">
-                  <input
-                    type="number"
-                    min={0}
-                    value={roundsLostA}
-                    onChange={(event) => {
-                      setRoundsLostA(event.target.value)
-                      setError('')
-                    }}
-                    placeholder="0"
-                    className="w-14 border border-brand bg-surface px-1 py-1 text-center font-display text-sm font-extrabold text-brand-bright focus:border-brand focus:outline-none"
-                  />
-                </div>
-                <span className="text-xs font-extrabold text-ink-subtle uppercase tracking-widest">lost</span>
-                <div className="text-center">
-                  <input
-                    type="number"
-                    min={0}
-                    value={roundsLostB}
-                    onChange={(event) => {
-                      setRoundsLostB(event.target.value)
-                      setError('')
-                    }}
-                    placeholder="0"
-                    className="w-14 border border-brand bg-surface px-1 py-1 text-center font-display text-sm font-extrabold text-brand-bright focus:border-brand focus:outline-none"
-                  />
-                </div>
+                <input
+                  type="number"
+                  min={0}
+                  value={roundsLostA}
+                  onChange={(event) => {
+                    setRoundsLostA(event.target.value)
+                    setError('')
+                  }}
+                  placeholder="0"
+                  className="field w-16 !px-2 !py-1.5 text-center font-sans text-sm font-bold text-brand-red"
+                />
+                <span className="text-[11px] font-bold uppercase tracking-widest text-muted">lost</span>
+                <input
+                  type="number"
+                  min={0}
+                  value={roundsLostB}
+                  onChange={(event) => {
+                    setRoundsLostB(event.target.value)
+                    setError('')
+                  }}
+                  placeholder="0"
+                  className="field w-16 !px-2 !py-1.5 text-center font-sans text-sm font-bold text-brand-red"
+                />
               </div>
-              <span className="mt-1 text-xs font-extrabold uppercase tracking-wider text-brand-bright">
+              <span className="mt-1 text-[11px] font-bold uppercase tracking-wider text-brand-red">
                 Rounds Lost (e.g. 4 – 7)
               </span>
             </div>
 
             {/* Score / Points Input Row */}
-            <div className="flex flex-col items-center border-t border-line-subtle pt-2 w-full">
+            <div className="flex w-full flex-col items-center border-t border-rule pt-2">
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -598,9 +600,9 @@ function MatchResultRow({
                     setError('')
                   }}
                   placeholder={winnerId === pairing.team_a_id ? String(winPoints || 3) : '0'}
-                  className="w-14 border border-line bg-surface px-1 py-1 text-center font-display text-sm font-extrabold text-ink focus:border-brand focus:outline-none"
+                  className="field w-16 !px-2 !py-1.5 text-center font-sans text-sm font-bold text-ink"
                 />
-                <span className="text-xs font-bold text-ink-subtle">–</span>
+                <span className="text-xs font-bold text-muted">–</span>
                 <input
                   type="number"
                   min={0}
@@ -610,10 +612,10 @@ function MatchResultRow({
                     setError('')
                   }}
                   placeholder={winnerId === pairing.team_b_id ? String(winPoints || 3) : '0'}
-                  className="w-14 border border-line bg-surface px-1 py-1 text-center font-display text-sm font-extrabold text-ink focus:border-brand focus:outline-none"
+                  className="field w-16 !px-2 !py-1.5 text-center font-sans text-sm font-bold text-ink"
                 />
               </div>
-              <span className="mt-1 text-xs font-bold uppercase tracking-wider text-ink-subtle">
+              <span className="mt-1 text-[11px] font-bold uppercase tracking-wider text-muted">
                 Match Points / Score
               </span>
             </div>
@@ -621,15 +623,15 @@ function MatchResultRow({
 
           {/* Team B */}
           <div className="flex flex-col md:items-start">
-            <span className="truncate text-xs font-extrabold text-ink">{teamBName}</span>
-            <span className="text-xs uppercase tracking-wider text-ink-subtle">Team B</span>
+            <span className="truncate text-sm font-bold text-ink">{teamBName}</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">Team B</span>
           </div>
         </div>
 
         {/* Winner selection & Action buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-widest text-ink-subtle">Winner:</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-muted">Winner:</span>
             {[
               { id: pairing.team_a_id, name: teamAName },
               { id: pairing.team_b_id, name: teamBName },
@@ -641,11 +643,7 @@ function MatchResultRow({
                   setManualWinner(team.id)
                   setError('')
                 }}
-                className={`border px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider transition ${
-                  winnerId === team.id
-                    ? 'border-line-strong bg-surface-3 text-ink'
-                    : 'border-line text-ink-subtle hover:border-line-strong hover:text-ink'
-                }`}
+                className={winnerId === team.id ? 'chip-active !min-h-8 !py-1 !text-xs' : 'chip !min-h-8 !py-1 !text-xs'}
               >
                 {winnerId === team.id && '✓ '}
                 {team.name}
@@ -657,26 +655,26 @@ function MatchResultRow({
             <button
               type="submit"
               disabled={saving || busy}
-              className="bg-brand px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-ink transition hover:bg-brand disabled:opacity-50"
+              className="btn-primary btn-sm"
             >
-              {saving ? 'Saving…' : saved ? 'Update Result' : 'Save Result'}
+              {saving ? 'Saving…' : saved ? 'Update result' : 'Save result'}
             </button>
             {saved && (
               <button
                 type="button"
                 onClick={onDelete}
-                className="border border-line-subtle p-1.5 text-ink-subtle transition hover:border-brand hover:text-brand-bright"
+                className="btn-danger btn-icon !h-9 !w-9"
                 title="Delete result"
               >
-                <Trash2 size={12} />
+                <Trash2 size={14} />
               </button>
             )}
           </div>
         </div>
 
         {error && (
-          <p className="flex items-center gap-1.5 text-xs text-brand-bright">
-            <AlertCircle size={11} /> {error}
+          <p className="flex items-center gap-1.5 text-xs font-medium text-brand-red">
+            <AlertCircle size={12} /> {error}
           </p>
         )}
       </div>

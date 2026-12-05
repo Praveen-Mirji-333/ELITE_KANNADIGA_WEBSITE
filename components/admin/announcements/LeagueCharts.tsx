@@ -12,16 +12,16 @@ interface LeagueChartsProps {
   winPoints: number
 }
 
-// Red and neutral only, with enough contrast to distinguish series.
+// High-contrast design.md editorial ink/brand palette for light canvas.
 const COLORS = [
-  '#FF5A57',
-  '#F5F7FA',
-  '#D3100E',
-  '#A0A7B3',
-  '#FF8A88',
-  '#7B8494',
-  '#8F0B0A',
-  '#C7CDD6',
+  '#ED1C24',
+  '#2B59FF',
+  '#000000',
+  '#4E4E4E',
+  '#B7141B',
+  '#1C3FB8',
+  '#7A7A7A',
+  '#242424',
 ]
 
 export function LeagueCharts({ standings, pairings, results, maxRound, winPoints }: LeagueChartsProps) {
@@ -73,55 +73,60 @@ export function LeagueCharts({ standings, pairings, results, maxRound, winPoints
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <div className="rounded-lg border border-line-subtle bg-surface-2 p-4">
-        <p className="mb-4 flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-ink-subtle">
-          <BarChart3 size={13} className="text-brand-bright" /> Points by team
+      <div className="border border-ink bg-paper p-5">
+        <p className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+          <BarChart3 size={14} className="text-brand-red" /> Points by team
         </p>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {standings.map((row) => (
-            <div key={row.teamId} className="flex items-center gap-2 sm:gap-3">
-              <span className="w-5 shrink-0 text-right font-mono text-xs text-ink-subtle">{row.rank}</span>
-              <span className="w-24 shrink-0 truncate text-xs font-bold text-ink-muted sm:w-44">{row.teamName}</span>
-              <div className="h-4 min-w-0 flex-1 rounded-sm bg-canvas/70">
+            <div key={row.teamId} className="flex items-center gap-3">
+              <span className="w-5 shrink-0 text-right font-mono text-xs text-muted tabular-nums">
+                {row.rank}
+              </span>
+              <span className="w-24 shrink-0 truncate text-xs font-bold text-ink sm:w-44">
+                {row.teamName}
+              </span>
+              <div className="h-4 min-w-0 flex-1 border border-rule bg-surface">
                 <div
-                  className="h-full transition-[width] duration-500"
+                  className="h-full transition-[width] duration-300"
                   style={{
                     width: `${Math.max((row.points / maxPoints) * 100, row.points > 0 ? 4 : 0)}%`,
                     backgroundColor:
                       row.rank === 1
-                        ? '#FF5A57'
+                        ? '#ED1C24'
                         : row.rank === 2
-                          ? '#F5F7FA'
+                          ? '#2B59FF'
                           : row.rank === 3
-                            ? '#D3100E'
-                            : '#343A45',
-                    opacity: row.rank <= 3 ? 1 : 0.8,
+                            ? '#000000'
+                            : '#4E4E4E',
                   }}
                 />
               </div>
-              <span className="w-10 shrink-0 text-right font-display text-xs font-extrabold text-ink">{row.points}</span>
+              <span className="w-10 shrink-0 text-right font-sans text-xs font-bold text-ink tabular-nums">
+                {row.points}
+              </span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="rounded-lg border border-line-subtle bg-surface-2 p-4">
-        <p className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-ink-subtle">
-          <TrendingUp size={13} className="text-brand-bright" /> Points progression (top 8)
+      <div className="border border-ink bg-paper p-5">
+        <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+          <TrendingUp size={14} className="text-cobalt" /> Points progression (top 8)
         </p>
 
         {progression.series.every((team) => team.total === 0) ? (
-          <div className="flex h-[240px] items-center justify-center text-center text-xs text-ink-subtle">
+          <div className="flex h-[240px] items-center justify-center border border-rule bg-surface text-center text-xs text-muted">
             Enter match results to see the progression graph.
           </div>
         ) : (
           <>
             <ProgressionChart rounds={progression.rounds} series={progression.series} />
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-rule pt-3">
               {progression.series.map((team) => (
-                <span key={team.teamId} className="inline-flex max-w-[180px] items-center gap-1.5 text-xs text-ink-subtle">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
+                <span key={team.teamId} className="inline-flex max-w-[180px] items-center gap-1.5 text-xs font-medium text-ink">
+                  <span className="h-2.5 w-2.5 shrink-0" style={{ backgroundColor: team.color }} />
                   <span className="truncate">{team.name}</span>
                 </span>
               ))}
@@ -170,10 +175,10 @@ function ProgressionChart({
             x2={width - padRight}
             y1={y(value)}
             y2={y(value)}
-            stroke="rgba(255,255,255,0.08)"
+            stroke="#DADADA"
             strokeDasharray="3 4"
           />
-          <text x={padLeft - 6} y={y(value) + 3} textAnchor="end" fill="#7B8494" fontSize="10">
+          <text x={padLeft - 6} y={y(value) + 3} textAnchor="end" fill="#4E4E4E" fontSize="10">
             {value}
           </text>
         </g>
@@ -185,7 +190,7 @@ function ProgressionChart({
           x={x(index)}
           y={height - 8}
           textAnchor="middle"
-          fill="#7B8494"
+          fill="#4E4E4E"
           fontSize="10"
           fontWeight="600"
         >

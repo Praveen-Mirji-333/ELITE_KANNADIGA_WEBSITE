@@ -1790,37 +1790,39 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   ]
 
   return (
-    <div className="admin-dashboard-root fixed inset-0 z-50 flex flex-col overflow-hidden bg-canvas text-ink neu-theme">
-      <div className="relative flex h-full w-full flex-col overflow-hidden bg-canvas">
+    <div className="admin-dashboard-root fixed inset-0 z-[110] flex flex-col overflow-hidden bg-paper text-ink">
+      <div className="relative flex h-full w-full flex-col overflow-hidden bg-paper">
         {/* Header */}
-        <header className="flex h-13 sm:h-16 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b border-line-subtle bg-surface px-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <span className="grid h-8 w-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg border border-brand-border bg-brand-muted text-brand-bright">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-ink bg-paper px-4 sm:h-16 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
               <ShieldCheck size={17} />
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-ink">
+              <h1 className="truncate font-sans text-sm font-bold tracking-tight text-ink">
                 Control center
               </h1>
-              <p className="hidden truncate text-xs text-ink-subtle sm:block">
+              <p className="hidden truncate text-xs text-muted sm:block">
                 ELITE ಕನ್ನಡಿಗ operations
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <div className="hidden sm:block">
-              <span className="badge">Admin</span>
+              <span className="badge badge-ink">Admin</span>
             </div>
             <button
+              type="button"
               onClick={handleLogout}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              className="btn-danger btn-sm"
             >
-              <LogOut size={15} />
-              <span className="hidden sm:inline">Logout</span>
+              <LogOut size={14} />
+              <span>Logout</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="grid h-9 w-9 place-items-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              className="btn-ghost btn-icon"
               aria-label="Close dashboard"
             >
               <X size={19} />
@@ -1831,10 +1833,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
         {/* Global alert */}
         {msg && (
           <div
-            className={`shrink-0 border-b px-4 py-2.5 text-xs font-medium sm:px-6 ${
+            className={`shrink-0 border-b border-ink px-4 py-2.5 text-xs font-bold sm:px-6 ${
               msg.type === 'success'
-                ? 'border-line-strong bg-surface-3 text-ink'
-                : 'border-brand-border bg-brand-muted text-brand-bright'
+                ? 'bg-ink text-paper'
+                : 'bg-brand-red text-paper'
             }`}
             role="status"
           >
@@ -1842,11 +1844,11 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 overflow-hidden bg-canvas">
+        <div className="flex min-h-0 flex-1 overflow-hidden bg-paper">
           {/* Desktop sidebar */}
-          <aside className="hidden w-64 shrink-0 flex-col border-r border-line-subtle bg-surface xl:flex 2xl:w-72">
+          <aside className="hidden w-64 shrink-0 flex-col border-r border-ink bg-surface xl:flex 2xl:w-72">
             <div className="flex-1 overflow-y-auto p-3">
-              <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle">
+              <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
                 Workspace
               </p>
               <nav className="space-y-1" aria-label="Admin sections">
@@ -1856,22 +1858,21 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   return (
                     <button
                       key={tab.id}
+                      type="button"
                       onClick={() => setActiveTab(tab.id as TabType)}
-                      className={`flex w-full items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-xs font-medium transition-colors ${
+                      className={`flex w-full items-center gap-2.5 border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
                         isActive
-                          ? 'bg-brand-muted text-ink'
-                          : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
+                          ? 'border-ink border-l-4 border-l-brand-red bg-paper text-ink'
+                          : 'border-transparent text-muted hover:bg-paper hover:text-ink'
                       }`}
                     >
                       <Icon
                         size={16}
-                        className={
-                          isActive ? 'shrink-0 text-brand-bright' : 'shrink-0 text-ink-subtle'
-                        }
+                        className={isActive ? 'shrink-0 text-brand-red' : 'shrink-0 text-muted'}
                       />
                       <span className="truncate">{tab.label}</span>
                       {'count' in tab && tab.count ? (
-                        <span className="ml-auto rounded bg-brand px-1.5 py-0.5 text-xs font-semibold text-white">
+                        <span className="ml-auto bg-brand-red px-1.5 py-0.5 font-mono text-[10px] font-bold text-paper tabular-nums">
                           {tab.count}
                         </span>
                       ) : null}
@@ -1880,90 +1881,98 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 })}
               </nav>
             </div>
-            <div className="border-t border-line-subtle p-3">
-              <p className="px-3 text-xs text-ink-subtle">Signed in as admin</p>
+            <div className="flex items-center justify-between gap-2 border-t border-rule p-3">
+              <p className="px-2 text-xs font-medium text-muted">Signed in as admin</p>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 border border-ink bg-paper px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-ink transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
+              >
+                <LogOut size={12} />
+                <span>Logout</span>
+              </button>
             </div>
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {/* Mobile / tablet tabs */}
-            <div className="relative shrink-0 border-b border-line-subtle bg-surface xl:hidden">
-              <div className="no-scrollbar flex overflow-x-auto px-1.5 sm:px-2">
+            <div className="relative shrink-0 border-b border-ink bg-surface xl:hidden">
+              <div className="no-scrollbar flex overflow-x-auto px-2">
                 {adminTabs.map((tab) => {
                   const Icon = tab.icon
                   const isActive = activeTab === tab.id
                   return (
                     <button
                       key={tab.id}
+                      type="button"
                       onClick={() => setActiveTab(tab.id as TabType)}
-                      className={`flex shrink-0 items-center gap-1 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-3 text-[11px] sm:text-xs font-semibold transition-colors ${
+                      className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-bold transition-colors ${
                         isActive
-                          ? 'border-brand text-ink'
-                          : 'border-transparent text-ink-subtle hover:text-ink'
+                          ? 'border-brand-red text-ink'
+                          : 'border-transparent text-muted hover:text-ink'
                       }`}
                     >
-                      <Icon size={13} className={isActive ? 'text-brand-bright' : ''} />
+                      <Icon size={13} className={isActive ? 'text-brand-red' : ''} />
                       {tab.label}
                     </button>
                   )
                 })}
               </div>
-              <div
-                className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent"
-                aria-hidden="true"
-              />
             </div>
 
             {/* Main content */}
-            <main className="flex-1 overflow-y-auto p-2.5 sm:p-6 2xl:p-8">
-              <div className="mx-auto w-full max-w-[1600px] space-y-4 sm:space-y-6">
+            <main className="flex-1 overflow-y-auto bg-paper p-4 sm:p-6 2xl:p-8">
+              <div className="mx-auto w-full max-w-[1600px] space-y-6">
           {/* ============================================================ */}
           {/* 1. HOME CMS TAB */}
           {/* ============================================================ */}
           {activeTab === 'HOME_CMS' && (
-            <div className="space-y-4 sm:space-y-6">
+            <div className="space-y-6">
               {/* Add Card Form */}
-              <div className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <h4 className="eyebrow flex items-center gap-2">
-                  <Plus size={14} /> Add home card / stat
+              <div className="space-y-4 border border-ink bg-surface p-4 sm:p-6">
+                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                  <Plus size={14} className="text-brand-red" /> Add home card / stat
                 </h4>
                 <form onSubmit={handleAddHomeCard} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label className="mb-1 block label">TITLE / NAME</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Title / name
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. TOURNAMENT POOL"
                       value={newCardTitle}
                       onChange={(e) => setNewCardTitle(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">STAT NUMBER / VALUE</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Stat number / value
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. ₹5,00,000+"
                       value={newCardNumber}
                       onChange={(e) => setNewCardNumber(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">SUBTITLE / LABEL</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Subtitle / label
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. PRIZES DISTRIBUTED"
                       value={newCardLabel}
                       onChange={(e) => setNewCardLabel(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div className="flex items-end">
-                    <button
-                      type="submit"
-                      className="btn-primary w-full"
-                    >
-                      ADD CARD TO HOME
+                    <button type="submit" className="btn-primary w-full">
+                      Add card to home
                     </button>
                   </div>
                 </form>
@@ -1971,29 +1980,35 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
               {/* Existing Home Cards List with Edit Capability */}
               <div>
-                <h4 className="eyebrow mb-3">EXISTING HOME CARDS & STATS ({homeCards.length})</h4>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <h4 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                  Existing home cards &amp; stats ({homeCards.length})
+                </h4>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {homeCards.map((c) => (
-                    <div key={c.id} className="relative border border-line-subtle bg-surface-2 p-4 flex justify-between items-start">
+                    <div key={c.id} className="relative flex items-start justify-between border border-ink bg-paper p-5">
                       <div>
-                        <p className="font-display text-xl font-extrabold text-ink">{c.stat_number || c.title}</p>
-                        <p className="text-xs font-bold text-ink-subtle">{c.stat_label || c.subtitle}</p>
-                        <p className="mt-2 text-xs tracking-widest text-brand-bright uppercase">Section: {c.section}</p>
+                        <p className="font-display text-2xl tracking-wide text-ink">{c.stat_number || c.title}</p>
+                        <p className="mt-1 text-xs font-bold text-muted">{c.stat_label || c.subtitle}</p>
+                        <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-cobalt">
+                          Section: {c.section}
+                        </p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-1.5">
                         <button
+                          type="button"
                           onClick={() => setEditingHomeCard(c)}
-                          className="text-ink-subtle hover:text-brand-bright"
+                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
                           title="Edit Card"
                         >
-                          <Edit2 size={16} />
+                          <Edit2 size={14} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeleteHomeCard(c.id)}
-                          className="text-ink-subtle hover:text-brand-bright"
+                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
                           title="Delete Card"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
@@ -2004,42 +2019,30 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           )}
 
           {/* ============================================================ */}
-          {/* 2. TOURNAMENTS TAB (CS & BR Split, Custom Prize, Close & Finish) */}
+          {/* 2. TOURNAMENTS TAB */}
           {/* ============================================================ */}
           {activeTab === 'TOURNAMENTS' && (
-            <div className="space-y-4 sm:space-y-6">
+            <div className="space-y-6">
               {/* User Dashboard Live Section Toggle Banner */}
-              <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border border-brand-border bg-gradient-to-r from-brand-muted via-surface to-canvas p-3 sm:p-5 shadow-lg">
+              <div className="flex flex-wrap items-center justify-between gap-4 border border-ink border-l-4 border-l-brand-red bg-surface p-5">
                 <div className="flex items-center gap-3.5">
-                  <div className="relative flex h-3.5 w-3.5 items-center justify-center">
-                    <span
-                      className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                        showLiveSection ? 'bg-brand' : 'bg-surface-3'
-                      }`}
-                    />
-                    <span
-                      className={`relative inline-flex h-3 w-3 rounded-full ${
-                        showLiveSection ? 'bg-brand' : 'bg-surface-3'
-                      }`}
-                    />
-                  </div>
+                  <span
+                    className={`h-3 w-3 shrink-0 ${
+                      showLiveSection ? 'bg-brand-red' : 'border border-ink bg-paper'
+                    }`}
+                    aria-hidden="true"
+                  />
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-display text-sm font-extrabold uppercase tracking-wider text-ink">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-sans text-sm font-bold uppercase tracking-wider text-ink">
                         User Dashboard Live Section
                       </h4>
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider ${
-                          showLiveSection
-                            ? 'border border-line-strong bg-surface-3 text-ink'
-                            : 'border border-line-subtle bg-surface-2 text-ink-subtle'
-                        }`}
-                      >
-                        {showLiveSection ? '● VISIBLE TO USERS' : '○ HIDDEN FROM USERS'}
+                      <span className={`badge ${showLiveSection ? 'badge-brand' : 'badge-ink'}`}>
+                        {showLiveSection ? 'Visible to users' : 'Hidden from users'}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-ink-muted">
-                      When enabled, users will see the 🔴 LIVE ARENA tab in their dashboard displaying the real-time points table and open registrations.
+                    <p className="mt-1 text-xs text-muted">
+                      When enabled, users will see the LIVE ARENA tab in their dashboard displaying the real-time points table and open registrations.
                     </p>
                   </div>
                 </div>
@@ -2049,7 +2052,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     <select
                       value={liveTourneyId}
                       onChange={(e) => handleSetLiveTournament(e.target.value)}
-                      className="border border-line bg-surface px-3 py-2 text-xs font-bold text-ink focus:border-brand focus:outline-none"
+                      className="field !w-auto text-xs font-bold"
                       title="Featured Tournament for Live Section"
                     >
                       <option value="">Auto-Detect Active Tournament</option>
@@ -2064,40 +2067,40 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   <button
                     type="button"
                     onClick={handleToggleLiveSection}
-                    className={`px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-all shadow-md ${
-                      showLiveSection
-                        ? 'bg-brand hover:bg-brand text-ink border border-brand shadow-brand/20'
-                        : 'bg-surface-3 hover:bg-surface-3 text-ink border border-line-strong shadow-black/20'
-                    }`}
+                    className={showLiveSection ? 'btn-danger btn-sm' : 'btn-primary btn-sm'}
                   >
-                    {showLiveSection ? 'HIDE LIVE SECTION' : 'SHOW LIVE SECTION'}
+                    {showLiveSection ? 'Hide live section' : 'Show live section'}
                   </button>
                 </div>
               </div>
 
               {/* Create Tournament Form */}
-              <form onSubmit={handleCreateTournament} className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <h4 className="eyebrow flex items-center gap-2">
-                  <Plus size={14} /> ANNOUNCE NEW TOURNAMENT
+              <form onSubmit={handleCreateTournament} className="space-y-4 border border-ink bg-surface p-5">
+                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                  <Plus size={14} className="text-brand-red" /> Announce new tournament
                 </h4>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block label">TOURNAMENT TITLE *</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Tournament title *
+                    </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. ELITE CHAMPIONSHIP S4"
                       value={newTourneyTitle}
                       onChange={(e) => setNewTourneyTitle(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">GAME MODE *</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Game mode *
+                    </label>
                     <select
                       value={newTourneyMode}
                       onChange={(e) => setNewTourneyMode(e.target.value)}
-                      className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:outline-none"
+                      className="field text-xs"
                     >
                       <option value="CS SQUAD BATTLE">1. CS SQUAD BATTLE (Clash Squad)</option>
                       <option value="BR SQUAD BATTLE">2. BR SQUAD BATTLE (Battle Royale)</option>
@@ -2107,88 +2110,91 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block label">PRIZE POOL / OFFERS *</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Prize pool / offers *
+                    </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. ₹10,000 OR Free Channel Membership"
                       value={customPrizeText}
                       onChange={(e) => setCustomPrizeText(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-brand-bright">
-                      REGISTRATION CLOSE DATE & TIME
+                    <label className="mb-1 block text-xs font-bold text-brand-red">
+                      REGISTRATION CLOSE DATE &amp; TIME
                     </label>
                     <input
                       type="datetime-local"
                       value={regCloseDate}
                       onChange={(e) => setRegCloseDate(e.target.value)}
-                      className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:outline-none"
+                      className="field text-xs"
                     />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-bold text-ink">
-                      TOURNAMENT START DATE & TIME
+                      TOURNAMENT START DATE &amp; TIME
                     </label>
                     <input
                       type="datetime-local"
                       value={tourneyStartDate}
                       onChange={(e) => setTourneyStartDate(e.target.value)}
-                      className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:outline-none"
+                      className="field text-xs"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block label">TOURNAMENT RULES</label>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                    Tournament rules
+                  </label>
                   <textarea
                     rows={3}
                     value={rulesText}
                     onChange={(e) => setRulesText(e.target.value)}
-                    className="w-full border border-line bg-surface-2 p-3 text-xs text-ink focus:outline-none"
+                    className="field min-h-[88px] py-2.5 text-xs"
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  className="bg-brand px-5 py-2.5 text-xs font-extrabold tracking-widest text-ink hover:bg-brand"
-                >
-                  PUBLISH TOURNAMENT
+                <button type="submit" className="btn-primary">
+                  Publish tournament
                 </button>
               </form>
 
-              {/* Tournament List with Real-time Registrations Count & See Rules */}
+              {/* Tournament List */}
               <div className="space-y-3">
-                <h4 className="eyebrow">EXISTING TOURNAMENTS ({tournaments.length})</h4>
+                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                  Existing tournaments ({tournaments.length})
+                </h4>
                 {tournaments.map((t) => (
                   <div
                     key={t.id}
-                    className="flex flex-col gap-2.5 sm:gap-3 border border-line-subtle bg-surface-2 p-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-4 border border-ink bg-paper p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
                   >
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h5 className="font-display text-lg font-extrabold text-ink">{t.title}</h5>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h5 className="font-sans text-lg font-bold text-ink">{t.title}</h5>
                         <span
-                          className={`px-2 py-0.5 text-xs font-extrabold uppercase ${
+                          className={`badge ${
                             t.status === 'registration_open'
-                              ? 'bg-surface-3 text-ink border border-line-strong'
-                              : t.status === 'full'
-                              ? 'bg-brand-muted text-brand-bright border border-brand'
-                              : 'bg-brand-muted text-brand-bright border border-brand'
+                              ? 'badge-cobalt'
+                              : 'badge-brand'
                           }`}
                         >
                           {t.status.replace('_', ' ')}
                         </span>
                       </div>
-                      <p className="text-xs text-ink-subtle mt-1">
-                        Mode: <strong className="text-ink">{t.game_mode}</strong> • Prize: <strong className="text-brand-bright">{t.prize_pool}</strong> • Registered: <strong className="text-brand-bright">{t.slots_filled || 0} / {t.max_slots} TEAMS</strong>
+                      <p className="mt-1 text-xs text-muted">
+                        Mode: <strong className="text-ink">{t.game_mode}</strong> • Prize:{' '}
+                        <strong className="text-brand-red">{t.prize_pool}</strong> • Registered:{' '}
+                        <strong className="text-cobalt">{t.slots_filled || 0} / {t.max_slots} TEAMS</strong>
                       </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted">
                         <span>Reg Closes: {t.registration_end ? new Date(t.registration_end).toLocaleString() : 'Open until full'}</span>
                         <span>• Starts: {new Date(t.tournament_start).toLocaleString()}</span>
                       </div>
@@ -2196,33 +2202,35 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
                     <div className="flex flex-wrap items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => setRulesModalTourney(t)}
-                        className="flex items-center gap-1 border border-brand bg-brand-muted px-3 py-1.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink"
+                        className="btn-secondary btn-sm"
                       >
-                        <FileText size={13} /> SEE RULES
+                        <FileText size={13} /> See rules
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => handleViewRegistrations(t)}
-                        className="flex items-center gap-1 border border-line bg-surface-3 px-3 py-1.5 text-xs font-bold text-ink hover:border-brand"
+                        className="btn-secondary btn-sm"
                       >
-                        <Users size={14} /> VIEW REGS ({t.slots_filled || 0})
+                        <Users size={13} /> View regs ({t.slots_filled || 0})
                       </button>
 
-                      {/* Admin Direct Register Team Button */}
                       <button
+                        type="button"
                         onClick={() => {
                           setAdminRegTourneyId(t.id)
                           setAdminAddRegModalOpen(true)
                         }}
-                        className="flex items-center gap-1 border border-brand bg-brand-muted px-3 py-1.5 text-xs font-extrabold text-brand-bright hover:bg-brand hover:text-ink transition shadow-sm"
+                        className="btn-cobalt btn-sm"
                         title="Register team directly into this tournament even if registrations are closed"
                       >
-                        <UserPlus size={13} /> + REGISTER TEAM
+                        <UserPlus size={13} /> + Register team
                       </button>
 
-                      {/* Edit Button */}
                       <button
+                        type="button"
                         onClick={() => {
                           if (t.status === 'completed') {
                             handleOpenFinishModal(t)
@@ -2230,57 +2238,55 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             handleOpenEditTournament(t)
                           }
                         }}
-                        className="flex items-center gap-1 border border-brand bg-brand-muted px-3 py-1.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink"
+                        className="btn-secondary btn-sm"
                         title={t.status === 'completed' ? 'Edit Top 3 Teams, Player UIDs & Attached Media' : 'Edit Tournament Card'}
                       >
-                        <Edit2 size={13} /> {t.status === 'completed' ? 'EDIT RESULTS' : 'EDIT'}
+                        <Edit2 size={13} /> {t.status === 'completed' ? 'Edit results' : 'Edit'}
                       </button>
 
-                      {/* Close or Re-Open Registration Button */}
                       {t.status === 'registration_open' ? (
                         <button
+                          type="button"
                           onClick={() => handleCloseRegistration(t.id)}
-                          className="flex items-center gap-1 border border-brand bg-brand-muted px-3 py-1.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink transition"
+                          className="btn-danger btn-sm"
                           title="Close public registration (sets status to FULL)"
                         >
-                          <Lock size={13} /> CLOSE REG
+                          <Lock size={13} /> Close reg
                         </button>
                       ) : t.status !== 'completed' ? (
                         <button
+                          type="button"
                           onClick={() => handleReopenRegistration(t.id)}
-                          className="flex items-center gap-1 border border-line-strong bg-surface-3 px-3 py-1.5 text-xs font-bold text-ink hover:bg-surface-3 hover:text-ink transition"
+                          className="btn-secondary btn-sm"
                           title="Re-open registrations for players"
                         >
-                          <Unlock size={13} /> RE-OPEN REG
+                          <Unlock size={13} /> Re-open reg
                         </button>
                       ) : null}
 
-                      {/* Finish / Edit Results Button */}
                       <button
+                        type="button"
                         onClick={() => handleOpenFinishModal(t)}
-                        className={`flex items-center gap-1 border px-3 py-1.5 text-xs font-bold transition ${
-                          t.status === 'completed'
-                            ? 'border-brand bg-brand-muted text-brand-bright hover:bg-brand hover:text-ink'
-                            : 'border-line-strong bg-surface-3 text-ink hover:bg-surface-3 hover:text-ink'
-                        }`}
+                        className={t.status === 'completed' ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
                       >
                         {t.status === 'completed' ? (
                           <>
-                            <Trophy size={13} /> EDIT RESULTS & TOP 3
+                            <Trophy size={13} /> Edit results &amp; top 3
                           </>
                         ) : (
                           <>
-                            <Flag size={13} /> FINISH & SET TOP 3
+                            <Flag size={13} /> Finish &amp; set top 3
                           </>
                         )}
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => handleDeleteTournament(t.id)}
-                        className="p-1.5 text-ink-subtle hover:text-brand-bright"
+                        className="btn-danger btn-icon !h-9 !w-9"
                         title="Delete Tournament"
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   </div>
@@ -2288,13 +2294,13 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               </div>
 
               {/* Completed Tournament Separate Archives & Non-Admin User Cleanup */}
-              <div className="border border-brand-border bg-surface-2 p-5 space-y-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-line-subtle pb-4">
+              <div className="space-y-5 border border-ink bg-surface p-5">
+                <div className="flex flex-col gap-3 border-b border-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h4 className="eyebrow flex items-center gap-2 text-brand-bright">
-                      <Archive size={15} /> FINISHED TOURNAMENT ARCHIVES &amp; USER CLEANUP
+                    <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
+                      <Archive size={15} /> Finished tournament archives &amp; user cleanup
                     </h4>
-                    <p className="text-xs text-ink-subtle mt-1">
+                    <p className="mt-1 text-xs text-muted">
                       Finished tournaments (Season 1, Season 2, etc.) are stored separately with all teams, Top 3 podiums, media &amp; standings so user results never break when cleaning dummy user accounts.
                     </p>
                   </div>
@@ -2303,24 +2309,24 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     type="button"
                     disabled={archivingTourneyId !== null}
                     onClick={handleArchiveAllCompleted}
-                    className="btn-secondary px-3 py-2 text-xs font-bold uppercase shrink-0"
+                    className="btn-secondary btn-sm shrink-0"
                   >
                     <RefreshCw size={13} className={archivingTourneyId === 'all' ? 'animate-spin' : ''} />
-                    {archivingTourneyId === 'all' ? 'ARCHIVING...' : 'ARCHIVE ALL FINISHED'}
+                    {archivingTourneyId === 'all' ? 'Archiving...' : 'Archive all finished'}
                   </button>
                 </div>
 
                 {/* Archived Finished Tournaments List */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-ink-subtle uppercase">
-                    <span>SEPARATELY ARCHIVED FINISHED TOURNAMENTS ({tournamentArchives.length})</span>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-xs font-bold uppercase text-muted">
+                    <span>Separately archived finished tournaments ({tournamentArchives.length})</span>
                     <span>
                       {tournaments.filter((t) => t.status === 'completed').length} completed total
                     </span>
                   </div>
 
                   {tournamentArchives.length === 0 ? (
-                    <div className="border border-line-subtle bg-surface-1 p-4 text-xs text-ink-subtle">
+                    <div className="border border-rule bg-paper p-4 text-xs text-muted">
                       No snapshots saved yet. Click <strong className="text-ink">ARCHIVE ALL FINISHED</strong> above or finish any tournament to store a separate permanent snapshot.
                     </div>
                   ) : (
@@ -2328,17 +2334,17 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       {tournamentArchives.map((arch) => (
                         <div
                           key={arch.tournament_id}
-                          className="border border-line bg-surface-1 p-3.5 flex items-center justify-between gap-3"
+                          className="flex items-center justify-between gap-3 border border-ink bg-paper p-4"
                         >
                           <div className="min-w-0">
-                            <p className="font-display text-sm font-extrabold text-ink truncate">
+                            <p className="truncate font-sans text-sm font-bold text-ink">
                               {arch.title}
                             </p>
-                            <p className="text-xs text-ink-subtle mt-0.5">
-                              <strong className="text-brand-bright">{arch.slots_filled || arch.registrations_snapshot?.length || 0}</strong> teams saved •{' '}
+                            <p className="mt-0.5 text-xs text-muted">
+                              <strong className="text-brand-red">{arch.slots_filled || arch.registrations_snapshot?.length || 0}</strong> teams saved •{' '}
                               <strong className="text-ink">{arch.top_3_teams?.length || 0}</strong> podium squads
                             </p>
-                            <p className="text-[11px] text-ink-subtle mt-0.5">
+                            <p className="mt-0.5 text-[11px] text-muted">
                               Synced: {new Date(arch.updated_at || arch.archived_at).toLocaleString()}
                             </p>
                           </div>
@@ -2346,9 +2352,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             type="button"
                             disabled={archivingTourneyId === arch.tournament_id}
                             onClick={() => handleArchiveTournament(arch.tournament_id, arch.title)}
-                            className="border border-line bg-surface-2 px-2.5 py-1.5 text-[11px] font-bold uppercase text-ink hover:border-brand shrink-0"
+                            className="btn-secondary btn-sm shrink-0"
                           >
-                            {archivingTourneyId === arch.tournament_id ? 'SYNCING...' : 'SYNC SNAPSHOT'}
+                            {archivingTourneyId === arch.tournament_id ? 'Syncing...' : 'Sync snapshot'}
                           </button>
                         </div>
                       ))}
@@ -2357,19 +2363,19 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
 
                 {/* Purge Non-Admin Users Control */}
-                <div className="border border-brand bg-brand-muted p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border border-ink border-l-4 border-l-brand-red bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-brand-bright">
-                      DELETE ALL NON-ADMIN / DUMMY USERS (SAFE MODE)
+                    <p className="text-xs font-bold uppercase tracking-wider text-brand-red">
+                      Delete all non-admin / dummy users (safe mode)
                     </p>
-                    <p className="text-xs text-ink-muted mt-1">
+                    <p className="mt-1 text-xs text-muted">
                       Registered profiles: <strong className="text-ink">{userCleanupStats.totalProfiles}</strong> •{' '}
                       Admins preserved: <strong className="text-ink">{userCleanupStats.adminProfiles}</strong> •{' '}
-                      Non-admin profiles: <strong className="text-brand-bright">{userCleanupStats.nonAdminProfiles}</strong> •{' '}
-                      Leftover Leaderboard honors: <strong className="text-brand-bright">{userCleanupStats.staleHonors}</strong> •{' '}
-                      Leftover player achievements: <strong className="text-brand-bright">{userCleanupStats.staleAchievements}</strong>
+                      Non-admin profiles: <strong className="text-brand-red">{userCleanupStats.nonAdminProfiles}</strong> •{' '}
+                      Leftover Leaderboard honors: <strong className="text-brand-red">{userCleanupStats.staleHonors}</strong> •{' '}
+                      Leftover player achievements: <strong className="text-brand-red">{userCleanupStats.staleAchievements}</strong>
                     </p>
-                    <p className="text-[11px] text-ink-subtle mt-1">
+                    <p className="mt-1 text-[11px] text-muted">
                       Note: Execute <code className="text-ink">supabase/archive_tournaments_and_cleanup_users.sql</code> in the Supabase SQL Editor to snapshot completed tournaments as static data and purge all non-admin profiles, auth accounts, honors, and player achievement cards.
                     </p>
                   </div>
@@ -2383,23 +2389,23 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         userCleanupStats.staleAchievements === 0)
                     }
                     onClick={handlePurgeNonAdminUsers}
-                    className="btn-primary px-4 py-2.5 text-xs font-extrabold uppercase shrink-0 disabled:opacity-50"
+                    className="btn-danger shrink-0"
                   >
                     <Trash2 size={14} />
-                    {purgingUsers ? 'CLEANING USERS...' : 'ARCHIVE & PURGE NON-ADMIN USERS'}
+                    {purgingUsers ? 'Cleaning users...' : 'Archive & purge non-admin users'}
                   </button>
                 </div>
 
                 {/* Full Factory Reset Control */}
-                <div className="border border-brand bg-brand-muted p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border border-ink border-l-4 border-l-brand-red bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xs font-extrabold uppercase tracking-wider text-brand-bright">
-                      FULL FACTORY RESET (DELETE ALL DATA — KEEP ADMIN LOGIN ONLY)
+                    <p className="text-xs font-bold uppercase tracking-wider text-brand-red">
+                      Full factory reset (delete all data — keep admin login only)
                     </p>
-                    <p className="text-xs text-ink-muted mt-1">
+                    <p className="mt-1 text-xs text-muted">
                       Deletes all tournaments, tournament results, archives, honors, achievements, guild members, giveaways, Q&amp;A, clips, announcements, uploaded images, and all non-admin users &amp; UIDs while keeping your Admin login.
                     </p>
-                    <p className="text-[11px] text-ink-subtle mt-1">
+                    <p className="mt-1 text-[11px] text-muted">
                       Note: Execute <code className="text-ink">supabase/full_data_reset.sql</code> in the Supabase SQL Editor once to register and run the clean-slate reset.
                     </p>
                   </div>
@@ -2408,10 +2414,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     type="button"
                     disabled={resettingAllData}
                     onClick={handleFactoryReset}
-                    className="btn-primary px-4 py-2.5 text-xs font-extrabold uppercase shrink-0 disabled:opacity-50"
+                    className="btn-danger shrink-0"
                   >
                     <Trash2 size={14} />
-                    {resettingAllData ? 'RESETTING ALL DATA...' : 'FACTORY RESET ALL DATA'}
+                    {resettingAllData ? 'Resetting all data...' : 'Factory reset all data'}
                   </button>
                 </div>
               </div>
@@ -2422,68 +2428,67 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* 2.5 PLAYERS TAB (ADMIN CREDENTIALS & ACCOUNT MANAGEMENT) */}
           {/* ============================================================ */}
           {activeTab === 'PLAYERS' && (
-            <div className="space-y-4 sm:space-y-6">
+            <div className="space-y-6">
               {/* Header Banner */}
-              <div className="border border-brand bg-brand-muted p-3.5 sm:p-6 shadow-sm">
-                <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-2.5 sm:gap-3">
-                    <span className="grid h-9 w-9 sm:h-12 sm:w-12 shrink-0 place-items-center rounded-lg border border-brand bg-surface text-brand-bright shadow-sm">
-                      <Users size={19} />
+              <div className="border border-ink border-l-4 border-l-brand-red bg-surface p-4 sm:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                      <Users size={20} />
                     </span>
                     <div className="min-w-0">
-                      <h4 className="font-display text-base sm:text-2xl font-extrabold text-ink truncate">
-                        PLAYERS & CREDENTIALS MANAGEMENT
+                      <h4 className="truncate font-sans text-lg font-bold uppercase tracking-tight text-ink sm:text-2xl">
+                        Players &amp; credentials management
                       </h4>
-                      <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5 max-w-2xl line-clamp-2 sm:line-clamp-none">
+                      <p className="mt-0.5 max-w-2xl text-xs text-muted">
                         View all registered player names, Free Fire UIDs, emails, and passwords.
-                        Since players do not have an automated password recovery flow, Admin can directly view, update,
-                        or reset passwords and credentials here.
+                        Admin can directly view, update, or reset passwords and credentials here.
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 self-start sm:self-auto shrink-0">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-auto">
                     <button
                       type="button"
                       onClick={() => setShowClearCredentialsModal(true)}
-                      className="flex items-center gap-1 border border-amber-500/40 bg-amber-500/10 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-amber-400 hover:bg-amber-500/20 transition"
+                      className="btn-danger btn-sm"
                       title="Clear forgotten credentials from non-admin accounts so players can re-claim their UIDs"
                     >
                       <Unlock size={13} />
-                      CLEAR EMAILS
+                      Clear emails
                     </button>
                     <button
                       type="button"
                       onClick={loadPlayersData}
                       disabled={loadingPlayers}
-                      className="flex items-center gap-1.5 border border-line bg-surface px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-ink hover:bg-surface-2 transition shrink-0"
+                      className="btn-secondary btn-sm shrink-0"
                     >
-                      <RefreshCw size={13} className={loadingPlayers ? 'animate-spin text-brand-bright' : ''} />
-                      {loadingPlayers ? 'REFRESHING...' : 'REFRESH'}
+                      <RefreshCw size={13} className={loadingPlayers ? 'animate-spin text-brand-red' : ''} />
+                      {loadingPlayers ? 'Refreshing...' : 'Refresh'}
                     </button>
                   </div>
                 </div>
 
                 {/* Stats Bar */}
-                <div className="mt-3 sm:mt-5 grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-4">
-                  <div className="border border-line-subtle bg-surface/80 p-2 sm:p-3 rounded">
-                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Total Players</p>
-                    <p className="font-display mt-0.5 text-lg sm:text-2xl font-extrabold text-brand-bright">{playersList.length}</p>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="border border-ink bg-paper p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Total Players</p>
+                    <p className="mt-1 font-sans text-2xl font-bold text-brand-red tabular-nums">{playersList.length}</p>
                   </div>
-                  <div className="border border-line-subtle bg-surface/80 p-2 sm:p-3 rounded">
-                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Regular Users</p>
-                    <p className="font-display mt-0.5 text-lg sm:text-2xl font-extrabold text-ink">
+                  <div className="border border-ink bg-paper p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Regular Users</p>
+                    <p className="mt-1 font-sans text-2xl font-bold text-ink tabular-nums">
                       {playersList.filter((p) => p.role !== 'admin').length}
                     </p>
                   </div>
-                  <div className="border border-line-subtle bg-surface/80 p-2 sm:p-3 rounded">
-                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Admins</p>
-                    <p className="font-display mt-0.5 text-lg sm:text-2xl font-extrabold text-brand-bright">
+                  <div className="border border-ink bg-paper p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Admins</p>
+                    <p className="mt-1 font-sans text-2xl font-bold text-cobalt tabular-nums">
                       {playersList.filter((p) => p.role === 'admin').length}
                     </p>
                   </div>
-                  <div className="border border-line-subtle bg-surface/80 p-2 sm:p-3 rounded">
-                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-ink-subtle">Matching Filter</p>
-                    <p className="font-display mt-0.5 text-lg sm:text-2xl font-extrabold text-ink">
+                  <div className="border border-ink bg-paper p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Matching Filter</p>
+                    <p className="mt-1 font-sans text-2xl font-bold text-ink tabular-nums">
                       {filteredPlayers.length}
                     </p>
                   </div>
@@ -2491,39 +2496,35 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               </div>
 
               {/* Search & Filter Toolbar */}
-              <div className="surface flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between border border-line-subtle">
-                <div className="relative flex-1 max-w-md">
-                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
+              <div className="flex flex-col gap-3 border border-ink bg-paper p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative max-w-md flex-1">
+                  <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                   <input
                     type="text"
                     value={accountSearchQuery}
                     onChange={(e) => setAccountSearchQuery(e.target.value)}
                     placeholder="Search player name, UID, email, real name..."
-                    className="w-full border border-line bg-surface-2 py-2 pl-9 pr-8 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                    className="field pl-9 pr-9 text-xs"
                   />
                   {accountSearchQuery && (
                     <button
                       type="button"
                       onClick={() => setAccountSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink text-xs"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
                     >
                       <X size={14} />
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-ink-subtle uppercase">Role:</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase text-muted">Role:</span>
                   {(['ALL', 'USER', 'ADMIN'] as const).map((r) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => setPlayerRoleFilter(r)}
-                      className={`px-3 py-1.5 text-xs font-bold tracking-wider uppercase transition ${
-                        playerRoleFilter === r
-                          ? 'bg-brand text-ink'
-                          : 'border border-line bg-surface text-ink-muted hover:text-ink'
-                      }`}
+                      className={playerRoleFilter === r ? 'chip-active !min-h-8 !py-1 !text-xs' : 'chip !min-h-8 !py-1 !text-xs'}
                     >
                       {r === 'ALL' ? 'All' : r === 'USER' ? 'Players' : 'Admins'}
                     </button>
@@ -2533,15 +2534,15 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
               {/* Players Table / List */}
               {loadingPlayers && playersList.length === 0 ? (
-                <div className="card flex min-h-[220px] flex-col items-center justify-center p-8 text-center border border-line-subtle">
-                  <RefreshCw size={24} className="animate-spin text-brand-bright" />
+                <div className="flex min-h-[220px] flex-col items-center justify-center border border-rule bg-surface p-8 text-center">
+                  <RefreshCw size={24} className="animate-spin text-brand-red" />
                   <p className="mt-3 text-sm font-bold text-ink">Loading registered players...</p>
                 </div>
               ) : filteredPlayers.length === 0 ? (
-                <div className="card flex min-h-[220px] flex-col items-center justify-center p-8 text-center border border-line-subtle">
-                  <Users size={28} className="text-ink-subtle" />
+                <div className="flex min-h-[220px] flex-col items-center justify-center border border-rule bg-surface p-8 text-center">
+                  <Users size={28} className="text-muted" />
                   <p className="mt-3 text-sm font-bold text-ink">No players found</p>
-                  <p className="mt-1 text-xs text-ink-subtle">
+                  <p className="mt-1 text-xs text-muted">
                     {accountSearchQuery
                       ? `No players matched "${accountSearchQuery}". Try clearing the search.`
                       : 'No player accounts currently registered in the database.'}
@@ -2550,58 +2551,52 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               ) : (
                 <>
                   {/* Mobile Compact Player Cards (< md) */}
-                  <div className="space-y-2 md:hidden">
+                  <div className="space-y-2.5 md:hidden">
                     {filteredPlayers.map((player) => {
                       const isPwRevealed = Boolean(showPasswordMap[player.id])
                       const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
 
                       return (
-                        <div key={player.id} className="border border-line-subtle bg-surface p-2.5 space-y-2 text-xs">
+                        <div key={player.id} className="space-y-2.5 border border-ink bg-paper p-3.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex min-w-0 items-center gap-2.5">
                               {player.avatar_url ? (
                                 <img
                                   src={player.avatar_url}
                                   alt={player.ign}
-                                  className="h-8 w-8 rounded-full border border-brand object-cover shrink-0"
+                                  className="h-9 w-9 shrink-0 border border-ink object-cover"
                                 />
                               ) : (
-                                <div className="h-8 w-8 rounded-full border border-brand bg-brand flex items-center justify-center text-[11px] font-extrabold text-ink shrink-0">
+                                <div className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red font-display text-xs text-paper">
                                   {(player.ign || 'P').slice(0, 2).toUpperCase()}
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 flex-nowrap">
-                                  <strong className="text-xs font-bold text-ink truncate">{player.ign}</strong>
-                                  <span
-                                    className={`shrink-0 px-1.5 py-0.2 text-[9px] font-extrabold uppercase rounded ${
-                                      player.role === 'admin'
-                                        ? 'border border-brand bg-brand-muted text-brand-bright'
-                                        : 'border border-line bg-surface-3 text-ink-muted'
-                                    }`}
-                                  >
+                                <div className="flex items-center gap-1.5">
+                                  <strong className="truncate text-xs font-bold text-ink">{player.ign}</strong>
+                                  <span className={`badge shrink-0 ${player.role === 'admin' ? 'badge-brand' : 'badge-ink'}`}>
                                     {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-ink-subtle truncate">
+                                <p className="mt-0.5 truncate text-[11px] text-muted">
                                   {player.player_id} • LVL {player.level || 1} ({player.total_xp?.toLocaleString() || 0} XP)
                                 </p>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex shrink-0 items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => handleStartEditPlayer(player)}
-                                className="flex items-center gap-1 border border-brand-border bg-brand-muted px-2 py-1 text-[11px] font-bold text-brand-bright"
+                                className="btn-secondary btn-sm !min-h-8 !px-2.5 !text-xs"
                                 title="Edit player credentials & details"
                               >
-                                <Edit2 size={11} /> Edit
+                                <Edit2 size={12} /> Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDeletingPlayer(player)}
-                                className="border border-line bg-surface-2 p-1 text-ink-muted hover:text-brand-bright"
+                                className="btn-danger btn-icon !h-8 !w-8"
                                 title="Delete player account"
                               >
                                 <Trash2 size={12} />
@@ -2609,64 +2604,64 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 gap-1 bg-surface-2/80 p-2 rounded border border-line-subtle text-[11px]">
-                            <div className="flex items-center justify-between gap-2 min-w-0">
-                              <span className="text-ink-subtle shrink-0">UID:</span>
-                              <div className="flex items-center gap-1 min-w-0">
-                                <span className="font-mono font-bold text-brand-bright truncate">{player.free_fire_uid || 'N/A'}</span>
+                          <div className="grid grid-cols-1 gap-1.5 border border-rule bg-surface p-2.5 text-[11px]">
+                            <div className="flex min-w-0 items-center justify-between gap-2">
+                              <span className="shrink-0 text-muted">UID:</span>
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <span className="truncate font-mono font-bold text-cobalt">{player.free_fire_uid || 'N/A'}</span>
                                 {player.free_fire_uid && (
                                   <button
                                     type="button"
                                     onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
-                                    className="p-0.5 text-ink-subtle hover:text-ink shrink-0"
+                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
                                   >
-                                    {copiedKey === `uid_${player.id}` ? <Check size={11} className="text-brand-bright" /> : <Copy size={11} />}
+                                    {copiedKey === `uid_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
                                   </button>
                                 )}
                               </div>
                             </div>
-                            <div className="flex items-center justify-between gap-2 min-w-0">
-                              <span className="text-ink-subtle shrink-0">Email:</span>
-                              <div className="flex items-center gap-1 min-w-0">
+                            <div className="flex min-w-0 items-center justify-between gap-2">
+                              <span className="shrink-0 text-muted">Email:</span>
+                              <div className="flex min-w-0 items-center gap-1.5">
                                 <span className="truncate text-ink">{player.email || 'No email bound'}</span>
                                 {player.email && (
                                   <button
                                     type="button"
                                     onClick={() => handleCopyText(`email_${player.id}`, player.email)}
-                                    className="p-0.5 text-ink-subtle hover:text-ink shrink-0"
+                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
                                   >
-                                    {copiedKey === `email_${player.id}` ? <Check size={11} className="text-brand-bright" /> : <Copy size={11} />}
+                                    {copiedKey === `email_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
                                   </button>
                                 )}
                               </div>
                             </div>
-                            <div className="flex items-center justify-between gap-2 min-w-0">
-                              <span className="text-ink-subtle shrink-0">Pass:</span>
+                            <div className="flex min-w-0 items-center justify-between gap-2">
+                              <span className="shrink-0 text-muted">Pass:</span>
                               {hasPw ? (
-                                <div className="flex items-center gap-1 min-w-0">
-                                  <span className="font-mono font-semibold text-ink truncate">
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                  <span className="truncate font-mono font-semibold text-ink">
                                     {isPwRevealed ? player.raw_password : '••••••••'}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => toggleShowPassword(player.id)}
-                                    className="p-0.5 text-ink-subtle hover:text-ink shrink-0"
+                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
                                   >
                                     {isPwRevealed ? <EyeOff size={12} /> : <Eye size={12} />}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
-                                    className="p-0.5 text-ink-subtle hover:text-ink shrink-0"
+                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
                                   >
-                                    {copiedKey === `pw_${player.id}` ? <Check size={11} className="text-brand-bright" /> : <Copy size={11} />}
+                                    {copiedKey === `pw_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
                                   </button>
                                 </div>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => handleStartEditPlayer(player)}
-                                  className="text-[10px] font-bold text-brand-bright hover:underline"
+                                  className="text-[11px] font-bold text-brand-red hover:underline"
                                 >
                                   Hashed · Set Pass
                                 </button>
@@ -2679,235 +2674,223 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   </div>
 
                   {/* Desktop Table (>= md) */}
-                  <div className="hidden md:block overflow-x-auto border border-line-subtle bg-surface">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="border-b border-line bg-surface-2 text-ink-muted">
-                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Player (IGN & Name)</th>
-                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Free Fire UID</th>
-                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Registered Email</th>
-                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Password</th>
-                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Role</th>
-                        <th className="py-3 px-4 font-bold tracking-wider uppercase">Level & XP</th>
-                        <th className="py-3 px-4 font-bold tracking-wider uppercase text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line-subtle">
-                      {filteredPlayers.map((player) => {
-                        const isPwRevealed = Boolean(showPasswordMap[player.id])
-                        const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
+                  <div className="hidden overflow-x-auto border border-ink bg-paper md:block">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th>Player (IGN &amp; Name)</th>
+                          <th>Free Fire UID</th>
+                          <th>Registered Email</th>
+                          <th>Password</th>
+                          <th>Role</th>
+                          <th>Level &amp; XP</th>
+                          <th className="text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredPlayers.map((player) => {
+                          const isPwRevealed = Boolean(showPasswordMap[player.id])
+                          const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
 
-                        return (
-                          <tr key={player.id} className="hover:bg-surface-2/60 transition">
-                            {/* Player Column */}
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-3">
-                                {player.avatar_url ? (
-                                  <img
-                                    src={player.avatar_url}
-                                    alt={player.ign}
-                                    className="h-9 w-9 rounded-full border border-brand object-cover shrink-0"
-                                  />
-                                ) : (
-                                  <div className="h-9 w-9 rounded-full border border-brand bg-brand flex items-center justify-center text-xs font-extrabold text-ink shrink-0">
-                                    {(player.ign || 'P').slice(0, 2).toUpperCase()}
+                          return (
+                            <tr key={player.id}>
+                              <td>
+                                <div className="flex items-center gap-3">
+                                  {player.avatar_url ? (
+                                    <img
+                                      src={player.avatar_url}
+                                      alt={player.ign}
+                                      className="h-9 w-9 shrink-0 border border-ink object-cover"
+                                    />
+                                  ) : (
+                                    <div className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red font-display text-xs text-paper">
+                                      {(player.ign || 'P').slice(0, 2).toUpperCase()}
+                                    </div>
+                                  )}
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <strong className="max-w-[160px] truncate text-sm font-bold text-ink">
+                                        {player.ign}
+                                      </strong>
+                                      <span className="border border-rule bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                                        {player.player_id}
+                                      </span>
+                                    </div>
+                                    {player.full_name && (
+                                      <p className="max-w-[180px] truncate text-[11px] text-muted">
+                                        {player.full_name}
+                                      </p>
+                                    )}
                                   </div>
-                                )}
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <strong className="text-sm font-bold text-ink truncate max-w-[160px]">
-                                      {player.ign}
-                                    </strong>
-                                    <span className="border border-line bg-surface-3 px-1.5 py-0.2 text-[10px] font-mono text-ink-muted">
-                                      {player.player_id}
-                                    </span>
-                                  </div>
-                                  {player.full_name && (
-                                    <p className="text-[11px] text-ink-muted truncate max-w-[180px]">
-                                      {player.full_name}
-                                    </p>
+                                </div>
+                              </td>
+
+                              <td>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="border border-rule bg-surface px-2 py-1 font-mono text-xs font-bold text-cobalt">
+                                    {player.free_fire_uid || 'N/A'}
+                                  </span>
+                                  {player.free_fire_uid && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
+                                      title="Copy UID"
+                                      className="p-1 text-muted hover:text-ink"
+                                    >
+                                      {copiedKey === `uid_${player.id}` ? (
+                                        <Check size={13} className="text-cobalt" />
+                                      ) : (
+                                        <Copy size={13} />
+                                      )}
+                                    </button>
                                   )}
                                 </div>
-                              </div>
-                            </td>
+                              </td>
 
-                            {/* UID Column */}
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-mono text-xs font-bold text-brand-bright bg-surface-2 px-2 py-1 border border-line-subtle rounded">
-                                  {player.free_fire_uid || 'N/A'}
-                                </span>
-                                {player.free_fire_uid && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
-                                    title="Copy UID"
-                                    className="p-1 text-ink-subtle hover:text-ink transition"
-                                  >
-                                    {copiedKey === `uid_${player.id}` ? (
-                                      <Check size={13} className="text-brand-bright" />
-                                    ) : (
-                                      <Copy size={13} />
-                                    )}
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Email Column */}
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-1.5 max-w-[200px]">
-                                <span className="truncate text-ink font-medium">
-                                  {player.email || 'No email bound'}
-                                </span>
-                                {player.email && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(`email_${player.id}`, player.email)}
-                                    title="Copy Email"
-                                    className="p-1 text-ink-subtle hover:text-ink transition shrink-0"
-                                  >
-                                    {copiedKey === `email_${player.id}` ? (
-                                      <Check size={13} className="text-brand-bright" />
-                                    ) : (
-                                      <Copy size={13} />
-                                    )}
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Password Column */}
-                            <td className="py-3 px-4">
-                              {hasPw ? (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-mono text-xs font-semibold px-2 py-1 bg-surface-2 border border-line-subtle rounded text-ink select-all">
-                                    {isPwRevealed ? player.raw_password : '••••••••'}
+                              <td>
+                                <div className="flex max-w-[200px] items-center gap-1.5">
+                                  <span className="truncate font-medium text-ink">
+                                    {player.email || 'No email bound'}
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleShowPassword(player.id)}
-                                    title={isPwRevealed ? 'Hide Password' : 'Show Password'}
-                                    className="p-1 text-ink-subtle hover:text-ink transition"
-                                  >
-                                    {isPwRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
-                                    title="Copy Password"
-                                    className="p-1 text-ink-subtle hover:text-ink transition"
-                                  >
-                                    {copiedKey === `pw_${player.id}` ? (
-                                      <Check size={13} className="text-brand-bright" />
-                                    ) : (
-                                      <Copy size={13} />
-                                    )}
-                                  </button>
+                                  {player.email && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyText(`email_${player.id}`, player.email)}
+                                      title="Copy Email"
+                                      className="shrink-0 p-1 text-muted hover:text-ink"
+                                    >
+                                      {copiedKey === `email_${player.id}` ? (
+                                        <Check size={13} className="text-cobalt" />
+                                      ) : (
+                                        <Copy size={13} />
+                                      )}
+                                    </button>
+                                  )}
                                 </div>
-                              ) : (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-[11px] text-ink-subtle italic">
-                                    •••••••• (Hashed)
+                              </td>
+
+                              <td>
+                                {hasPw ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="select-all border border-rule bg-surface px-2 py-1 font-mono text-xs font-semibold text-ink">
+                                      {isPwRevealed ? player.raw_password : '••••••••'}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleShowPassword(player.id)}
+                                      title={isPwRevealed ? 'Hide Password' : 'Show Password'}
+                                      className="p-1 text-muted hover:text-ink"
+                                    >
+                                      {isPwRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
+                                      title="Copy Password"
+                                      className="p-1 text-muted hover:text-ink"
+                                    >
+                                      {copiedKey === `pw_${player.id}` ? (
+                                        <Check size={13} className="text-cobalt" />
+                                      ) : (
+                                        <Copy size={13} />
+                                      )}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[11px] italic text-muted">•••••••• (Hashed)</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStartEditPlayer(player)}
+                                      className="text-[11px] font-bold text-brand-red hover:underline"
+                                    >
+                                      Set Pass
+                                    </button>
+                                  </div>
+                                )}
+                              </td>
+
+                              <td>
+                                <span className={`badge ${player.role === 'admin' ? 'badge-brand' : 'badge-ink'}`}>
+                                  {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
+                                </span>
+                              </td>
+
+                              <td>
+                                <div>
+                                  <span className="font-bold text-ink">LVL {player.level || 1}</span>
+                                  <span className="block text-[11px] text-muted tabular-nums">
+                                    {player.total_xp?.toLocaleString() || 0} XP &bull; {player.login_streak || 0}d streak
                                   </span>
+                                </div>
+                              </td>
+
+                              <td className="text-right">
+                                <div className="flex items-center justify-end gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => handleStartEditPlayer(player)}
-                                    className="text-[10px] font-bold text-brand-bright hover:underline"
+                                    className="btn-secondary btn-sm !min-h-8 !px-2.5 !text-xs"
+                                    title="Edit player credentials & details"
                                   >
-                                    Set Pass
+                                    <Edit2 size={12} /> Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeletingPlayer(player)}
+                                    className="btn-danger btn-icon !h-8 !w-8"
+                                    title="Delete player account"
+                                  >
+                                    <Trash2 size={12} />
                                   </button>
                                 </div>
-                              )}
-                            </td>
-
-                            {/* Role Column */}
-                            <td className="py-3 px-4">
-                              <span
-                                className={`inline-block px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded ${
-                                  player.role === 'admin'
-                                    ? 'border border-brand bg-brand-muted text-brand-bright'
-                                    : 'border border-line bg-surface-3 text-ink-muted'
-                                }`}
-                              >
-                                {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
-                              </span>
-                            </td>
-
-                            {/* Level & XP Column */}
-                            <td className="py-3 px-4">
-                              <div>
-                                <span className="font-bold text-ink">LVL {player.level || 1}</span>
-                                <span className="text-ink-subtle text-[11px] block">
-                                  {player.total_xp?.toLocaleString() || 0} XP &bull; {player.login_streak || 0}d streak
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Actions Column */}
-                            <td className="py-3 px-4 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => handleStartEditPlayer(player)}
-                                  className="flex items-center gap-1 border border-brand-border bg-brand-muted px-2.5 py-1 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink transition"
-                                  title="Edit player credentials & details"
-                                >
-                                  <Edit2 size={12} /> Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setDeletingPlayer(player)}
-                                  className="flex items-center gap-1 border border-line bg-surface-2 px-2 py-1 text-xs font-bold text-ink-muted hover:border-brand hover:text-brand-bright transition"
-                                  title="Delete player account"
-                                >
-                                  <Trash2 size={12} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 </>
               )}
 
               {/* Edit Player Modal */}
               {editingPlayer && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2.5 sm:p-4 backdrop-blur-sm">
-                  <div className="relative w-full max-w-lg modal-panel border border-brand bg-surface p-3.5 sm:p-6 shadow-2xl max-h-[94vh] overflow-y-auto">
+                <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit player credentials">
+                  <div className="modal-panel relative max-w-lg p-5 sm:p-6">
                     <button
                       type="button"
                       onClick={() => setEditingPlayer(null)}
-                      className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-subtle hover:text-ink transition"
+                      className="btn-ghost btn-icon absolute right-4 top-4"
+                      aria-label="Close"
                     >
                       <X size={18} />
                     </button>
 
-                    <div className="flex items-center gap-2.5 border-b border-line-subtle pb-3">
-                      <Key size={18} className="text-brand-bright" />
+                    <div className="flex items-center gap-3 border-b border-ink pb-3 pr-10">
+                      <span className="grid h-9 w-9 place-items-center border border-ink bg-brand-red text-paper">
+                        <Key size={17} />
+                      </span>
                       <div>
-                        <h4 className="font-display text-lg font-extrabold text-ink">
-                          EDIT PLAYER & LOGIN CREDENTIALS
+                        <h4 className="font-sans text-lg font-bold uppercase text-ink">
+                          Edit player &amp; login credentials
                         </h4>
-                        <p className="text-xs text-ink-subtle">
-                          ID: <span className="font-mono text-brand-bright">{editingPlayer.player_id}</span>
+                        <p className="text-xs text-muted">
+                          ID: <span className="font-mono font-semibold text-cobalt">{editingPlayer.player_id}</span>
                         </p>
                       </div>
                     </div>
 
-                    <div className="my-3 border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
-                      <strong>⚠️ DIRECT DB & AUTH SYNC:</strong> If you change the <strong>Email</strong> or{' '}
+                    <div className="my-4 border border-ink border-l-4 border-l-brand-red bg-surface p-3 text-xs text-ink">
+                      <strong>DIRECT DB &amp; AUTH SYNC:</strong> If you change the <strong>Email</strong> or{' '}
                       <strong>Password</strong>, the credentials are immediately updated in the database. The player must
-                      log in using the new email & password.
+                      log in using the new email &amp; password.
                     </div>
 
-                    <form onSubmit={handleSavePlayer} className="space-y-3.5">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <form onSubmit={handleSavePlayer} className="space-y-4">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
                             Player Name / IGN *
                           </label>
                           <input
@@ -2916,12 +2899,12 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             value={editPlayerForm.ign}
                             onChange={(e) => setEditPlayerForm({ ...editPlayerForm, ign: e.target.value })}
                             placeholder="e.g. DEVA, RAJESH FF"
-                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                            className="field text-xs"
                           />
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
                             Free Fire UID *
                           </label>
                           <input
@@ -2930,14 +2913,14 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             value={editPlayerForm.uid}
                             onChange={(e) => setEditPlayerForm({ ...editPlayerForm, uid: e.target.value.replace(/\s+/g, '') })}
                             placeholder="e.g. 5384021396"
-                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs font-mono text-ink focus:border-brand focus:outline-none"
+                            className="field font-mono text-xs"
                           />
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
                             Registered Email *
                           </label>
                           <input
@@ -2946,12 +2929,12 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             value={editPlayerForm.email}
                             onChange={(e) => setEditPlayerForm({ ...editPlayerForm, email: e.target.value })}
                             placeholder="player@example.com"
-                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                            className="field text-xs"
                           />
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
                             Account Password *
                           </label>
                           <div className="relative">
@@ -2962,25 +2945,25 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                               value={editPlayerForm.password}
                               onChange={(e) => setEditPlayerForm({ ...editPlayerForm, password: e.target.value })}
                               placeholder="••••••••"
-                              className="w-full border border-line bg-surface-2 py-2 pl-3 pr-8 text-xs font-mono text-ink focus:border-brand focus:outline-none"
+                              className="field pr-8 font-mono text-xs"
                             />
                             <button
                               type="button"
                               onClick={() => setShowEditPass(!showEditPass)}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink"
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
                             >
                               {showEditPass ? <EyeOff size={14} /> : <Eye size={14} />}
                             </button>
                           </div>
-                          <span className="text-[10px] text-ink-subtle block mt-0.5">
+                          <span className="mt-1 block text-[11px] text-muted">
                             Min 6 chars. Encrypted directly in auth.users.
                           </span>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
                             Full Real Name
                           </label>
                           <input
@@ -2988,18 +2971,18 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             value={editPlayerForm.fullName}
                             onChange={(e) => setEditPlayerForm({ ...editPlayerForm, fullName: e.target.value })}
                             placeholder="Player's actual name"
-                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                            className="field text-xs"
                           />
                         </div>
 
                         <div>
-                          <label className="mb-1 block text-xs font-bold tracking-wider text-ink-muted uppercase">
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
                             Account Role
                           </label>
                           <select
                             value={editPlayerForm.role}
                             onChange={(e) => setEditPlayerForm({ ...editPlayerForm, role: e.target.value as 'admin' | 'user' })}
-                            className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                            className="field text-xs"
                           >
                             <option value="user">Regular Player (USER)</option>
                             <option value="admin">Administrator (ADMIN)</option>
@@ -3007,21 +2990,21 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         </div>
                       </div>
 
-                      <div className="mt-5 flex items-center justify-end gap-2 border-t border-line-subtle pt-4">
+                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-rule pt-4">
                         <button
                           type="button"
                           onClick={() => setEditingPlayer(null)}
-                          className="border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-muted hover:text-ink transition"
+                          className="btn-secondary btn-sm"
                         >
-                          CANCEL
+                          Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={savingPlayer}
-                          className="btn-primary px-5 py-2 text-xs font-extrabold uppercase disabled:opacity-50 flex items-center gap-1.5"
+                          className="btn-primary btn-sm"
                         >
                           <Save size={14} />
-                          {savingPlayer ? 'SAVING & UPDATING...' : 'SAVE & UPDATE CREDENTIALS'}
+                          {savingPlayer ? 'Saving & updating...' : 'Save & update credentials'}
                         </button>
                       </div>
                     </form>
@@ -3031,38 +3014,38 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
               {/* Delete Player Confirmation Dialog */}
               {deletingPlayer && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2.5 sm:p-4 backdrop-blur-sm">
-                  <div className="relative w-full max-w-md modal-panel border border-brand bg-surface p-3.5 sm:p-6 shadow-2xl space-y-3 sm:space-y-4">
-                    <div className="flex items-center gap-2.5 text-brand-bright">
+                <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Delete player account">
+                  <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
+                    <div className="flex items-center gap-2.5 text-brand-red">
                       <Trash2 size={20} />
-                      <h4 className="font-display text-lg font-extrabold text-ink">DELETE PLAYER ACCOUNT</h4>
+                      <h4 className="font-sans text-lg font-bold uppercase text-ink">Delete player account</h4>
                     </div>
 
-                    <p className="text-xs text-ink leading-relaxed">
+                    <p className="text-xs leading-relaxed text-ink">
                       Are you sure you want to permanently delete player{' '}
-                      <strong className="text-brand-bright">{deletingPlayer.ign}</strong>{' '}
+                      <strong className="text-brand-red">{deletingPlayer.ign}</strong>{' '}
                       (UID: <span className="font-mono font-bold">{deletingPlayer.free_fire_uid || 'N/A'}</span>)?
                     </p>
 
-                    <p className="text-[11px] text-ink-muted">
+                    <p className="text-xs text-muted">
                       This will remove their profile, tournament registrations, guild memberships, and login credentials from the database.
                     </p>
 
-                    <div className="flex items-center justify-end gap-2 border-t border-line-subtle pt-3">
+                    <div className="flex items-center justify-end gap-2 border-t border-rule pt-3">
                       <button
                         type="button"
                         onClick={() => setDeletingPlayer(null)}
-                        className="border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-muted hover:text-ink transition"
+                        className="btn-secondary btn-sm"
                       >
-                        CANCEL
+                        Cancel
                       </button>
                       <button
                         type="button"
                         onClick={handleConfirmDeletePlayer}
                         disabled={isDeletingPlayer}
-                        className="btn-primary bg-brand px-4 py-2 text-xs font-extrabold uppercase text-ink hover:bg-brand disabled:opacity-50"
+                        className="btn-danger btn-sm"
                       >
-                        {isDeletingPlayer ? 'DELETING...' : 'YES, PERMANENTLY DELETE'}
+                        {isDeletingPlayer ? 'Deleting...' : 'Yes, permanently delete'}
                       </button>
                     </div>
                   </div>
@@ -3071,44 +3054,44 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
               {/* Clear Forgotten Credentials Confirmation Dialog */}
               {showClearCredentialsModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2.5 sm:p-4 backdrop-blur-sm">
-                  <div className="relative w-full max-w-md modal-panel border border-brand bg-surface p-3.5 sm:p-6 shadow-2xl space-y-3 sm:space-y-4">
-                    <div className="flex items-center gap-2.5 text-amber-400">
+                <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Clear forgotten emails">
+                  <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
+                    <div className="flex items-center gap-2.5 text-cobalt">
                       <Unlock size={20} />
-                      <h4 className="font-display text-lg font-extrabold text-ink">CLEAR FORGOTTEN EMAILS</h4>
+                      <h4 className="font-sans text-lg font-bold uppercase text-ink">Clear forgotten emails</h4>
                     </div>
 
-                    <p className="text-xs text-ink leading-relaxed">
+                    <p className="text-xs leading-relaxed text-ink">
                       This will clear placeholder or forgotten email and password bindings from all non-admin player profiles.
                       When players register again with their Free Fire UID, their new Email and Password will automatically bind to their existing profile and stats.
                     </p>
 
-                    <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded text-xs text-amber-300">
+                    <div className="border border-ink border-l-4 border-l-cobalt bg-surface p-3 text-xs text-ink">
                       <strong>Safe action:</strong> Admin accounts, player Free Fire UIDs, in-game names, tournament history, levels, and XP will <strong>NOT</strong> be deleted.
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 border-t border-line-subtle pt-3">
+                    <div className="flex items-center justify-end gap-2 border-t border-rule pt-3">
                       <button
                         type="button"
                         onClick={() => setShowClearCredentialsModal(false)}
                         disabled={clearingStaleCredentials}
-                        className="border border-line bg-surface px-4 py-2 text-xs font-bold text-ink-muted hover:text-ink transition"
+                        className="btn-secondary btn-sm"
                       >
-                        CANCEL
+                        Cancel
                       </button>
                       <button
                         type="button"
                         onClick={handleClearForgottenCredentials}
                         disabled={clearingStaleCredentials}
-                        className="btn-primary bg-amber-500 text-black hover:bg-amber-600 px-4 py-2 text-xs font-extrabold uppercase disabled:opacity-50 flex items-center gap-1.5"
+                        className="btn-cobalt btn-sm"
                       >
                         {clearingStaleCredentials ? (
                           <>
                             <RefreshCw size={13} className="animate-spin" />
-                            CLEARING...
+                            Clearing...
                           </>
                         ) : (
-                          'YES, CLEAR FORGOTTEN EMAILS'
+                          'Yes, clear forgotten emails'
                         )}
                       </button>
                     </div>
@@ -3122,23 +3105,27 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* 3. LEADERBOARD TAB (GUN GODS & MOVEMENT GODS MANAGEMENT) */}
           {/* ============================================================ */}
           {activeTab === 'LEADERBOARD' && (
-            <div className="space-y-4 sm:space-y-6">
-              <div className="border border-brand bg-brand-muted p-3.5 sm:p-5">
-                <div className="flex items-center gap-2.5 sm:gap-3">
-                  <Trophy className="text-brand-bright shrink-0" size={24} />
+            <div className="space-y-6">
+              <div className="border border-ink border-l-4 border-l-brand-red bg-surface p-5">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                    <Trophy size={20} />
+                  </span>
                   <div className="min-w-0">
-                    <h4 className="font-display text-base sm:text-2xl font-extrabold text-ink truncate">GUN GODS & MOVEMENT GODS</h4>
-                    <p className="text-[11px] sm:text-xs font-bold tracking-widest text-brand-bright">
-                      ASSIGN SPECIALIST HONORS TO PLAYERS BY GAME UID
+                    <h4 className="truncate font-sans text-lg font-bold uppercase text-ink sm:text-2xl">
+                      Gun Gods &amp; Movement Gods
+                    </h4>
+                    <p className="text-xs font-bold uppercase tracking-[0.1em] text-cobalt">
+                      Assign specialist honors to players by game UID
                     </p>
                   </div>
                 </div>
               </div>
 
               {/* Form to Add Player Honor */}
-              <form onSubmit={handleAddPlayerHonor} className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <h4 className="eyebrow flex items-center gap-2 text-brand-bright">
-                  <Plus size={14} /> ASSIGN NEW PLAYER HONOR / TITLE
+              <form onSubmit={handleAddPlayerHonor} className="space-y-4 border border-ink bg-paper p-5">
+                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
+                  <Plus size={14} /> Assign new player honor / title
                 </h4>
 
                 {/* Select Registered Player (Searchable by Name or UID) */}
@@ -3156,34 +3143,34 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   })
 
                   return (
-                    <div className="space-y-2 border border-line-subtle bg-canvas/40 p-2.5 sm:p-3.5 rounded">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-brand-bright">
-                          SELECT REGISTERED PLAYER (SEARCH BY NAME OR UID)
+                    <div className="space-y-3 border border-rule bg-surface p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-ink">
+                          Select registered player (search by name or UID)
                         </label>
-                        <span className="text-[11px] text-ink-subtle">
+                        <span className="text-xs font-medium text-muted">
                           Showing {matchingPlayers.length} of {pool.length} Players
                         </span>
                       </div>
 
-                      <div className="grid gap-2.5 sm:grid-cols-2">
+                      <div className="grid gap-3 sm:grid-cols-2">
                         <div className="relative">
                           <Search
                             size={14}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
                           />
                           <input
                             type="text"
                             placeholder="Search player by Name (IGN) or UID..."
                             value={honorPlayerSearch}
                             onChange={(e) => setHonorPlayerSearch(e.target.value)}
-                            className="w-full border border-line bg-surface-2 py-2 pl-8 pr-8 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                            className="field pl-8 pr-8 text-xs"
                           />
                           {honorPlayerSearch && (
                             <button
                               type="button"
                               onClick={() => setHonorPlayerSearch('')}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink"
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
                               aria-label="Clear player search"
                             >
                               <X size={13} />
@@ -3194,7 +3181,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         <select
                           value={selectedHonorPlayerId}
                           onChange={(e) => handleSelectHonorPlayer(e.target.value)}
-                          className="w-full border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink focus:border-brand focus:outline-none"
+                          className="field text-xs font-semibold"
                         >
                           <option value="">
                             {matchingPlayers.length === 0
@@ -3210,7 +3197,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       </div>
 
                       {q && matchingPlayers.length > 0 && (
-                        <div className="max-h-36 overflow-y-auto divide-y divide-line-subtle rounded border border-line-subtle bg-surface">
+                        <div className="max-h-36 divide-y divide-rule overflow-y-auto border border-ink bg-paper">
                           {matchingPlayers.slice(0, 8).map((p) => {
                             const isSelected = selectedHonorPlayerId === p.id
                             return (
@@ -3218,25 +3205,25 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                 key={p.id}
                                 type="button"
                                 onClick={() => handleSelectHonorPlayer(p.id)}
-                                className={`flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-xs transition ${
-                                  isSelected ? 'bg-brand-muted text-brand-bright' : 'hover:bg-surface-2 text-ink'
+                                className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
+                                  isSelected ? 'bg-ink text-paper' : 'text-ink hover:bg-surface'
                                 }`}
                               >
-                                <div className="flex items-center gap-2 min-w-0">
+                                <div className="flex min-w-0 items-center gap-2">
                                   <UserAvatar
                                     src={p.avatar_url || (p.free_fire_uid ? avatarMap.get(p.free_fire_uid.trim().toLowerCase()) : undefined)}
                                     name={p.ign}
-                                    size="xs"
-                                    className="h-6 w-6 shrink-0"
+                                    size="sm"
+                                    className="shrink-0"
                                   />
-                                  <span className="font-bold truncate">{p.ign}</span>
+                                  <span className="truncate font-bold">{p.ign}</span>
                                   {p.full_name && p.full_name !== p.ign && (
-                                    <span className="hidden sm:inline text-[11px] text-ink-subtle truncate">
+                                    <span className={`hidden truncate text-[11px] sm:inline ${isSelected ? 'text-paper/75' : 'text-muted'}`}>
                                       ({p.full_name})
                                     </span>
                                   )}
                                 </div>
-                                <span className="shrink-0 font-mono text-[11px] font-bold text-brand-bright">
+                                <span className={`shrink-0 font-mono text-[11px] font-bold ${isSelected ? 'text-paper' : 'text-cobalt'}`}>
                                   UID: {p.free_fire_uid || 'N/A'}
                                 </span>
                               </button>
@@ -3248,121 +3235,138 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   )
                 })()}
 
-                <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label className="mb-1 block label">CATEGORY *</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Category *
+                    </label>
                     <select
                       value={honorCategory}
                       onChange={(e) => setHonorCategory(e.target.value as any)}
-                      className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:outline-none"
+                      className="field text-xs"
                     >
                       <option value="gun_gods">1. GUN GODS (Weapon Mastery)</option>
-                      <option value="movement_gods">2. MOVEMENT GODS (Reflex & Speed)</option>
+                      <option value="movement_gods">2. MOVEMENT GODS (Reflex &amp; Speed)</option>
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-brand-bright">PLAYER GAME UID *</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-brand-red">
+                      Player game UID *
+                    </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. 1928374650"
                       value={honorPlayerUid}
                       onChange={(e) => handleUidSearch(e.target.value)}
-                      className="w-full border border-brand bg-surface-2 px-3 py-2 text-xs font-mono text-brand-bright focus:outline-none"
+                      className="field font-mono text-xs font-bold text-cobalt"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">PLAYER NAME (IGN)</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Player name (IGN)
+                    </label>
                     <input
                       type="text"
-                      placeholder={searchingUid ? "Searching UID..." : "e.g. PlayerName"}
+                      placeholder={searchingUid ? 'Searching UID...' : 'e.g. PlayerName'}
                       value={honorPlayerName}
                       onChange={(e) => setHonorPlayerName(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">
-                      {honorCategory === 'gun_gods' ? 'GUN NAME / TITLE *' : 'MOVEMENT STYLE / TITLE *'}
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      {honorCategory === 'gun_gods' ? 'Gun name / title *' : 'Movement style / title *'}
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder={honorCategory === 'gun_gods' ? "e.g. M1887 One-Tap King" : "e.g. 360 Gloo Wall Fast Dash"}
+                      placeholder={honorCategory === 'gun_gods' ? 'e.g. M1887 One-Tap King' : 'e.g. 360 Gloo Wall Fast Dash'}
                       value={honorTitleName}
                       onChange={(e) => setHonorTitleName(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                 </div>
 
                 {honorPlayerName && (
-                  <div className="flex items-center gap-3 border border-brand bg-brand-muted p-3 rounded">
+                  <div className="flex items-center gap-3 border border-ink border-l-4 border-l-cobalt bg-surface p-3">
                     <UserAvatar
                       src={honorPlayerAvatar || avatarMap.get(honorPlayerUid.trim().toLowerCase())}
                       name={honorPlayerName}
                       size="md"
-                      className="border-2 border-brand"
                     />
                     <div>
-                      <p className="text-xs font-extrabold text-brand-bright">
-                        PLAYER DETECTED: <span className="text-ink">{honorPlayerName}</span>
+                      <p className="text-xs font-bold text-ink">
+                        Player detected: <span className="text-cobalt">{honorPlayerName}</span>
                       </p>
-                      <p className="font-mono text-xs text-ink-muted">UID: {honorPlayerUid}</p>
+                      <p className="font-mono text-xs text-muted">UID: {honorPlayerUid}</p>
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <label className="mb-1 block label">DESCRIPTION / PLAYSTYLE DETAILS</label>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                    Description / playstyle details
+                  </label>
                   <textarea
                     rows={2}
                     placeholder="e.g. Unstoppable close-range headshot accuracy in 1v1 custom rooms."
                     value={honorDescription}
                     onChange={(e) => setHonorDescription(e.target.value)}
-                    className="w-full border border-line bg-surface-2 p-2.5 text-xs text-ink focus:outline-none"
+                    className="field min-h-[72px] py-2 text-xs"
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  className="bg-brand px-6 py-2.5 text-xs font-extrabold tracking-widest text-ink hover:bg-brand transition shadow-lg uppercase"
-                >
-                  ADD TO {honorCategory === 'gun_gods' ? 'GUN GODS' : 'MOVEMENT GODS'}
+                <button type="submit" className="btn-primary">
+                  Add to {honorCategory === 'gun_gods' ? 'Gun Gods' : 'Movement Gods'}
                 </button>
               </form>
 
               {/* Gun Gods List */}
-              <div className="space-y-2 sm:space-y-3">
-                <h4 className="eyebrow text-brand-bright">GUN GODS LEADERBOARD HONORS ({gunGodsList.length})</h4>
-                <div className="space-y-1.5 sm:space-y-2">
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
+                  Gun Gods leaderboard honors ({gunGodsList.length})
+                </h4>
+                <div className="divide-y divide-rule border border-ink bg-paper">
                   {gunGodsList.map((h, idx) => (
-                    <div key={h.id || idx} className="flex items-center justify-between gap-2 border border-brand-border bg-surface-2 p-2.5 sm:p-4">
-                      <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
-                        <span className="font-display text-xs sm:text-sm font-extrabold text-brand-bright shrink-0">#{String(idx + 1).padStart(2, '0')}</span>
+                    <div key={h.id || idx} className="flex items-center justify-between gap-3 border-l-4 border-l-brand-red p-3.5 sm:p-4">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span className="shrink-0 font-display text-sm text-brand-red">
+                          #{String(idx + 1).padStart(2, '0')}
+                        </span>
                         <UserAvatar
                           src={h.avatar_url || avatarMap.get((h.player_uid || '').trim().toLowerCase())}
                           name={h.player_name}
                           size="sm"
-                          className="border border-brand shrink-0"
+                          className="shrink-0"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="font-bold text-xs sm:text-sm text-ink truncate max-w-[130px] sm:max-w-none">{h.player_name}</span>
-                            <span className="font-mono text-[10px] sm:text-xs text-brand-bright">UID: {h.player_uid}</span>
-                            <span className="border border-brand bg-brand-muted px-1.5 sm:px-2 py-0.2 sm:py-0.5 text-[10px] sm:text-xs font-extrabold text-brand-bright truncate max-w-[150px] sm:max-w-none">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="max-w-[160px] truncate text-sm font-bold text-ink sm:max-w-none">
+                              {h.player_name}
+                            </span>
+                            <span className="font-mono text-xs font-semibold text-cobalt">
+                              UID: {h.player_uid}
+                            </span>
+                            <span className="badge badge-brand max-w-[180px] truncate sm:max-w-none">
                               {h.title_name}
                             </span>
                           </div>
-                          {h.description && <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5 italic font-mono line-clamp-1">&ldquo;{h.description}&rdquo;</p>}
+                          {h.description && (
+                            <p className="mt-1 line-clamp-1 font-mono text-xs italic text-muted">
+                              &ldquo;{h.description}&rdquo;
+                            </p>
+                          )}
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handleDeletePlayerHonor(h.id)}
-                        className="text-ink-subtle hover:text-brand-bright p-1.5 sm:p-2 shrink-0"
+                        className="btn-danger btn-icon !h-8 !w-8 shrink-0"
                         title="Remove Title"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   ))}
@@ -3370,36 +3374,49 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               </div>
 
               {/* Movement Gods List */}
-              <div className="space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t border-line-subtle">
-                <h4 className="eyebrow text-ink-muted">MOVEMENT GODS LEADERBOARD HONORS ({movementGodsList.length})</h4>
-                <div className="space-y-1.5 sm:space-y-2">
+              <div className="space-y-3 border-t border-rule pt-4">
+                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-cobalt">
+                  Movement Gods leaderboard honors ({movementGodsList.length})
+                </h4>
+                <div className="divide-y divide-rule border border-ink bg-paper">
                   {movementGodsList.map((h, idx) => (
-                    <div key={h.id || idx} className="flex items-center justify-between gap-2 border border-line bg-surface-2 p-2.5 sm:p-4">
-                      <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
-                        <span className="font-display text-xs sm:text-sm font-extrabold text-ink-muted shrink-0">#{String(idx + 1).padStart(2, '0')}</span>
+                    <div key={h.id || idx} className="flex items-center justify-between gap-3 border-l-4 border-l-cobalt p-3.5 sm:p-4">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span className="shrink-0 font-display text-sm text-cobalt">
+                          #{String(idx + 1).padStart(2, '0')}
+                        </span>
                         <UserAvatar
                           src={h.avatar_url || avatarMap.get((h.player_uid || '').trim().toLowerCase())}
                           name={h.player_name}
                           size="sm"
-                          className="border border-line shrink-0"
+                          className="shrink-0"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="font-bold text-xs sm:text-sm text-ink truncate max-w-[130px] sm:max-w-none">{h.player_name}</span>
-                            <span className="font-mono text-[10px] sm:text-xs text-brand-bright">UID: {h.player_uid}</span>
-                            <span className="border border-line bg-surface-3 px-1.5 sm:px-2 py-0.2 sm:py-0.5 text-[10px] sm:text-xs font-extrabold text-ink-muted truncate max-w-[150px] sm:max-w-none">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="max-w-[160px] truncate text-sm font-bold text-ink sm:max-w-none">
+                              {h.player_name}
+                            </span>
+                            <span className="font-mono text-xs font-semibold text-cobalt">
+                              UID: {h.player_uid}
+                            </span>
+                            <span className="badge badge-ink max-w-[180px] truncate sm:max-w-none">
                               {h.title_name}
                             </span>
                           </div>
-                          {h.description && <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5 italic font-mono line-clamp-1">&ldquo;{h.description}&rdquo;</p>}
+                          {h.description && (
+                            <p className="mt-1 line-clamp-1 font-mono text-xs italic text-muted">
+                              &ldquo;{h.description}&rdquo;
+                            </p>
+                          )}
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handleDeletePlayerHonor(h.id)}
-                        className="text-ink-subtle hover:text-brand-bright p-1.5 sm:p-2 shrink-0"
+                        className="btn-danger btn-icon !h-8 !w-8 shrink-0"
                         title="Remove Title"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   ))}
@@ -3412,33 +3429,33 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* 4. MULTI-GUILD MANAGEMENT TAB */}
           {/* ============================================================ */}
           {activeTab === 'GUILD' && (
-            <div className="space-y-4 sm:space-y-6">
-              {/* ============================================================ */}
+            <div className="space-y-6">
               {/* 1. DIRECT INLINE FORM: CREATE A NEW GUILD */}
-              {/* ============================================================ */}
-              <div className="border-2 border-brand-border bg-surface-2 p-3 sm:p-5 rounded-xl space-y-3 sm:space-y-4 shadow-md">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line-subtle pb-2.5 sm:pb-3">
-                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                    <ShieldCheck className="text-brand-bright shrink-0" size={20} />
+              <div className="space-y-4 border border-ink bg-surface p-5">
+                <div className="flex flex-col justify-between gap-3 border-b border-rule pb-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                      <ShieldCheck size={18} />
+                    </span>
                     <div className="min-w-0">
-                      <h4 className="font-display text-base sm:text-xl font-black text-ink uppercase tracking-wide truncate">
-                        CREATE A NEW GUILD
+                      <h4 className="truncate font-sans text-lg font-bold uppercase tracking-tight text-ink">
+                        Create a new guild
                       </h4>
-                      <p className="text-[11px] sm:text-xs text-ink-muted">
+                      <p className="text-xs text-muted">
                         Register a new official competitive guild. Once created, you can insert players into this guild below.
                       </p>
                     </div>
                   </div>
-                  <span className="badge badge-brand self-start sm:self-auto font-black">
-                    ADMIN SQUAD SETUP
+                  <span className="badge badge-brand self-start sm:self-auto">
+                    Admin squad setup
                   </span>
                 </div>
 
                 <form onSubmit={handleCreateGuild} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="sm:col-span-1">
-                      <label className="mb-1 block label !text-brand-bright font-black">
-                        1. GUILD NAME *
+                    <div>
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                        1. Guild name *
                       </label>
                       <input
                         type="text"
@@ -3446,14 +3463,14 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         placeholder="e.g. ELITE TITANS"
                         value={newGuildName}
                         onChange={(e) => setNewGuildName(e.target.value)}
-                        className="field h-10 font-bold text-ink"
+                        className="field font-bold"
                       />
-                      <span className="text-[11px] text-ink-subtle">Unique squad title</span>
+                      <span className="mt-1 block text-[11px] text-muted">Unique squad title</span>
                     </div>
 
-                    <div className="sm:col-span-1">
-                      <label className="mb-1 block label font-black">
-                        2. INITIAL GLORY POINTS
+                    <div>
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                        2. Initial glory points
                       </label>
                       <input
                         type="number"
@@ -3461,23 +3478,23 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         placeholder="0"
                         value={newGuildGlory}
                         onChange={(e) => setNewGuildGlory(e.target.value)}
-                        className="field h-10 font-mono text-ink"
+                        className="field font-mono"
                       />
-                      <span className="text-[11px] text-ink-subtle">Starting squad glory</span>
+                      <span className="mt-1 block text-[11px] text-muted">Starting squad glory</span>
                     </div>
 
-                    <div className="sm:col-span-1">
-                      <label className="mb-1 block label font-black">
-                        3. DESCRIPTION (OPTIONAL)
+                    <div>
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                        3. Description (optional)
                       </label>
                       <input
                         type="text"
                         placeholder="Official tournament squad..."
                         value={newGuildDesc}
                         onChange={(e) => setNewGuildDesc(e.target.value)}
-                        className="field h-10 text-ink"
+                        className="field"
                       />
-                      <span className="text-[11px] text-ink-subtle">Guild overview or bio</span>
+                      <span className="mt-1 block text-[11px] text-muted">Guild overview or bio</span>
                     </div>
                   </div>
 
@@ -3485,10 +3502,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     <button
                       type="submit"
                       disabled={creatingGuild}
-                      className="btn-primary flex items-center gap-2 px-6 py-2.5 text-xs font-black uppercase tracking-wider shadow-lg disabled:opacity-60"
+                      className="btn-primary"
                     >
                       <Plus size={16} />
-                      {creatingGuild ? 'CREATING GUILD...' : 'CREATE NEW GUILD NOW'}
+                      {creatingGuild ? 'Creating guild...' : 'Create new guild now'}
                     </button>
                     {newGuildName && (
                       <button
@@ -3498,7 +3515,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           setNewGuildDesc('')
                           setNewGuildGlory('0')
                         }}
-                        className="btn-secondary text-xs"
+                        className="btn-secondary btn-sm"
                       >
                         Clear Form
                       </button>
@@ -3507,17 +3524,17 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </form>
               </div>
 
-              {/* ============================================================ */}
               {/* 2. SELECT & MANAGE EXISTING GUILDS */}
-              {/* ============================================================ */}
-              <div className="border border-brand-border bg-brand-muted p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <ShieldCheck className="text-brand-bright shrink-0" size={22} />
+              <div className="space-y-4 border border-ink border-l-4 border-l-brand-red bg-surface p-5">
+                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                  <div className="flex items-center gap-3">
+                    <ShieldCheck className="shrink-0 text-brand-red" size={22} />
                     <div className="min-w-0">
-                      <h4 className="font-display text-base sm:text-xl font-extrabold text-ink truncate">ACTIVE SQUAD MANAGEMENT</h4>
-                      <p className="text-[10px] sm:text-xs font-bold tracking-widest text-brand-bright truncate">
-                        MANAGE ROSTER &amp; CHALLENGES ({allGuilds.length} GUILDS)
+                      <h4 className="truncate font-sans text-lg font-bold uppercase text-ink">
+                        Active squad management
+                      </h4>
+                      <p className="truncate text-xs font-bold uppercase tracking-[0.1em] text-cobalt">
+                        Manage roster &amp; challenges ({allGuilds.length} guilds)
                       </p>
                     </div>
                   </div>
@@ -3527,9 +3544,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     <button
                       type="button"
                       onClick={() => setShowCreateGuildModal(true)}
-                      className="btn-primary flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold"
+                      className="btn-primary btn-sm"
                     >
-                      <Plus size={14} /> + CREATE GUILD
+                      <Plus size={14} /> Create guild
                     </button>
 
                     {guildInfo && (
@@ -3537,46 +3554,46 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         <button
                           type="button"
                           onClick={handleOpenEditGuild}
-                          className="btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs font-bold"
+                          className="btn-secondary btn-sm"
                         >
-                          <Edit2 size={13} /> EDIT ACTIVE GUILD
+                          <Edit2 size={13} /> Edit active guild
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteGuild(guildInfo.id, guildInfo.name)}
-                          className="btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-brand-bright hover:border-brand-bright"
+                          className="btn-danger btn-sm"
                           title="Delete active guild"
                         >
-                          <Trash2 size={13} /> DELETE GUILD
+                          <Trash2 size={13} /> Delete guild
                         </button>
                       </>
                     )}
 
-                    <div className="flex items-center gap-2 bg-canvas/60 border border-line-subtle px-3 py-1.5 rounded-lg shadow-inner">
-                      <span className={`text-[11px] font-extrabold uppercase tracking-wider ${showGuildSection ? 'text-ink' : 'text-brand-bright'}`}>
-                        {showGuildSection ? '● VISIBLE' : '○ HIDDEN'}
+                    <div className="flex items-center gap-2 border border-ink bg-paper px-3 py-1.5">
+                      <span className={`text-xs font-bold uppercase tracking-wider ${showGuildSection ? 'text-cobalt' : 'text-brand-red'}`}>
+                        {showGuildSection ? 'Visible' : 'Hidden'}
                       </span>
                       <button
                         type="button"
                         onClick={handleToggleGuildSection}
-                        className="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider rounded bg-surface-3 hover:bg-surface-2 text-ink border border-line"
+                        className="border border-ink bg-surface px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink transition-colors hover:bg-ink hover:text-paper"
                       >
-                        {showGuildSection ? 'HIDE' : 'SHOW'}
+                        {showGuildSection ? 'Hide' : 'Show'}
                       </button>
                     </div>
                   </div>
                 </div>
 
                 {/* Guild Selector Bar */}
-                <div className="border-t border-line-subtle pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 flex-1">
-                    <label className="text-xs font-black uppercase text-brand-bright tracking-wider shrink-0">
-                      ACTIVE GUILD:
+                <div className="flex flex-col justify-between gap-3 border-t border-rule pt-3 sm:flex-row sm:items-center">
+                  <div className="flex flex-1 items-center gap-3">
+                    <label className="shrink-0 text-xs font-bold uppercase tracking-wider text-brand-red">
+                      Active guild:
                     </label>
                     <select
                       value={selectedGuildId}
                       onChange={(e) => handleSelectGuild(e.target.value)}
-                      className="w-full sm:max-w-md border border-line bg-surface px-3 py-2 text-xs font-bold text-ink focus:border-brand focus:outline-none"
+                      className="field text-xs font-bold sm:max-w-md"
                     >
                       {allGuilds.map((g) => (
                         <option key={g.id} value={g.id}>
@@ -3585,7 +3602,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       ))}
                     </select>
                   </div>
-                  <span className="text-xs text-ink-subtle">
+                  <span className="text-xs text-muted">
                     Total Guilds: <strong className="text-ink">{allGuilds.length}</strong>
                   </span>
                 </div>
@@ -3593,36 +3610,36 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
               {/* Active Guild Info Banner */}
               {guildInfo && (
-                <div className="border border-line-subtle bg-surface-2 p-3 sm:p-5 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <div className="h-9 w-9 sm:h-12 sm:w-12 rounded-lg border border-brand bg-surface grid place-items-center text-brand-bright font-black text-sm sm:text-xl shrink-0">
+                <div className="flex flex-col justify-between gap-4 border border-ink bg-paper p-5 md:flex-row md:items-center">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="grid h-12 w-12 shrink-0 place-items-center border border-ink bg-brand-red font-display text-lg text-paper">
                       {guildInfo.name ? guildInfo.name.substring(0, 2).toUpperCase() : 'GD'}
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-display text-base sm:text-xl font-black text-ink truncate">{guildInfo.name}</h3>
-                        <span className="badge badge-brand">Selected</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="truncate font-sans text-xl font-bold text-ink">{guildInfo.name}</h3>
+                        <span className="badge badge-cobalt">Selected</span>
                       </div>
-                      <p className="text-[11px] sm:text-xs text-ink-muted mt-0.5 line-clamp-1">
+                      <p className="mt-0.5 line-clamp-1 text-xs text-muted">
                         {guildInfo.description || 'Official squad roster and ranking ladder.'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:gap-3 border-t md:border-t-0 md:border-l border-line-subtle pt-2 sm:pt-0 md:pl-5 text-center">
+                  <div className="grid grid-cols-3 gap-4 border-t border-rule pt-3 text-center md:border-l md:border-t-0 md:pl-6 md:pt-0">
                     <div>
-                      <p className="text-[10px] uppercase font-bold text-ink-subtle">Members</p>
-                      <p className="text-sm sm:text-base font-extrabold text-ink">{guildMembers.length}</p>
+                      <p className="text-[10px] font-bold uppercase text-muted">Members</p>
+                      <p className="text-base font-bold text-ink tabular-nums">{guildMembers.length}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase font-bold text-ink-subtle">Kills</p>
-                      <p className="text-sm sm:text-base font-extrabold text-brand-bright">
+                      <p className="text-[10px] font-bold uppercase text-muted">Kills</p>
+                      <p className="text-base font-bold text-brand-red tabular-nums">
                         {guildMembers.reduce((acc, m) => acc + (m.kills || 0), 0).toLocaleString()}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase font-bold text-ink-subtle">Glory</p>
-                      <p className="text-sm sm:text-base font-extrabold text-ink">
+                      <p className="text-[10px] font-bold uppercase text-muted">Glory</p>
+                      <p className="text-base font-bold text-ink tabular-nums">
                         {(guildInfo.glory_points || 0).toLocaleString()}
                       </p>
                     </div>
@@ -3630,33 +3647,29 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
               )}
 
-              {/* ============================================================ */}
-              {/* RANKING PRIORITY & HIERARCHY REFERENCE FOR THIS GUILD SECTION */}
-              {/* ============================================================ */}
-              <div className="border border-brand-border bg-brand-muted/40 p-3 sm:p-4 rounded-lg space-y-2.5 sm:space-y-3">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                    <Trophy className="text-brand-bright shrink-0" size={16} />
-                    <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-ink truncate">
-                      RANKING PRIORITY ({guildInfo?.name || 'CURRENT GUILD'})
+              {/* RANKING PRIORITY & HIERARCHY REFERENCE */}
+              <div className="space-y-3 border border-ink bg-surface p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Trophy className="shrink-0 text-brand-red" size={16} />
+                    <span className="truncate text-xs font-bold uppercase tracking-wider text-ink">
+                      Ranking priority ({guildInfo?.name || 'Current guild'})
                     </span>
                   </div>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-brand-bright bg-brand/10 border border-brand/20 px-1.5 sm:px-2 py-0.5 rounded">
-                    8-Tier Priority
-                  </span>
+                  <span className="badge badge-ink">8-Tier Priority</span>
                 </div>
 
                 {/* 8 Priority Tiers */}
-                <div className="grid grid-cols-2 xs:grid-cols-4 lg:grid-cols-8 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-2 gap-2 xs:grid-cols-4 lg:grid-cols-8">
                   {GUILD_RANK_TIERS.map((tier) => (
                     <div
                       key={tier.rank}
-                      className="flex flex-col items-center justify-center p-1.5 sm:p-2 rounded bg-surface border border-line-subtle text-center shadow-sm"
+                      className="flex flex-col items-center justify-center border border-ink bg-paper p-2 text-center"
                     >
-                      <span className="text-[9px] sm:text-[10px] font-extrabold text-brand-bright uppercase tracking-wider">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red">
                         #{tier.rank} Priority
                       </span>
-                      <span className="text-[11px] sm:text-xs font-extrabold text-ink mt-0.5 truncate w-full" title={tier.fullRole}>
+                      <span className="mt-0.5 w-full truncate text-xs font-bold text-ink" title={tier.fullRole}>
                         {tier.fullRole}
                       </span>
                     </div>
@@ -3664,41 +3677,41 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
 
                 {/* Strict Duel & Priority Rules */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-line-subtle text-[11px] text-ink-muted">
+                <div className="grid grid-cols-1 gap-2 border-t border-rule pt-3 text-[11px] text-muted md:grid-cols-3">
                   <div className="flex items-start gap-1.5">
-                    <span className="text-brand-bright font-black">1.</span>
+                    <span className="font-bold text-brand-red">1.</span>
                     <span>
-                      <strong className="text-ink">1-Rank-Above:</strong> Players can only challenge members strictly 1 tier above them (e.g. Member → Elder, Elder → Junior Officer).
+                      <strong className="text-ink">1-Rank-Above:</strong> Players can only challenge members strictly 1 tier above them.
                     </span>
                   </div>
                   <div className="flex items-start gap-1.5">
-                    <span className="text-brand-bright font-black">2.</span>
+                    <span className="font-bold text-cobalt">2.</span>
                     <span>
                       <strong className="text-ink">1,000 GP Minimum:</strong> Must possess at least 1,000 Glory Points to challenge any superior rank.
                     </span>
                   </div>
                   <div className="flex items-start gap-1.5">
-                    <span className="text-brand-bright font-black">3.</span>
+                    <span className="font-bold text-ink">3.</span>
                     <span>
-                      <strong className="text-ink">#1 Glory Member Rule:</strong> Only the single highest-glory Member in the guild is eligible to challenge an Elder.
+                      <strong className="text-ink">#1 Glory Member Rule:</strong> Only the single highest-glory Member is eligible to challenge an Elder.
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Add Guild Member to Selected Guild */}
-              <form onSubmit={handleAddGuildPlayer} className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <h4 className="eyebrow flex items-center gap-2">
-                  <Plus size={14} /> ADD PLAYER TO {guildInfo?.name?.toUpperCase() || 'SELECTED GUILD'} (SELECT REGISTERED OR ENTER NEW UID & NAME)
+              <form onSubmit={handleAddGuildPlayer} className="space-y-4 border border-ink bg-paper p-5">
+                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                  <Plus size={14} className="text-brand-red" /> Add player to {guildInfo?.name || 'selected guild'}
                 </h4>
 
                 {/* Registered Player Quick Select + Direct UID & Player Name Fields */}
-                <div className="space-y-2.5 sm:space-y-3 border border-line-subtle bg-canvas/40 p-2.5 sm:p-4 rounded">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-brand-bright">
-                      1. SELECT REGISTERED PLAYER (OPTIONAL) OR ENTER UID & NAME BELOW
+                <div className="space-y-3 border border-rule bg-surface p-4">
+                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
+                      1. Select registered player (optional) or enter UID &amp; name below
                     </label>
-                    <span className="text-xs text-ink-subtle">
+                    <span className="text-xs font-medium text-muted">
                       Total Registered: {registeredPlayers.length} Players
                     </span>
                   </div>
@@ -3709,13 +3722,13 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       placeholder="Search registered player by IGN, UID, or ID..."
                       value={playerSearchQuery}
                       onChange={(e) => setPlayerSearchQuery(e.target.value)}
-                      className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                      className="field text-xs"
                     />
 
                     <select
                       value={selectedPlayerId}
                       onChange={(e) => handleSelectRegisteredPlayer(e.target.value)}
-                      className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                      className="field text-xs"
                     >
                       <option value="">-- Choose Registered Player (Optional) --</option>
                       {registeredPlayers
@@ -3738,10 +3751,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   </div>
 
                   {/* Direct UID & Name of the Player Inputs */}
-                  <div className="grid gap-3 sm:grid-cols-2 pt-2 border-t border-line-subtle">
+                  <div className="grid gap-3 border-t border-rule pt-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block label !text-brand-bright">
-                        FREE FIRE UID {!selectedPlayerId ? '*' : ''}
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                        Free Fire UID {!selectedPlayerId ? '*' : ''}
                       </label>
                       <input
                         type="text"
@@ -3749,16 +3762,16 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         placeholder="e.g. 1928374650"
                         value={newMemberUid}
                         onChange={(e) => handleGuildUidChange(e.target.value)}
-                        className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink placeholder-ink-subtle font-mono focus:border-brand focus:outline-none"
+                        className="field font-mono text-xs"
                       />
-                      <span className="text-[11px] text-ink-subtle">
+                      <span className="mt-1 block text-[11px] text-muted">
                         If not registered yet, this UID will be registered automatically
                       </span>
                     </div>
 
                     <div>
-                      <label className="mb-1 block label !text-brand-bright">
-                        NAME OF THE PLAYER *
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                        Name of the player *
                       </label>
                       <input
                         type="text"
@@ -3766,9 +3779,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         placeholder="Enter player name (shown in Guild section)..."
                         value={newMemberName}
                         onChange={(e) => setNewMemberName(e.target.value)}
-                        className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink placeholder-ink-subtle font-semibold focus:border-brand focus:outline-none"
+                        className="field text-xs font-semibold"
                       />
-                      <span className="text-[11px] text-ink-subtle">
+                      <span className="mt-1 block text-[11px] text-muted">
                         Target Guild: <strong>{guildInfo?.name || 'Selected Guild'}</strong>
                       </span>
                     </div>
@@ -3784,13 +3797,13 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
                     if (sel) {
                       return (
-                        <div className="flex items-center gap-3 pt-2 border-t border-line-subtle mt-1">
+                        <div className="mt-1 flex items-center gap-3 border-t border-rule pt-3">
                           <UserAvatar src={sel.avatar_url} name={newMemberName || sel.ign || sel.username} size="sm" />
                           <div>
                             <p className="text-xs font-bold text-ink">
                               ✓ Registered Player Found: {sel.ign || sel.username}
                             </p>
-                            <p className="text-xs text-ink-subtle">
+                            <p className="text-xs text-muted">
                               ID: {sel.player_id || 'N/A'} • Free Fire UID: {sel.free_fire_uid || newMemberUid || 'N/A'} • Level: {sel.level || 1}
                             </p>
                           </div>
@@ -3800,8 +3813,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
                     if (newMemberUid.trim()) {
                       return (
-                        <div className="pt-2 border-t border-line-subtle mt-1">
-                          <p className="text-xs font-semibold text-brand-bright">
+                        <div className="mt-1 border-t border-rule pt-3">
+                          <p className="text-xs font-semibold text-cobalt">
                             New Player UID ({newMemberUid.trim()}) — will be automatically registered to the application and added to {guildInfo?.name || 'the guild'} as &ldquo;{newMemberName.trim() || 'Player'}&rdquo;.
                           </p>
                         </div>
@@ -3814,8 +3827,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block label !text-brand-bright">
-                      2. ASSIGN RANKING *
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                      2. Assign ranking *
                     </label>
                     <input
                       type="number"
@@ -3824,33 +3837,33 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       placeholder="e.g. 1"
                       value={newMemberRanking}
                       onChange={(e) => setNewMemberRanking(e.target.value)}
-                      className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-brand-bright font-bold focus:outline-none"
+                      className="field font-bold text-brand-red"
                     />
-                    <span className="text-xs text-ink-subtle">Roster position (#1, #2...)</span>
+                    <span className="mt-1 block text-[11px] text-muted">Roster position (#1, #2...)</span>
                   </div>
 
                   <div>
-                    <label className="mb-1 block label uppercase">
-                      3. INITIAL GLORY POINTS *
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                      3. Initial glory points *
                     </label>
                     <input
                       type="number"
                       required
                       value={newMemberGlory}
                       onChange={(e) => setNewMemberGlory(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
-                    <span className="text-xs text-ink-subtle">Guild glory points</span>
+                    <span className="mt-1 block text-[11px] text-muted">Guild glory points</span>
                   </div>
 
                   <div>
-                    <label className="mb-1 block label uppercase">
-                      4. GUILD ROLE
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                      4. Guild role
                     </label>
                     <select
                       value={newMemberRank}
                       onChange={(e) => setNewMemberRank(e.target.value)}
-                      className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:outline-none"
+                      className="field text-xs"
                     >
                       {GUILD_ROLES.map((r) => (
                         <option key={r.rank} value={r.name}>
@@ -3858,29 +3871,31 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         </option>
                       ))}
                     </select>
-                    <span className="text-xs text-ink-subtle">Member squad rank</span>
+                    <span className="mt-1 block text-[11px] text-muted">Member squad rank</span>
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={addingGuildMember}
-                  className="bg-brand px-6 py-2.5 text-xs font-extrabold tracking-widest text-ink uppercase hover:bg-brand transition shadow-lg disabled:opacity-60"
+                  className="btn-primary"
                 >
-                  {addingGuildMember ? 'REGISTERING & ADDING...' : `ADD PLAYER TO ${guildInfo?.name?.toUpperCase() || 'GUILD'}`}
+                  {addingGuildMember ? 'Registering & adding...' : `Add player to ${guildInfo?.name || 'guild'}`}
                 </button>
               </form>
 
-              {/* Members List sorted by Ranking & Glory with Edit and Delete */}
+              {/* Members List */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="eyebrow">{guildInfo?.name?.toUpperCase() || 'GUILD'} ROSTER (ORDERED BY ASSIGNED RANKING)</h4>
-                  <span className="text-xs text-ink-subtle">{guildMembers.length} Members Active</span>
+                  <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                    {guildInfo?.name || 'Guild'} roster (ordered by assigned ranking)
+                  </h4>
+                  <span className="badge badge-ink">{guildMembers.length} active</span>
                 </div>
 
-                <div className="space-y-1">
+                <div className="divide-y divide-rule border border-ink bg-paper">
                   {guildMembers.length === 0 ? (
-                    <div className="p-8 text-center border border-line-subtle bg-surface-2 text-ink-subtle text-xs">
+                    <div className="p-8 text-center text-xs text-muted">
                       No members added to {guildInfo?.name || 'this guild'} yet. Use the form above to add registered players!
                     </div>
                   ) : (
@@ -3889,67 +3904,69 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       const roleRank = getGuildRoleRank(m.guild_role)
                       const tierTheme = getGuildTierTheme(roleRank, assignedRank)
                       return (
-                      <div
-                        key={m.id || idx}
-                        className={`flex flex-row items-center justify-between gap-1.5 border px-2 py-[3px] sm:gap-2 sm:px-3 sm:py-1.5 transition ${tierTheme.adminCardClass}`}
-                      >
-                        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
-                          <span className={tierTheme.rankPillClass}>
-                            #{String(assignedRank).padStart(2, '0')}
-                          </span>
-                          <UserAvatar
-                            src={m.profiles?.avatar_url}
-                            name={m.player_name || m.profiles?.ign}
-                            size="sm"
-                            className={`!h-6 !w-6 !text-[9px] sm:!h-8 sm:!w-8 sm:!text-xs border shrink-0 ${tierTheme.avatarRingClass}`}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-nowrap items-center gap-1 overflow-hidden">
-                              <p className="font-display text-[11px] leading-[13px] sm:text-sm sm:leading-tight font-extrabold text-ink truncate min-w-0">
-                                {m.player_name || m.profiles?.ign || 'ELITE_PLAYER'}
-                              </p>
-                              <span className={`border px-1.5 py-[1px] text-[8px] sm:px-2 sm:py-0.5 sm:text-[10px] font-extrabold uppercase tracking-wider leading-none rounded-full shrink-0 ${tierTheme.badgeClass}`}>
-                                {normalizeGuildRole(m.guild_role)}
+                        <div
+                          key={m.id || idx}
+                          className={`flex flex-row items-center justify-between gap-2 px-3 py-2.5 transition-colors sm:px-4 sm:py-3 ${tierTheme.adminCardClass}`}
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <span className={tierTheme.rankPillClass}>
+                              #{String(assignedRank).padStart(2, '0')}
+                            </span>
+                            <UserAvatar
+                              src={m.profiles?.avatar_url}
+                              name={m.player_name || m.profiles?.ign}
+                              size="sm"
+                              className={`shrink-0 ${tierTheme.avatarRingClass}`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="min-w-0 truncate text-xs font-bold leading-tight text-ink sm:text-sm">
+                                  {m.player_name || m.profiles?.ign || 'ELITE_PLAYER'}
+                                </p>
+                                <span
+                                  className={`shrink-0 border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider leading-none sm:px-2 sm:text-[10px] ${tierTheme.badgeClass}`}
+                                >
+                                  {normalizeGuildRole(m.guild_role)}
+                                </span>
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold text-muted sm:text-xs">
+                                <span className="hidden sm:inline">ID: {m.profiles?.player_id || 'N/A'} •</span>
+                                <span>UID: {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                            <div className="flex flex-col items-end text-right sm:flex-row sm:items-center sm:gap-3">
+                              <span className="order-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand-red tabular-nums sm:order-1 sm:border sm:border-rule sm:bg-surface sm:px-2 sm:py-0.5 sm:text-xs">
+                                <Swords size={10} /> {(m.kills || 0).toLocaleString()}
+                                <span className="hidden sm:inline">KILLS</span>
+                              </span>
+                              <span className="order-1 text-xs font-bold text-ink tabular-nums sm:order-2 sm:min-w-[4.5rem]">
+                                {(m.glory_contributed ?? 0).toLocaleString()} GP
                               </span>
                             </div>
-                            <div className="flex items-center gap-1 text-[9px] leading-[11px] sm:text-[11px] sm:leading-tight font-bold text-ink-subtle mt-[1px] sm:mt-0.5 truncate">
-                              <span className="hidden sm:inline">ID: {m.profiles?.player_id || 'N/A'} •</span>
-                              <span>UID: {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}</span>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => setEditingMember(m)}
+                                className="grid h-8 w-8 place-items-center border border-transparent text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
+                                title="Edit Member Ranking, Kills & Role"
+                              >
+                                <Edit2 size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
+                                className="grid h-8 w-8 place-items-center border border-transparent text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
+                                title="Remove Player from Guild"
+                              >
+                                <Trash2 size={13} />
+                              </button>
                             </div>
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-1 sm:gap-3 shrink-0">
-                          <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-2.5 text-right">
-                            <span className="order-2 sm:order-1 inline-flex items-center gap-0.5 sm:px-2 sm:py-0.5 sm:rounded sm:bg-brand-muted sm:border sm:border-brand text-brand-bright font-display font-bold sm:font-extrabold text-[9px] leading-[11px] sm:text-[11px] sm:leading-tight">
-                              ⚔️ {(m.kills || 0).toLocaleString()}
-                              <span className="hidden sm:inline"> KILLS</span>
-                            </span>
-                            <span className="order-1 sm:order-2 text-[10px] leading-[12px] sm:text-xs sm:leading-tight font-bold text-brand-bright tabular-nums sm:min-w-[4.5rem]">
-                              {(m.glory_contributed ?? 0).toLocaleString()} GP
-                            </span>
-                          </div>
-
-                          <div className="flex items-center sm:gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setEditingMember(m)}
-                              className="text-ink-subtle hover:text-brand-bright p-0.5 sm:p-1.5 rounded hover:bg-surface-2 transition"
-                              title="Edit Member Ranking, Kills & Role"
-                            >
-                              <Edit2 size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
-                              className="text-ink-subtle hover:text-brand-bright p-0.5 sm:p-1.5 rounded hover:bg-surface-2 transition"
-                              title="Remove Player from Guild"
-                            >
-                              <Trash2 size={12} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
                       )
                     })
                   )}
@@ -3957,27 +3974,27 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               </div>
 
               {/* Guild Rank Challenges Management */}
-              <div className="border border-line-subtle bg-surface-2 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="border border-ink bg-paper p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h4 className="eyebrow flex items-center gap-2">
-                      <Swords size={14} className="text-brand-bright" /> GUILD RANK CHALLENGES ({guildChallenges.length})
+                    <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                      <Swords size={14} className="text-brand-red" /> Guild rank challenges ({guildChallenges.length})
                     </h4>
-                    <p className="text-xs text-ink-subtle mt-1">
+                    <p className="mt-1 text-xs text-muted">
                       1-rank-above challenges ({MIN_CHALLENGE_GLORY.toLocaleString()}+ GP min, #1 Glory Member → Elder). Resolving as &ldquo;Challenger Won&rdquo; swaps roles &amp; roster rankings.
                     </p>
                   </div>
-                  <span className="border border-line px-2.5 py-1 text-xs font-bold uppercase text-brand-bright">
-                    {guildChallenges.filter((c) => c.status === 'pending' || c.status === 'accepted').length} ACTIVE
+                  <span className="badge badge-brand">
+                    {guildChallenges.filter((c) => c.status === 'pending' || c.status === 'accepted').length} Active
                   </span>
                 </div>
 
                 {guildChallenges.length === 0 ? (
-                  <p className="text-center text-ink-subtle py-8 text-xs font-bold uppercase">
+                  <p className="border border-rule bg-surface py-8 text-center text-xs font-bold uppercase text-muted">
                     No rank challenges issued yet.
                   </p>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="divide-y divide-rule border border-rule">
                     {guildChallenges.map((c) => {
                       const isBusy = resolvingChallengeId === c.id
                       const canAcceptOrDecline = c.status === 'pending'
@@ -3986,50 +4003,50 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       return (
                         <div
                           key={c.id}
-                          className="border border-line bg-surface-1 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-3 bg-paper p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span
-                                className={`border px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider rounded ${
+                                className={`badge ${
                                   c.status === 'pending' || c.status === 'accepted'
-                                    ? 'border-brand bg-brand/15 text-brand-bright'
-                                    : 'border-line bg-surface-3 text-ink-muted'
+                                    ? 'badge-brand'
+                                    : 'badge-ink'
                                 }`}
                               >
                                 {c.status.replace('_', ' ')}
                               </span>
-                              <span className="text-xs text-ink-subtle font-bold">
+                              <span className="text-xs font-semibold text-muted">
                                 {new Date(c.created_at).toLocaleString()}
                               </span>
                             </div>
 
-                            <p className="mt-1.5 text-sm font-bold text-ink">
+                            <p className="mt-2 text-sm font-bold text-ink">
                               {c.challenger_name}{' '}
-                              <span className="text-xs font-semibold text-ink-muted">
+                              <span className="text-xs font-semibold text-muted">
                                 ({c.challenger_role} · {c.challenger_glory.toLocaleString()} GP)
                               </span>{' '}
-                              <span className="text-brand-bright">→</span> {c.defender_name}{' '}
-                              <span className="text-xs font-semibold text-ink-muted">
+                              <span className="text-brand-red">→</span> {c.defender_name}{' '}
+                              <span className="text-xs font-semibold text-muted">
                                 ({c.defender_role})
                               </span>
                             </p>
 
                             {c.note && (
-                              <p className="mt-1 text-xs italic text-ink-subtle">
+                              <p className="mt-1 text-xs italic text-muted">
                                 &ldquo;{c.note}&rdquo;
                               </p>
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <div className="flex shrink-0 flex-wrap items-center gap-2">
                             {canAcceptOrDecline && (
                               <>
                                 <button
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleResolveGuildChallenge(c.id, 'accepted')}
-                                  className="btn-secondary px-2.5 py-1.5 text-xs font-bold uppercase"
+                                  className="btn-secondary btn-sm"
                                 >
                                   Accept
                                 </button>
@@ -4037,7 +4054,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleResolveGuildChallenge(c.id, 'declined')}
-                                  className="btn-secondary px-2.5 py-1.5 text-xs font-bold uppercase"
+                                  className="btn-secondary btn-sm"
                                 >
                                   Decline
                                 </button>
@@ -4049,17 +4066,17 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleResolveGuildChallenge(c.id, 'challenger_won')}
-                                  className="btn-primary px-2.5 py-1.5 text-xs font-bold uppercase"
+                                  className="btn-primary btn-sm"
                                 >
-                                  Challenger Won · Swap
+                                  Challenger won · Swap
                                 </button>
                                 <button
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleResolveGuildChallenge(c.id, 'defender_won')}
-                                  className="btn-secondary px-2.5 py-1.5 text-xs font-bold uppercase"
+                                  className="btn-secondary btn-sm"
                                 >
-                                  Defender Won
+                                  Defender won
                                 </button>
                               </>
                             )}
@@ -4067,10 +4084,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                               type="button"
                               disabled={isBusy}
                               onClick={() => handleDeleteGuildChallengeRecord(c.id)}
-                              className="text-ink-subtle hover:text-brand-bright p-2 rounded hover:bg-surface-2 transition"
+                              className="btn-danger btn-icon !h-9 !w-9"
                               title="Delete Challenge Record"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={14} />
                             </button>
                           </div>
                         </div>
@@ -4086,118 +4103,133 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* 5. ACHIEVEMENTS TAB */}
           {/* ============================================================ */}
           {activeTab === 'ACHIEVEMENTS' && (
-            <div className="space-y-4 sm:space-y-6">
-              <form onSubmit={handleAddAchievement} className="border border-line-subtle bg-surface-2 p-3 sm:p-5 space-y-3 sm:space-y-4">
-                <h4 className="eyebrow flex items-center gap-2">
-                  <Plus size={14} /> ADD NEW ACHIEVEMENT CARD
+            <div className="space-y-6">
+              <form onSubmit={handleAddAchievement} className="space-y-4 border border-ink bg-surface p-5">
+                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                  <Plus size={14} className="text-brand-red" /> Add new achievement card
                 </h4>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
-                    <label className="mb-1 block label">ACHIEVEMENT TITLE *</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Achievement title *
+                    </label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. SQUAD SLAYER"
                       value={achTitle}
                       onChange={(e) => setAchTitle(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">PLAYER NAME / IGN</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Player name / IGN
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. PlayerName"
                       value={achPlayerName}
                       onChange={(e) => setAchPlayerName(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-brand-bright">PLAYER FREE FIRE UID</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-brand-red">
+                      Player Free Fire UID
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. 9876543210"
                       value={achPlayerUid}
                       onChange={(e) => setAchPlayerUid(e.target.value)}
-                      className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-brand-bright font-mono focus:outline-none"
+                      className="field font-mono text-cobalt"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">DESCRIPTION</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Description
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. Wipe an entire enemy squad solo"
                       value={achDesc}
                       onChange={(e) => setAchDesc(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">IMAGE / BADGE ICON URL</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      Image / badge icon URL
+                    </label>
                     <input
                       type="text"
                       placeholder="e.g. https://..."
                       value={achBadge}
                       onChange={(e) => setAchBadge(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block label">XP REWARD</label>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                      XP reward
+                    </label>
                     <input
                       type="number"
                       value={achXp}
                       onChange={(e) => setAchXp(e.target.value)}
-                      className="field h-10"
+                      className="field"
                     />
                   </div>
                 </div>
-                <button
-                  type="submit"
-                  className="bg-brand px-5 py-2 text-xs font-extrabold tracking-widest text-ink hover:bg-brand"
-                >
-                  SAVE ACHIEVEMENT CARD
+                <button type="submit" className="btn-primary">
+                  Save achievement card
                 </button>
               </form>
 
               {/* Achievements Grid with Edit Button */}
               <div className="space-y-3">
-                <h4 className="eyebrow">EXISTING ACHIEVEMENTS ({achievements.length})</h4>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                  Existing achievements ({achievements.length})
+                </h4>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {achievements.map((a) => (
-                    <div key={a.id} className="border border-line-subtle bg-surface-2 p-4 flex justify-between items-start">
-                      <div className="flex items-center gap-3">
-                        {a.icon_url ? (
-                          <img src={a.icon_url} alt={a.name} className="h-8 w-8 object-contain" />
-                        ) : (
-                          <Award size={28} className="text-brand-bright" />
-                        )}
-                        <div>
-                          <h5 className="font-display text-base font-extrabold text-ink">{a.name}</h5>
+                    <div key={a.id} className="flex items-start justify-between gap-3 border border-ink bg-paper p-5">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-surface">
+                          {a.icon_url ? (
+                            <img src={a.icon_url} alt={a.name} className="h-7 w-7 object-contain" />
+                          ) : (
+                            <Award size={20} className="text-brand-red" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <h5 className="truncate font-sans text-base font-bold text-ink">{a.name}</h5>
                           {(a.player_name || a.player_uid) && (
-                            <p className="text-xs font-bold text-brand-bright">
-                              👤 {a.player_name || 'N/A'} {a.player_uid ? `(UID: ${a.player_uid})` : ''}
+                            <p className="mt-0.5 truncate text-xs font-bold text-cobalt">
+                              {a.player_name || 'N/A'} {a.player_uid ? `(UID: ${a.player_uid})` : ''}
                             </p>
                           )}
-                          <p className="text-xs text-ink-subtle">{a.description}</p>
-                          <p className="mt-1 text-xs font-bold text-brand-bright">+{a.xp_reward} XP REWARD</p>
+                          <p className="mt-1 text-xs text-muted">{a.description}</p>
+                          <p className="mt-2 text-xs font-bold text-brand-red">+{a.xp_reward} XP REWARD</p>
                         </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex shrink-0 gap-1">
                         <button
+                          type="button"
                           onClick={() => setEditingAch(a)}
-                          className="text-ink-subtle hover:text-brand-bright"
+                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
                           title="Edit Card"
                         >
-                          <Edit2 size={16} />
+                          <Edit2 size={14} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeleteAchievement(a.id)}
-                          className="text-ink-subtle hover:text-brand-bright"
+                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
                           title="Delete Card"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
@@ -4216,45 +4248,49 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* 7. COMMUNITY CLIPS MODERATION TAB */}
           {/* ============================================================ */}
           {activeTab === 'CLIPS' && (
-            <div className="space-y-3 sm:space-y-4">
-              <h4 className="eyebrow">PENDING COMMUNITY CLIPS MODERATION</h4>
+            <div className="space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                Pending community clips moderation
+              </h4>
               {pendingClips.length === 0 ? (
-                <div className="border border-line-subtle p-6 sm:p-8 text-center text-xs sm:text-sm text-ink-subtle">
+                <div className="border border-rule bg-surface p-8 text-center text-sm text-muted">
                   No pending clips moderation right now. All clear!
                 </div>
               ) : (
-                <div className="space-y-2 sm:space-y-3">
+                <div className="divide-y divide-rule border border-ink bg-paper">
                   {pendingClips.map((clip) => (
                     <div
                       key={clip.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border border-line-subtle bg-surface-2 p-3 sm:p-4"
+                      className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5"
                     >
                       <div className="min-w-0">
-                        <h5 className="font-display text-base sm:text-lg font-extrabold text-ink truncate">{clip.title}</h5>
-                        <p className="text-[11px] sm:text-xs text-ink-subtle truncate">
+                        <h5 className="truncate font-sans text-base font-bold text-ink sm:text-lg">{clip.title}</h5>
+                        <p className="mt-0.5 truncate text-xs text-muted">
                           By: <strong className="text-ink">{clip.player_name}</strong> • {clip.category}
                         </p>
                         <a
                           href={clip.video_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-brand-bright underline"
+                          className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-cobalt underline"
                         >
-                          <Eye size={12} /> Watch Video Clip
+                          <Eye size={12} /> Watch video clip
                         </a>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex shrink-0 items-center gap-2">
                         <button
+                          type="button"
                           onClick={() => handleModerateClip(clip.id, 'approved')}
-                          className="flex-1 sm:flex-initial flex items-center justify-center gap-1 border border-line-strong bg-surface-3 px-3 py-1.5 text-xs font-bold text-ink hover:bg-surface-3 hover:text-ink"
+                          className="btn-primary btn-sm flex-1 sm:flex-initial"
                         >
-                          <Check size={13} /> APPROVE
+                          <Check size={13} /> Approve
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleModerateClip(clip.id, 'rejected')}
-                          className="flex-1 sm:flex-initial flex items-center justify-center gap-1 border border-brand bg-brand-muted px-3 py-1.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink"
+                          className="btn-danger btn-sm flex-1 sm:flex-initial"
                         >
-                          <X size={13} /> REJECT
+                          <X size={13} /> Reject
                         </button>
                       </div>
                     </div>
@@ -4275,41 +4311,51 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
       {/* 1. Admin See Rules Modal */}
       {rulesModalTourney && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-lg p-3.5 sm:p-6 space-y-3 sm:space-y-4">
-            <button onClick={() => setRulesModalTourney(null)} className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Tournament rules">
+          <div className="modal-panel relative max-w-lg space-y-4 p-5 sm:p-6">
+            <button
+              type="button"
+              onClick={() => setRulesModalTourney(null)}
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
+            >
               <X size={18} />
             </button>
-            <h3 className="font-display text-xl font-extrabold uppercase text-brand-bright">TOURNAMENT RULES</h3>
-            <p className="text-xs text-ink-muted">{rulesModalTourney.title}</p>
-            <div className="whitespace-pre-wrap border border-line-subtle bg-surface-2 p-4 text-xs text-ink max-h-[50vh] overflow-y-auto">
+            <div className="border-b border-ink pb-3 pr-10">
+              <h3 className="font-sans text-lg font-bold uppercase text-brand-red">Tournament rules</h3>
+              <p className="text-xs text-muted">{rulesModalTourney.title}</p>
+            </div>
+            <div className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap border border-rule bg-surface p-4 text-xs leading-relaxed text-ink">
               {rulesModalTourney.rules || 'No custom rules specified for this tournament.'}
             </div>
           </div>
         </div>
       )}
 
-      {/* 2. View Registrations (Separate Cards for Each Registered Team/Player) */}
+      {/* 2. View Registrations Modal */}
       {showRegModal && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-4xl p-3.5 sm:p-6 space-y-3 sm:space-y-4 max-h-[92vh] flex flex-col">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Registered teams">
+          <div className="modal-panel relative flex max-h-[92vh] max-w-4xl flex-col space-y-4 p-5 sm:p-6">
             <button
+              type="button"
               onClick={() => setShowRegModal(false)}
-              className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink"
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
             >
               <X size={18} />
             </button>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-line-subtle pb-2.5 sm:pb-3 gap-2 pr-7">
+            <div className="flex flex-col justify-between gap-3 border-b border-ink pb-3 pr-10 sm:flex-row sm:items-center">
               <div>
-                <h3 className="font-display text-xl font-extrabold uppercase text-ink">
-                  REGISTERED TEAMS: {selectedTourneyTitle}
+                <h3 className="font-sans text-lg font-bold uppercase text-ink sm:text-xl">
+                  Registered teams: {selectedTourneyTitle}
                 </h3>
-                <p className="text-xs text-ink-muted">
-                  TOTAL REGISTERED: <strong className="text-brand-bright">{selectedTourneyRegs.length} TEAMS / PLAYERS</strong>
+                <p className="text-xs text-muted">
+                  Total registered: <strong className="text-brand-red">{selectedTourneyRegs.length} TEAMS / PLAYERS</strong>
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => {
                   if (selectedTourneyId) {
                     setAdminRegTourneyId(selectedTourneyId)
@@ -4319,79 +4365,78 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   }
                   setAdminAddRegModalOpen(true)
                 }}
-                className="flex items-center gap-1.5 bg-brand px-3.5 py-2 text-xs font-extrabold text-ink hover:bg-brand shadow"
+                className="btn-primary btn-sm shrink-0"
               >
-                <Plus size={14} /> ADMIN REGISTER TEAM
+                <Plus size={14} /> Admin register team
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto pr-2">
+            <div className="flex-1 overflow-y-auto pr-1">
               {selectedTourneyRegs.length === 0 ? (
-                <div className="border border-line-subtle p-8 text-center text-xs text-ink-subtle">
+                <div className="border border-rule bg-surface p-8 text-center text-xs text-muted">
                   No registered teams found for this tournament yet.
                 </div>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {selectedTourneyRegs.map((r, i) => (
-                    <div key={r.id || i} className="border border-brand-border bg-surface p-4 space-y-3 shadow-lg">
-                      <div className="flex items-center justify-between border-b border-line-subtle pb-2">
-                        <span className="font-display text-base font-extrabold text-ink">
+                    <div key={r.id || i} className="space-y-3 border border-ink bg-paper p-4">
+                      <div className="flex items-center justify-between border-b border-rule pb-2">
+                        <span className="font-sans text-base font-bold text-ink">
                           #{i + 1} {r.team_name || r.captain_name}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="border border-brand bg-brand-muted px-2 py-0.5 text-xs font-extrabold tracking-widest text-brand-bright uppercase">
+                          <span className="badge badge-brand">
                             {r.registration_status || 'CONFIRMED'}
                           </span>
                           <button
+                            type="button"
                             onClick={() => handleDeleteReg(r.id, r.tournament_id)}
-                            className="flex items-center gap-1 border border-brand-border bg-brand-muted px-2 py-0.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink"
+                            className="btn-danger btn-sm !min-h-7 !px-2 !text-[10px]"
                             title="Delete Registered Team"
                           >
-                            <Trash2 size={11} /> DELETE
+                            <Trash2 size={11} /> Delete
                           </button>
                         </div>
                       </div>
 
-                      <div className="space-y-1.5 text-xs">
-                        <div className="rounded border border-brand-border bg-brand-muted p-2 space-y-1">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-brand-bright">👑 1. Team Leader: <strong className="text-ink">{r.captain_name}</strong></span>
-                            <span className="font-mono text-xs text-brand-bright">UID: {r.captain_free_fire_uid || 'N/A'}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-xs border-t border-line-subtle pt-1">
-                            <span className="text-ink">🎮 2. 2nd Player: <strong className="text-ink">{r.teammate_names?.[0] || 'N/A'}</strong></span>
-                            <span className="font-mono text-xs text-brand-bright">UID: {r.teammate_uids?.[0] || 'N/A'}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-xs border-t border-line-subtle pt-1">
-                            <span className="text-ink">🎮 3. 3rd Player: <strong className="text-ink">{r.teammate_names?.[1] || 'N/A'}</strong></span>
-                            <span className="font-mono text-xs text-brand-bright">UID: {r.teammate_uids?.[1] || 'N/A'}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-xs border-t border-line-subtle pt-1">
-                            <span className="text-ink">🎮 4. 4th Player: <strong className="text-ink">{r.teammate_names?.[2] || 'N/A'}</strong></span>
-                            <span className="font-mono text-xs text-brand-bright">UID: {r.teammate_uids?.[2] || 'N/A'}</span>
-                          </div>
+                      <div className="space-y-1.5 border border-rule bg-surface p-3 text-xs">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-brand-red">1. Leader: <strong className="text-ink">{r.captain_name}</strong></span>
+                          <span className="font-mono text-xs text-cobalt">UID: {r.captain_free_fire_uid || 'N/A'}</span>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
+                          <span className="text-ink">2. 2nd Player: <strong>{r.teammate_names?.[0] || 'N/A'}</strong></span>
+                          <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[0] || 'N/A'}</span>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
+                          <span className="text-ink">3. 3rd Player: <strong>{r.teammate_names?.[1] || 'N/A'}</strong></span>
+                          <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[1] || 'N/A'}</span>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
+                          <span className="text-ink">4. 4th Player: <strong>{r.teammate_names?.[2] || 'N/A'}</strong></span>
+                          <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[2] || 'N/A'}</span>
                         </div>
                       </div>
 
-                      <div className="border-t border-line-subtle pt-3 flex items-center justify-between">
+                      <div className="flex items-center justify-between border-t border-rule pt-3">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-ink-subtle">PLACE:</span>
+                          <span className="text-xs font-bold text-muted">PLACE:</span>
                           <input
                             type="number"
                             placeholder="#"
                             defaultValue={r.placement || ''}
                             onBlur={(e) => handleSaveResults(r.id, Number(e.target.value), r.kills || 0)}
-                            className="w-14 border border-line bg-canvas px-2 py-1 text-xs text-center font-bold text-ink"
+                            className="field w-16 !px-2 !py-1 text-center text-xs font-bold"
                           />
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-ink-subtle">KILLS:</span>
+                          <span className="text-xs font-bold text-muted">KILLS:</span>
                           <input
                             type="number"
                             placeholder="Kills"
                             defaultValue={r.kills || 0}
                             onBlur={(e) => handleSaveResults(r.id, r.placement || 0, Number(e.target.value))}
-                            className="w-14 border border-line bg-canvas px-2 py-1 text-xs text-center font-bold text-brand-bright"
+                            className="field w-16 !px-2 !py-1 text-center text-xs font-bold text-brand-red"
                           />
                         </div>
                       </div>
@@ -4406,9 +4451,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
       {/* 3. Finish / Edit Tournament Results & Top 3 Teams Modal */}
       {finishingTourney && (
-        <div className="modal-overlay">
-          <div className="relative w-full max-w-4xl border border-line-strong bg-surface p-3.5 sm:p-6 shadow-2xl space-y-3 sm:space-y-4 max-h-[92vh] flex flex-col text-ink">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Manage tournament results and Top 3 teams">
+          <div className="modal-panel relative flex max-h-[92vh] w-full max-w-4xl flex-col space-y-4 p-5 text-ink sm:p-6">
             <button
+              type="button"
               onClick={() => {
                 if (adminAudioElement) {
                   adminAudioElement.pause()
@@ -4417,19 +4463,22 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 }
                 setFinishingTourney(null)
               }}
-              className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink"
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
             >
               <X size={18} />
             </button>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-line-subtle pb-2.5 sm:pb-3 gap-2 pr-7">
+            <div className="flex flex-col justify-between gap-3 border-b border-ink pb-3 pr-10 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3">
-                <Trophy className="text-brand-bright" size={28} />
+                <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                  <Trophy size={22} />
+                </span>
                 <div>
-                  <h3 className="font-display text-xl font-extrabold uppercase text-ink">
-                    MANAGE RESULTS & TOP 3 TEAMS
+                  <h3 className="font-sans text-lg font-bold uppercase text-ink sm:text-xl">
+                    Manage results &amp; top 3 teams
                   </h3>
-                  <p className="text-xs text-brand-bright font-bold">{finishingTourney.title}</p>
+                  <p className="text-xs font-bold text-cobalt">{finishingTourney.title}</p>
                 </div>
               </div>
 
@@ -4439,13 +4488,13 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   setAdminRegTourneyId(finishingTourney.id)
                   setAdminAddRegModalOpen(true)
                 }}
-                className="flex items-center gap-1.5 bg-brand px-3.5 py-2 text-xs font-extrabold text-ink hover:bg-brand shadow"
+                className="btn-primary btn-sm shrink-0"
               >
-                <Plus size={14} /> ADMIN REGISTER TEAM
+                <Plus size={14} /> Admin register team
               </button>
             </div>
 
-            <form onSubmit={handleSubmitFinishTournament} className="flex-1 overflow-y-auto space-y-6 pr-2">
+            <form onSubmit={handleSubmitFinishTournament} className="flex-1 space-y-6 overflow-y-auto pr-1">
               {/* HIDDEN FILE INPUTS FOR DEVICE ATTACHMENTS */}
               <input
                 ref={finishImageInputRef}
@@ -4465,15 +4514,15 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               {/* MEDIA ATTACHMENTS: CHAMPIONS IMAGE & VICTORY SONG */}
               <div className="grid gap-4 md:grid-cols-2">
                 {/* 1. CHAMPIONS ARTWORK / BANNER IMAGE */}
-                <div className="rounded-lg border border-brand bg-brand-muted/40 p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-brand pb-2">
+                <div className="space-y-3 border border-ink bg-surface p-4">
+                  <div className="flex items-center justify-between border-b border-rule pb-2">
                     <div className="flex items-center gap-2">
-                      <ImageIcon size={16} className="text-brand-bright" />
-                      <h4 className="font-display text-xs font-extrabold uppercase tracking-wide text-brand-bright">
-                        CHAMPIONS ARTWORK / BANNER
+                      <ImageIcon size={16} className="text-brand-red" />
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-ink">
+                        Champions artwork / banner
                       </h4>
                     </div>
-                    <span className="text-[10px] font-bold text-ink-subtle uppercase">Top of Results</span>
+                    <span className="text-[10px] font-bold uppercase text-muted">Top of results</span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -4481,24 +4530,26 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       type="button"
                       onClick={() => finishImageInputRef.current?.click()}
                       disabled={uploadingImage}
-                      className="inline-flex items-center gap-1.5 rounded border border-brand bg-brand px-3 py-1.5 text-xs font-extrabold text-ink hover:opacity-95 shadow transition"
+                      className="btn-primary btn-sm"
                     >
                       <Upload size={13} />
-                      {uploadingImage ? 'Processing...' : 'Attach Image from Device'}
+                      {uploadingImage ? 'Processing...' : 'Attach image from device'}
                     </button>
                     {imageFileName && (
-                      <span className="truncate rounded border border-brand/50 bg-brand/20 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-bright max-w-[200px]">
-                        📁 {imageFileName}
+                      <span className="badge badge-cobalt max-w-[200px] truncate font-mono">
+                        {imageFileName}
                       </span>
                     )}
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-ink-subtle block">OR SELECT PRESET / ENTER URL</label>
+                  <div className="space-y-2">
+                    <label className="block text-[11px] font-bold uppercase text-muted">
+                      Or select preset / enter URL
+                    </label>
                     <select
                       value={finishChampionsImageUrl}
                       onChange={(e) => setFinishChampionsImageUrl(e.target.value)}
-                      className="w-full border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                      className="field text-xs"
                     >
                       <option value="">-- Custom URL or Device Upload below --</option>
                       {PRESET_CHAMPION_IMAGES.map((img, i) => (
@@ -4513,13 +4564,13 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       placeholder="Paste Image URL (e.g. /images/... or https://...)"
                       value={finishChampionsImageUrl}
                       onChange={(e) => setFinishChampionsImageUrl(e.target.value)}
-                      className="w-full border border-line bg-canvas/80 px-2.5 py-1 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                      className="field text-xs"
                     />
                   </div>
 
                   {/* Image Preview */}
                   {finishChampionsImageUrl && (
-                    <div className="mx-auto relative mt-2 aspect-square max-w-[180px] w-full overflow-hidden rounded-xl border-2 border-brand bg-black">
+                    <div className="relative mx-auto mt-2 aspect-square w-full max-w-[180px] overflow-hidden border border-ink bg-ink">
                       <img
                         src={finishChampionsImageUrl}
                         alt="Champions Preview"
@@ -4528,15 +4579,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           ;(e.target as HTMLElement).style.display = 'none'
                         }}
                       />
-                      <div
-                        className="pointer-events-none absolute inset-0 rounded-xl"
-                        style={{
-                          boxShadow: 'inset 0 0 20px rgba(0, 0, 0, 0.4)',
-                        }}
-                      />
-                      <div className="absolute bottom-1 right-1 flex items-center gap-1 z-10">
-                        <span className="rounded bg-black/85 px-1.5 py-0.5 text-[9px] font-bold text-brand-bright">
-                          1:1 PREVIEW
+                      <div className="absolute bottom-1.5 right-1.5 z-10 flex items-center gap-1">
+                        <span className="bg-ink px-1.5 py-0.5 text-[9px] font-bold text-paper">
+                          1:1
                         </span>
                         <button
                           type="button"
@@ -4544,7 +4589,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             setFinishChampionsImageUrl('')
                             setImageFileName('')
                           }}
-                          className="rounded bg-black/85 px-1.5 py-0.5 text-[9px] font-bold text-red-400 hover:text-white"
+                          className="border border-ink bg-brand-red px-2 py-0.5 text-[9px] font-bold text-paper hover:bg-ink"
                           title="Remove attached image"
                         >
                           Clear
@@ -4555,15 +4600,15 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
 
                 {/* 2. VICTORY SONG / ANTHEM AUDIO */}
-                <div className="rounded-lg border border-brand bg-brand-muted/40 p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-brand pb-2">
+                <div className="space-y-3 border border-ink bg-surface p-4">
+                  <div className="flex items-center justify-between border-b border-rule pb-2">
                     <div className="flex items-center gap-2">
-                      <Music size={16} className="text-brand-bright" />
-                      <h4 className="font-display text-xs font-extrabold uppercase tracking-wide text-brand-bright">
-                        VICTORY SONG / ANTHEM (MP3 / MP4 AUDIO)
+                      <Music size={16} className="text-cobalt" />
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-ink">
+                        Victory song / anthem (MP3 / MP4)
                       </h4>
                     </div>
-                    <span className="text-[10px] font-bold text-ink-subtle uppercase">Autoplays in Results</span>
+                    <span className="text-[10px] font-bold uppercase text-muted">Autoplays in results</span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -4571,24 +4616,26 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       type="button"
                       onClick={() => finishAudioInputRef.current?.click()}
                       disabled={uploadingAudio}
-                      className="inline-flex items-center gap-1.5 rounded border border-brand bg-brand px-3 py-1.5 text-xs font-extrabold text-ink hover:opacity-95 shadow transition"
+                      className="btn-cobalt btn-sm"
                     >
                       <Upload size={13} />
-                      {uploadingAudio ? 'Processing...' : 'Attach Song from Device (MP3 / MP4)'}
+                      {uploadingAudio ? 'Processing...' : 'Attach song from device (MP3 / MP4)'}
                     </button>
                     {audioFileName && (
-                      <span className="truncate rounded border border-brand/50 bg-brand/20 px-2 py-0.5 font-mono text-[11px] font-bold text-brand-bright max-w-[200px]">
-                        🎵 {audioFileName}
+                      <span className="badge badge-ink max-w-[200px] truncate font-mono">
+                        {audioFileName}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-[10px] text-ink-subtle">
-                    Supports <span className="font-bold text-brand-bright">MP3</span> and <span className="font-bold text-brand-bright">MP4</span> media files directly from your computer or phone.
+                  <p className="text-[11px] text-muted">
+                    Supports <strong className="text-ink">MP3</strong> and <strong className="text-ink">MP4</strong> media files directly from your computer or phone.
                   </p>
 
-                  <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-ink-subtle block">OR SELECT PRESET / ENTER AUDIO URL</label>
+                  <div className="space-y-2">
+                    <label className="block text-[11px] font-bold uppercase text-muted">
+                      Or select preset / enter audio URL
+                    </label>
                     <select
                       value={finishResultsBgmUrl}
                       onChange={(e) => {
@@ -4598,7 +4645,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         }
                         setFinishResultsBgmUrl(e.target.value)
                       }}
-                      className="w-full border border-line bg-surface-2 px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none"
+                      className="field text-xs"
                     >
                       <option value="">-- No Victory Song / Custom URL below --</option>
                       {PRESET_BGMS.map((bgm) => (
@@ -4619,34 +4666,34 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         }
                         setFinishResultsBgmUrl(e.target.value)
                       }}
-                      className="w-full border border-line bg-canvas/80 px-2.5 py-1 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                      className="field text-xs"
                     />
                   </div>
 
                   {/* Audio Test Player Bar */}
                   {finishResultsBgmUrl ? (
-                    <div className="rounded border border-brand/50 bg-surface-2 p-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2 border border-ink bg-paper p-2.5">
                       <div className="min-w-0">
-                        <p className="text-[11px] font-bold text-brand-bright truncate flex items-center gap-1.5">
-                          <Volume2 size={13} />
+                        <p className="flex items-center gap-1.5 truncate text-xs font-bold text-ink">
+                          <Volume2 size={13} className="text-cobalt" />
                           {audioFileName ? `Attached: ${audioFileName}` : finishResultsBgmUrl.split('/').pop() || 'Victory Song Attached'}
                         </p>
-                        <p className="text-[10px] text-ink-subtle">Autoplays when user opens results</p>
+                        <p className="text-[10px] text-muted">Autoplays when user opens results</p>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           onClick={toggleAdminAudioTest}
-                          className="inline-flex items-center gap-1 rounded bg-brand px-2.5 py-1 text-[11px] font-bold text-ink hover:opacity-90"
+                          className="btn-primary btn-sm !min-h-7 !px-2.5 !text-[11px]"
                         >
                           {adminAudioTesting ? (
                             <>
-                              <Pause size={12} /> Pause Test
+                              <Pause size={12} /> Pause
                             </>
                           ) : (
                             <>
-                              <Play size={12} /> Test Play
+                              <Play size={12} /> Test
                             </>
                           )}
                         </button>
@@ -4660,7 +4707,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             setFinishResultsBgmUrl('')
                             setAudioFileName('')
                           }}
-                          className="rounded border border-line px-2 py-1 text-[11px] text-red-400 hover:text-white"
+                          className="btn-danger btn-sm !min-h-7 !px-2.5 !text-[11px]"
                           title="Remove attached song"
                         >
                           Remove
@@ -4668,7 +4715,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       </div>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-ink-subtle italic">
+                    <p className="text-[11px] italic text-muted">
                       No song attached. Attach an audio file from your device or pick a preset anthem.
                     </p>
                   )}
@@ -4677,19 +4724,19 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
               {/* TOP 3 PODIUM SECTION: 1ST, 2ND & 3RD PLACE */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-line-subtle pb-2">
-                  <h4 className="eyebrow flex items-center gap-2 text-brand-bright">
-                    <Award size={16} /> TOP 3 WINNING SQUADS (TEAM NAMES, PLAYER NAMES & UIDS)
+                <div className="flex items-center justify-between border-b border-rule pb-2">
+                  <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
+                    <Award size={16} /> Top 3 winning squads (team names, player names &amp; UIDs)
                   </h4>
-                  <span className="text-[11px] font-bold text-ink-subtle">4 Players per Team</span>
+                  <span className="text-[11px] font-bold text-muted">4 Players per Team</span>
                 </div>
 
-                <div className="grid gap-5 lg:grid-cols-3">
-                  {/* 1st Place - Gold */}
-                  <div className="border-2 border-brand bg-brand-muted/60 p-4 space-y-3 rounded-lg shadow-md">
-                    <div className="flex items-center justify-between border-b border-brand pb-2">
-                      <span className="font-display text-sm font-extrabold text-brand-bright">
-                        🥇 1ST PLACE (WINNER)
+                <div className="grid gap-4 lg:grid-cols-3">
+                  {/* 1st Place */}
+                  <div className="space-y-3 border border-ink border-t-4 border-t-brand-red bg-surface p-4">
+                    <div className="flex items-center justify-between border-b border-rule pb-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-brand-red">
+                        1st Place (Winner)
                       </span>
                       {finishRegs.length > 0 && (
                         <select
@@ -4711,7 +4758,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                               })
                             }
                           }}
-                          className="bg-canvas text-xs text-brand-bright border border-brand px-1.5 py-0.5 rounded"
+                          className="border border-ink bg-paper px-1.5 py-0.5 text-xs font-semibold text-ink"
                         >
                           <option value="">-- Autofill from Regs --</option>
                           {finishRegs.map((r) => (
@@ -4724,24 +4771,21 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-brand-bright block mb-1">TEAM / SQUAD NAME</label>
+                      <label className="mb-1 block text-xs font-bold uppercase text-muted">Team / squad name</label>
                       <input
                         type="text"
                         required
                         value={top1Team.team_name}
                         onChange={(e) => setTop1Team({ ...top1Team, team_name: e.target.value })}
-                        className="w-full border border-brand bg-canvas/80 px-2.5 py-1.5 text-xs text-ink font-bold focus:outline-none"
+                        className="field text-xs font-bold"
                         placeholder="Winner Team Name"
                       />
                     </div>
 
-                    {/* 4 Squad Players: Name & Free Fire UID side-by-side */}
-                    <div className="space-y-2 border-t border-line-subtle pt-2.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-extrabold text-brand-bright uppercase tracking-wide">
-                          4 SQUAD PLAYERS (NAME & FF UID)
-                        </label>
-                      </div>
+                    <div className="space-y-2 border-t border-rule pt-2.5">
+                      <label className="block text-[11px] font-bold uppercase tracking-wide text-brand-red">
+                        4 Squad players (name &amp; FF UID)
+                      </label>
                       <div className="space-y-2">
                         {[0, 1, 2, 3].map((idx) => {
                           const isLeader = idx === 0
@@ -4749,9 +4793,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           const currentUid = top1Team.player_uids?.[idx] ?? (isLeader ? top1Team.captain_uid || '' : '')
 
                           return (
-                            <div key={idx} className="rounded bg-canvas/50 p-2 border border-brand/30 space-y-1">
-                              <span className="text-[10px] font-bold text-brand-bright block">
-                                {isLeader ? '👑 PLAYER 1 (CAPTAIN / LEADER)' : `PLAYER ${idx + 1}`}
+                            <div key={idx} className="space-y-1 border border-rule bg-paper p-2">
+                              <span className="block text-[10px] font-bold text-ink">
+                                {isLeader ? 'Player 1 (Captain / Leader)' : `Player ${idx + 1}`}
                               </span>
                               <div className="grid grid-cols-2 gap-1.5">
                                 <input
@@ -4769,7 +4813,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                       ...(isLeader ? { captain_name: val } : {}),
                                     })
                                   }}
-                                  className="w-full border border-line bg-canvas px-2 py-1 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                                  className="field !min-h-8 !px-2 !py-1 text-xs"
                                 />
                                 <input
                                   type="text"
@@ -4786,7 +4830,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                       ...(isLeader ? { captain_uid: val } : {}),
                                     })
                                   }}
-                                  className="w-full border border-line bg-canvas px-2 py-1 text-xs font-mono text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                                  className="field !min-h-8 !px-2 !py-1 font-mono text-xs"
                                 />
                               </div>
                             </div>
@@ -4795,44 +4839,44 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 border-t border-line-subtle pt-2">
+                    <div className="grid grid-cols-2 gap-2 border-t border-rule pt-2">
                       <div>
-                        <label className="label block mb-1">KILLS</label>
+                        <label className="mb-1 block text-[11px] font-bold uppercase text-muted">Kills</label>
                         <input
                           type="number"
                           value={top1Team.kills}
                           onChange={(e) => setTop1Team({ ...top1Team, kills: parseInt(e.target.value) || 0 })}
-                          className="w-full border border-line bg-canvas/60 px-2 py-1 text-xs text-brand-bright font-bold"
+                          className="field !min-h-8 !px-2 !py-1 text-xs font-bold text-brand-red"
                         />
                       </div>
                       <div>
-                        <label className="label block mb-1">POINTS</label>
+                        <label className="mb-1 block text-[11px] font-bold uppercase text-muted">Points</label>
                         <input
                           type="number"
                           value={top1Team.points || 0}
                           onChange={(e) => setTop1Team({ ...top1Team, points: parseInt(e.target.value) || 0 })}
-                          className="w-full border border-line bg-canvas/60 px-2 py-1 text-xs text-ink font-bold"
+                          className="field !min-h-8 !px-2 !py-1 text-xs font-bold"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-brand-bright block mb-1">PRIZE WON</label>
+                      <label className="mb-1 block text-xs font-bold uppercase text-brand-red">Prize won</label>
                       <input
                         type="text"
                         value={top1Team.prize || ''}
                         onChange={(e) => setTop1Team({ ...top1Team, prize: e.target.value })}
-                        className="w-full border border-brand bg-canvas/60 px-2.5 py-1.5 text-xs text-brand-bright font-bold"
+                        className="field text-xs font-bold"
                         placeholder="e.g. ₹5,000"
                       />
                     </div>
                   </div>
 
-                  {/* 2nd Place - Silver */}
-                  <div className="border-2 border-line-strong bg-surface-2 p-4 space-y-3 rounded-lg shadow-md">
-                    <div className="flex items-center justify-between border-b border-line pb-2">
-                      <span className="font-display text-sm font-extrabold text-ink">
-                        🥈 2ND PLACE (RUNNER UP)
+                  {/* 2nd Place */}
+                  <div className="space-y-3 border border-ink border-t-4 border-t-cobalt bg-paper p-4">
+                    <div className="flex items-center justify-between border-b border-rule pb-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-cobalt">
+                        2nd Place (Runner Up)
                       </span>
                       {finishRegs.length > 0 && (
                         <select
@@ -4854,7 +4898,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                               })
                             }
                           }}
-                          className="bg-canvas text-xs text-ink border border-line px-1.5 py-0.5 rounded"
+                          className="border border-ink bg-surface px-1.5 py-0.5 text-xs font-semibold text-ink"
                         >
                           <option value="">-- Autofill from Regs --</option>
                           {finishRegs.map((r) => (
@@ -4867,23 +4911,20 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-ink block mb-1">TEAM / SQUAD NAME</label>
+                      <label className="mb-1 block text-xs font-bold uppercase text-muted">Team / squad name</label>
                       <input
                         type="text"
                         value={top2Team.team_name}
                         onChange={(e) => setTop2Team({ ...top2Team, team_name: e.target.value })}
-                        className="w-full border border-line bg-canvas/80 px-2.5 py-1.5 text-xs text-ink font-bold focus:outline-none"
+                        className="field text-xs font-bold"
                         placeholder="2nd Team Name"
                       />
                     </div>
 
-                    {/* 4 Squad Players: Name & Free Fire UID side-by-side */}
-                    <div className="space-y-2 border-t border-line-subtle pt-2.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-extrabold text-ink uppercase tracking-wide">
-                          4 SQUAD PLAYERS (NAME & FF UID)
-                        </label>
-                      </div>
+                    <div className="space-y-2 border-t border-rule pt-2.5">
+                      <label className="block text-[11px] font-bold uppercase tracking-wide text-cobalt">
+                        4 Squad players (name &amp; FF UID)
+                      </label>
                       <div className="space-y-2">
                         {[0, 1, 2, 3].map((idx) => {
                           const isLeader = idx === 0
@@ -4891,9 +4932,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           const currentUid = top2Team.player_uids?.[idx] ?? (isLeader ? top2Team.captain_uid || '' : '')
 
                           return (
-                            <div key={idx} className="rounded bg-canvas/50 p-2 border border-line-subtle space-y-1">
-                              <span className="text-[10px] font-bold text-ink-subtle block">
-                                {isLeader ? '👑 PLAYER 1 (CAPTAIN / LEADER)' : `PLAYER ${idx + 1}`}
+                            <div key={idx} className="space-y-1 border border-rule bg-surface p-2">
+                              <span className="block text-[10px] font-bold text-ink">
+                                {isLeader ? 'Player 1 (Captain / Leader)' : `Player ${idx + 1}`}
                               </span>
                               <div className="grid grid-cols-2 gap-1.5">
                                 <input
@@ -4911,7 +4952,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                       ...(isLeader ? { captain_name: val } : {}),
                                     })
                                   }}
-                                  className="w-full border border-line bg-canvas px-2 py-1 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                                  className="field !min-h-8 !px-2 !py-1 text-xs"
                                 />
                                 <input
                                   type="text"
@@ -4928,7 +4969,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                       ...(isLeader ? { captain_uid: val } : {}),
                                     })
                                   }}
-                                  className="w-full border border-line bg-canvas px-2 py-1 text-xs font-mono text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                                  className="field !min-h-8 !px-2 !py-1 font-mono text-xs"
                                 />
                               </div>
                             </div>
@@ -4937,44 +4978,44 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 border-t border-line-subtle pt-2">
+                    <div className="grid grid-cols-2 gap-2 border-t border-rule pt-2">
                       <div>
-                        <label className="label block mb-1">KILLS</label>
+                        <label className="mb-1 block text-[11px] font-bold uppercase text-muted">Kills</label>
                         <input
                           type="number"
                           value={top2Team.kills}
                           onChange={(e) => setTop2Team({ ...top2Team, kills: parseInt(e.target.value) || 0 })}
-                          className="w-full border border-line bg-canvas/60 px-2 py-1 text-xs text-ink font-bold"
+                          className="field !min-h-8 !px-2 !py-1 text-xs font-bold"
                         />
                       </div>
                       <div>
-                        <label className="label block mb-1">POINTS</label>
+                        <label className="mb-1 block text-[11px] font-bold uppercase text-muted">Points</label>
                         <input
                           type="number"
                           value={top2Team.points || 0}
                           onChange={(e) => setTop2Team({ ...top2Team, points: parseInt(e.target.value) || 0 })}
-                          className="w-full border border-line bg-canvas/60 px-2 py-1 text-xs text-ink font-bold"
+                          className="field !min-h-8 !px-2 !py-1 text-xs font-bold"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-ink block mb-1">PRIZE WON</label>
+                      <label className="mb-1 block text-xs font-bold uppercase text-muted">Prize won</label>
                       <input
                         type="text"
                         value={top2Team.prize || ''}
                         onChange={(e) => setTop2Team({ ...top2Team, prize: e.target.value })}
-                        className="w-full border border-line bg-canvas/60 px-2.5 py-1.5 text-xs text-ink font-bold"
+                        className="field text-xs font-bold"
                         placeholder="e.g. ₹3,000"
                       />
                     </div>
                   </div>
 
-                  {/* 3rd Place - Bronze */}
-                  <div className="border-2 border-brand-border bg-brand-muted/50 p-4 space-y-3 rounded-lg shadow-md">
-                    <div className="flex items-center justify-between border-b border-brand-border pb-2">
-                      <span className="font-display text-sm font-extrabold text-brand-bright">
-                        🥉 3RD PLACE (2ND RUNNER UP)
+                  {/* 3rd Place */}
+                  <div className="space-y-3 border border-ink border-t-4 border-t-ink bg-paper p-4">
+                    <div className="flex items-center justify-between border-b border-rule pb-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-ink">
+                        3rd Place (2nd Runner Up)
                       </span>
                       {finishRegs.length > 0 && (
                         <select
@@ -4996,7 +5037,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                               })
                             }
                           }}
-                          className="bg-canvas text-xs text-brand-bright border border-brand-border px-1.5 py-0.5 rounded"
+                          className="border border-ink bg-surface px-1.5 py-0.5 text-xs font-semibold text-ink"
                         >
                           <option value="">-- Autofill from Regs --</option>
                           {finishRegs.map((r) => (
@@ -5009,23 +5050,20 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-brand-bright block mb-1">TEAM / SQUAD NAME</label>
+                      <label className="mb-1 block text-xs font-bold uppercase text-muted">Team / squad name</label>
                       <input
                         type="text"
                         value={top3Team.team_name}
                         onChange={(e) => setTop3Team({ ...top3Team, team_name: e.target.value })}
-                        className="w-full border border-brand-border bg-canvas/80 px-2.5 py-1.5 text-xs text-ink font-bold focus:outline-none"
+                        className="field text-xs font-bold"
                         placeholder="3rd Team Name"
                       />
                     </div>
 
-                    {/* 4 Squad Players: Name & Free Fire UID side-by-side */}
-                    <div className="space-y-2 border-t border-line-subtle pt-2.5">
-                      <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-extrabold text-brand-bright uppercase tracking-wide">
-                          4 SQUAD PLAYERS (NAME & FF UID)
-                        </label>
-                      </div>
+                    <div className="space-y-2 border-t border-rule pt-2.5">
+                      <label className="block text-[11px] font-bold uppercase tracking-wide text-ink">
+                        4 Squad players (name &amp; FF UID)
+                      </label>
                       <div className="space-y-2">
                         {[0, 1, 2, 3].map((idx) => {
                           const isLeader = idx === 0
@@ -5033,9 +5071,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           const currentUid = top3Team.player_uids?.[idx] ?? (isLeader ? top3Team.captain_uid || '' : '')
 
                           return (
-                            <div key={idx} className="rounded bg-canvas/50 p-2 border border-brand/20 space-y-1">
-                              <span className="text-[10px] font-bold text-brand-bright block">
-                                {isLeader ? '👑 PLAYER 1 (CAPTAIN / LEADER)' : `PLAYER ${idx + 1}`}
+                            <div key={idx} className="space-y-1 border border-rule bg-surface p-2">
+                              <span className="block text-[10px] font-bold text-ink">
+                                {isLeader ? 'Player 1 (Captain / Leader)' : `Player ${idx + 1}`}
                               </span>
                               <div className="grid grid-cols-2 gap-1.5">
                                 <input
@@ -5053,7 +5091,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                       ...(isLeader ? { captain_name: val } : {}),
                                     })
                                   }}
-                                  className="w-full border border-line bg-canvas px-2 py-1 text-xs text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                                  className="field !min-h-8 !px-2 !py-1 text-xs"
                                 />
                                 <input
                                   type="text"
@@ -5070,7 +5108,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                       ...(isLeader ? { captain_uid: val } : {}),
                                     })
                                   }}
-                                  className="w-full border border-line bg-canvas px-2 py-1 text-xs font-mono text-ink placeholder-ink-subtle focus:border-brand focus:outline-none"
+                                  className="field !min-h-8 !px-2 !py-1 font-mono text-xs"
                                 />
                               </div>
                             </div>
@@ -5079,34 +5117,34 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 border-t border-line-subtle pt-2">
+                    <div className="grid grid-cols-2 gap-2 border-t border-rule pt-2">
                       <div>
-                        <label className="label block mb-1">KILLS</label>
+                        <label className="mb-1 block text-[11px] font-bold uppercase text-muted">Kills</label>
                         <input
                           type="number"
                           value={top3Team.kills}
                           onChange={(e) => setTop3Team({ ...top3Team, kills: parseInt(e.target.value) || 0 })}
-                          className="w-full border border-line bg-canvas/60 px-2 py-1 text-xs text-brand-bright font-bold"
+                          className="field !min-h-8 !px-2 !py-1 text-xs font-bold text-brand-red"
                         />
                       </div>
                       <div>
-                        <label className="label block mb-1">POINTS</label>
+                        <label className="mb-1 block text-[11px] font-bold uppercase text-muted">Points</label>
                         <input
                           type="number"
                           value={top3Team.points || 0}
                           onChange={(e) => setTop3Team({ ...top3Team, points: parseInt(e.target.value) || 0 })}
-                          className="w-full border border-line bg-canvas/60 px-2 py-1 text-xs text-ink font-bold"
+                          className="field !min-h-8 !px-2 !py-1 text-xs font-bold"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-brand-bright block mb-1">PRIZE WON</label>
+                      <label className="mb-1 block text-xs font-bold uppercase text-muted">Prize won</label>
                       <input
                         type="text"
                         value={top3Team.prize || ''}
                         onChange={(e) => setTop3Team({ ...top3Team, prize: e.target.value })}
-                        className="w-full border border-brand-border bg-canvas/60 px-2.5 py-1.5 text-xs text-brand-bright font-bold"
+                        className="field text-xs font-bold"
                         placeholder="e.g. ₹2,000"
                       />
                     </div>
@@ -5116,47 +5154,49 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
               {/* REGISTERED TEAMS SCORES & PLACEMENT QUICK EDIT */}
               {finishRegs.length > 0 && (
-                <div className="space-y-3 border-t border-line-subtle pt-4">
-                  <h4 className="eyebrow flex items-center gap-2">
-                    <Users size={15} /> ALL REGISTERED TEAMS ({finishRegs.length}) - EDIT PLACEMENTS & KILLS
+                <div className="space-y-3 border-t border-rule pt-4">
+                  <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                    <Users size={15} className="text-cobalt" /> All registered teams ({finishRegs.length}) — Edit placements &amp; kills
                   </h4>
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  <div className="max-h-60 divide-y divide-rule overflow-y-auto border border-ink bg-paper">
                     {finishRegs.map((r, i) => (
-                      <div key={r.id} className="flex items-center justify-between border border-line-subtle bg-surface-2 p-3 text-xs">
+                      <div key={r.id} className="flex items-center justify-between gap-3 p-3 text-xs">
                         <div>
                           <p className="font-bold text-ink">{r.team_name || r.captain_name}</p>
-                          <p className="text-xs text-ink-subtle">Captain: {r.captain_name} (FF UID: {r.captain_free_fire_uid})</p>
+                          <p className="text-xs text-muted">
+                            Captain: {r.captain_name} (FF UID: {r.captain_free_fire_uid})
+                          </p>
                           {r.teammate_names && r.teammate_names.length > 0 && (
-                            <p className="text-xs text-brand-bright">
+                            <p className="text-xs text-cobalt">
                               Teammates: {r.teammate_names.join(', ')}
                             </p>
                           )}
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex shrink-0 items-center gap-3">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-ink-subtle">RANK:</span>
+                            <span className="text-xs font-bold text-muted">RANK:</span>
                             <input
                               type="number"
                               placeholder="#"
                               defaultValue={r.placement || i + 1}
                               onBlur={(e) => handleSaveResults(r.id, Number(e.target.value), r.kills || 0)}
-                              className="w-12 border border-line bg-canvas px-2 py-1 text-xs font-bold text-ink text-center"
+                              className="field w-14 !min-h-8 !px-2 !py-1 text-center text-xs font-bold"
                             />
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-ink-subtle">KILLS:</span>
+                            <span className="text-xs font-bold text-muted">KILLS:</span>
                             <input
                               type="number"
                               placeholder="Kills"
                               defaultValue={r.kills || 0}
                               onBlur={(e) => handleSaveResults(r.id, r.placement || (i + 1), Number(e.target.value))}
-                              className="w-12 border border-line bg-canvas px-2 py-1 text-xs font-bold text-brand-bright text-center"
+                              className="field w-14 !min-h-8 !px-2 !py-1 text-center text-xs font-bold text-brand-red"
                             />
                           </div>
                           <button
                             type="button"
                             onClick={() => handleDeleteReg(r.id, r.tournament_id)}
-                            className="text-brand-bright hover:text-ink p-1"
+                            className="btn-danger btn-icon !h-8 !w-8"
                             title="Delete Registered Team"
                           >
                             <Trash2 size={13} />
@@ -5168,12 +5208,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
               )}
 
-              <div className="border-t border-line-subtle pt-4">
-                <button
-                  type="submit"
-                  className="w-full bg-surface-3 py-3 font-display text-xs font-extrabold tracking-widest text-ink hover:bg-surface-3 transition shadow-lg"
-                >
-                  SAVE & PUBLISH TOURNAMENT RESULTS & TOP 3 TEAMS
+              <div className="border-t border-rule pt-4">
+                <button type="submit" className="btn-primary btn-lg w-full">
+                  Save &amp; publish tournament results &amp; top 3 teams
                 </button>
               </div>
             </form>
@@ -5183,20 +5220,27 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
       {/* 4. Edit Tournament Card Modal */}
       {editingTourney && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-lg p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink max-h-[92vh] overflow-y-auto">
-            <button onClick={() => setEditingTourney(null)} className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit tournament card">
+          <div className="modal-panel relative max-h-[92vh] max-w-lg space-y-4 overflow-y-auto p-5 text-ink sm:p-6">
+            <button
+              type="button"
+              onClick={() => setEditingTourney(null)}
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
+            >
               <X size={18} />
             </button>
-            <h3 className="font-display text-lg sm:text-xl font-extrabold uppercase text-brand-bright pr-7">EDIT TOURNAMENT CARD</h3>
+            <h3 className="border-b border-ink pb-3 pr-10 font-sans text-lg font-bold uppercase text-brand-red">
+              Edit tournament card
+            </h3>
 
             {editingTourney.status === 'completed' && (
-              <div className="rounded-lg border border-brand bg-brand-muted/70 p-3 space-y-2">
-                <div className="flex items-center gap-2 text-brand-bright font-bold text-xs">
+              <div className="space-y-2 border border-ink border-l-4 border-l-brand-red bg-surface p-3.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-brand-red">
                   <Trophy size={16} />
                   <span>FINISHED TOURNAMENT RESULTS</span>
                 </div>
-                <p className="text-[11px] text-ink leading-relaxed">
+                <p className="text-xs leading-relaxed text-ink">
                   Edit the Top 3 podium squads, player names, player UIDs, or attach images and victory songs from your device.
                 </p>
                 <button
@@ -5206,29 +5250,33 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     setEditingTourney(null)
                     handleOpenFinishModal(t)
                   }}
-                  className="w-full flex items-center justify-center gap-1.5 rounded bg-brand py-2 text-xs font-extrabold text-ink hover:opacity-90 transition shadow"
+                  className="btn-primary btn-sm w-full"
                 >
-                  <Trophy size={13} /> EDIT TOP 3 SQUADS, UIDS & ATTACH MEDIA
+                  <Trophy size={13} /> Edit top 3 squads, UIDs &amp; media
                 </button>
               </div>
             )}
 
-            <form onSubmit={handleSaveEditedTournament} className="space-y-3">
+            <form onSubmit={handleSaveEditedTournament} className="space-y-3.5">
               <div>
-                <label className="mb-1 block label">TOURNAMENT TITLE</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Tournament title
+                </label>
                 <input
                   type="text"
                   value={editingTourney.title || ''}
                   onChange={(e) => setEditingTourney({ ...editingTourney, title: e.target.value })}
-                  className="field h-10"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="mb-1 block label">GAME MODE</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Game mode
+                </label>
                 <select
                   value={editingTourney.game_mode}
                   onChange={(e) => setEditingTourney({ ...editingTourney, game_mode: e.target.value })}
-                  className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:outline-none"
+                  className="field text-xs"
                 >
                   <option value="CS SQUAD BATTLE">1. CS SQUAD BATTLE (Clash Squad)</option>
                   <option value="BR SQUAD BATTLE">2. BR SQUAD BATTLE (Battle Royale)</option>
@@ -5238,25 +5286,27 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block label">PRIZE POOL / OFFERS</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Prize pool / offers
+                </label>
                 <input
                   type="text"
                   value={editingTourney.prize_pool || ''}
                   onChange={(e) => setEditingTourney({ ...editingTourney, prize_pool: e.target.value })}
-                  className="field h-10"
+                  className="field"
                 />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <label className="block text-[11px] font-bold text-brand-bright">
-                      REGISTRATION CLOSE DATE & TIME
+                    <label className="block text-[11px] font-bold text-brand-red">
+                      REGISTRATION CLOSE DATE &amp; TIME
                     </label>
                     {editRegCloseDate && (
                       <button
                         type="button"
                         onClick={() => setEditRegCloseDate('')}
-                        className="text-[10px] font-bold uppercase text-ink-subtle hover:text-brand-bright"
+                        className="text-[10px] font-bold uppercase text-muted hover:text-brand-red"
                       >
                         Clear
                       </button>
@@ -5266,36 +5316,38 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     type="datetime-local"
                     value={editRegCloseDate}
                     onChange={(e) => setEditRegCloseDate(e.target.value)}
-                    className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                    className="field text-xs"
                   />
-                  <span className="mt-0.5 block text-[10px] text-ink-subtle">
+                  <span className="mt-1 block text-[10px] text-muted">
                     Leave empty for &ldquo;Open until full&rdquo;
                   </span>
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-ink">
-                    TOURNAMENT START DATE & TIME *
+                    TOURNAMENT START DATE &amp; TIME *
                   </label>
                   <input
                     type="datetime-local"
                     required
                     value={editTourneyStartDate}
                     onChange={(e) => setEditTourneyStartDate(e.target.value)}
-                    className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                    className="field text-xs"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block label">RULES</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Rules
+                </label>
                 <textarea
                   rows={3}
                   value={editingTourney.rules || ''}
                   onChange={(e) => setEditingTourney({ ...editingTourney, rules: e.target.value })}
-                  className="w-full border border-line bg-surface-2 p-2 text-xs text-ink focus:outline-none"
+                  className="field min-h-[84px] py-2 text-xs"
                 />
               </div>
               <button type="submit" className="btn-primary w-full">
-                UPDATE DATABASE
+                Update database
               </button>
             </form>
           </div>
@@ -5304,50 +5356,52 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
       {/* 5. Admin Manual Team Registration Modal */}
       {adminAddRegModalOpen && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-xl p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink max-h-[92vh] overflow-y-auto">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Admin manual team registration">
+          <div className="modal-panel relative max-h-[92vh] max-w-xl space-y-4 overflow-y-auto p-5 text-ink sm:p-6">
             <button
+              type="button"
               onClick={() => setAdminAddRegModalOpen(false)}
-              className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink"
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
             >
               <X size={18} />
             </button>
-            <div className="border-b border-line-subtle pb-2.5 sm:pb-3 pr-7">
-              <h3 className="font-display text-base sm:text-xl font-extrabold uppercase text-brand-bright flex items-center gap-2">
-                <Plus size={18} /> ADMIN MANUAL TEAM REGISTRATION
+            <div className="border-b border-ink pb-3 pr-10">
+              <h3 className="flex items-center gap-2 font-sans text-lg font-bold uppercase text-brand-red">
+                <Plus size={18} /> Admin manual team registration
               </h3>
-              <p className="text-xs text-ink-muted">
+              <p className="mt-1 text-xs text-muted">
                 Register any team (Solo or 4-Player Squad) into any tournament directly.{' '}
-                <span className="text-ink font-bold">
-                  🛡️ Admin Override Active: You can register teams even if registrations are closed, full, or completed!
-                </span>
+                <strong className="text-ink">
+                  Admin Override Active: You can register teams even if registrations are closed, full, or completed.
+                </strong>
               </p>
             </div>
 
             <form onSubmit={handleAdminRegisterTeamSubmit} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-                  SELECT TOURNAMENT *
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-muted">
+                  Select tournament *
                 </label>
                 <select
                   required
                   value={adminRegTourneyId}
                   onChange={(e) => setAdminRegTourneyId(e.target.value)}
-                  className="w-full border border-line bg-canvas px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                  className="field text-xs"
                 >
                   <option value="">-- Choose Tournament --</option>
                   {tournaments.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.title} ({t.game_mode}) — {t.status === 'registration_open' ? '🟢 REG OPEN' : `🔒 ${t.status.toUpperCase()} [Admin Allowed]`}
+                      {t.title} ({t.game_mode}) — {t.status === 'registration_open' ? 'REG OPEN' : `${t.status.toUpperCase()} [Admin Allowed]`}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-                    TEAM / SQUAD NAME *
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-muted">
+                    Team / squad name *
                   </label>
                   <input
                     type="text"
@@ -5355,27 +5409,27 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     placeholder="e.g. ELITE TITANS"
                     value={adminRegTeamName}
                     onChange={(e) => setAdminRegTeamName(e.target.value)}
-                    className="w-full border border-line bg-canvas px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                    className="field text-xs"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-muted">
-                    CONTACT PHONE NUMBER
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-muted">
+                    Contact phone number
                   </label>
                   <input
                     type="text"
                     placeholder="+91 9876543210"
                     value={adminRegPhone}
                     onChange={(e) => setAdminRegPhone(e.target.value)}
-                    className="w-full border border-line bg-canvas px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                    className="field text-xs"
                   />
                 </div>
               </div>
 
               {/* Player 1 - Captain */}
-              <div className="border border-brand-border bg-brand-muted p-3 space-y-2 rounded">
-                <p className="text-xs font-extrabold text-brand-bright uppercase flex items-center gap-1.5">
-                  <User size={13} /> PLAYER 1 (CAPTAIN) *
+              <div className="space-y-2 border border-ink border-l-4 border-l-brand-red bg-surface p-3.5">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase text-brand-red">
+                  <User size={13} /> Player 1 (Captain) *
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -5384,7 +5438,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     placeholder="Captain Name / IGN *"
                     value={adminRegCaptainName}
                     onChange={(e) => setAdminRegCaptainName(e.target.value)}
-                    className="field h-9 px-2.5"
+                    className="field !min-h-9 !px-2.5 text-xs"
                   />
                   <input
                     type="text"
@@ -5392,79 +5446,76 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     placeholder="Captain Free Fire UID *"
                     value={adminRegCaptainUid}
                     onChange={(e) => setAdminRegCaptainUid(e.target.value)}
-                    className="w-full border border-line bg-canvas px-2.5 py-1.5 text-xs text-brand-bright font-mono"
+                    className="field !min-h-9 !px-2.5 font-mono text-xs text-cobalt"
                   />
                 </div>
               </div>
 
               {/* Player 2 */}
-              <div className="border border-line-subtle bg-surface-2 p-3 space-y-2 rounded">
-                <p className="label uppercase">PLAYER 2 (TEAMMATE 1)</p>
+              <div className="space-y-2 border border-rule bg-surface p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Player 2 (Teammate 1)</p>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     placeholder="Player 2 Name"
                     value={adminRegP2Name}
                     onChange={(e) => setAdminRegP2Name(e.target.value)}
-                    className="field h-9 px-2.5"
+                    className="field !min-h-9 !px-2.5 text-xs"
                   />
                   <input
                     type="text"
                     placeholder="Player 2 FF UID"
                     value={adminRegP2Uid}
                     onChange={(e) => setAdminRegP2Uid(e.target.value)}
-                    className="w-full border border-line bg-canvas px-2.5 py-1.5 text-xs text-brand-bright font-mono"
+                    className="field !min-h-9 !px-2.5 font-mono text-xs text-cobalt"
                   />
                 </div>
               </div>
 
               {/* Player 3 */}
-              <div className="border border-line-subtle bg-surface-2 p-3 space-y-2 rounded">
-                <p className="label uppercase">PLAYER 3 (TEAMMATE 2)</p>
+              <div className="space-y-2 border border-rule bg-surface p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Player 3 (Teammate 2)</p>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     placeholder="Player 3 Name"
                     value={adminRegP3Name}
                     onChange={(e) => setAdminRegP3Name(e.target.value)}
-                    className="field h-9 px-2.5"
+                    className="field !min-h-9 !px-2.5 text-xs"
                   />
                   <input
                     type="text"
                     placeholder="Player 3 FF UID"
                     value={adminRegP3Uid}
                     onChange={(e) => setAdminRegP3Uid(e.target.value)}
-                    className="w-full border border-line bg-canvas px-2.5 py-1.5 text-xs text-brand-bright font-mono"
+                    className="field !min-h-9 !px-2.5 font-mono text-xs text-cobalt"
                   />
                 </div>
               </div>
 
               {/* Player 4 */}
-              <div className="border border-line-subtle bg-surface-2 p-3 space-y-2 rounded">
-                <p className="label uppercase">PLAYER 4 (TEAMMATE 3)</p>
+              <div className="space-y-2 border border-rule bg-surface p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Player 4 (Teammate 3)</p>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     placeholder="Player 4 Name"
                     value={adminRegP4Name}
                     onChange={(e) => setAdminRegP4Name(e.target.value)}
-                    className="field h-9 px-2.5"
+                    className="field !min-h-9 !px-2.5 text-xs"
                   />
                   <input
                     type="text"
                     placeholder="Player 4 FF UID"
                     value={adminRegP4Uid}
                     onChange={(e) => setAdminRegP4Uid(e.target.value)}
-                    className="w-full border border-line bg-canvas px-2.5 py-1.5 text-xs text-brand-bright font-mono"
+                    className="field !min-h-9 !px-2.5 font-mono text-xs text-cobalt"
                   />
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full bg-brand py-3 text-xs font-extrabold tracking-widest text-ink uppercase hover:bg-brand transition shadow-lg"
-              >
-                CONFIRM & REGISTER TEAM AS ADMIN
+              <button type="submit" className="btn-primary w-full">
+                Confirm &amp; register team as admin
               </button>
             </form>
           </div>
@@ -5473,26 +5524,28 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
       {/* 7. Edit Guild Member Modal */}
       {editingMember && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-md p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink max-h-[92vh] overflow-y-auto">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit guild member">
+          <div className="modal-panel relative max-h-[92vh] max-w-md space-y-4 overflow-y-auto p-5 text-ink sm:p-6">
             <button
+              type="button"
               onClick={() => setEditingMember(null)}
-              className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink"
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
             >
               <X size={18} />
             </button>
-            <div className="border-b border-line-subtle pb-2">
-              <h3 className="font-display text-xl font-extrabold uppercase text-brand-bright">
-                EDIT GUILD MEMBER
+            <div className="border-b border-ink pb-3 pr-10">
+              <h3 className="font-sans text-lg font-bold uppercase text-brand-red">
+                Edit guild member
               </h3>
-              <p className="text-xs text-ink-muted">
+              <p className="text-xs font-semibold text-muted">
                 {editingMember.player_name || editingMember.profiles?.ign || 'ELITE PLAYER'}
               </p>
             </div>
             <form onSubmit={handleSaveEditedMember} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-brand-bright">
-                  NAME OF THE PLAYER *
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-ink">
+                  Name of the player *
                 </label>
                 <input
                   type="text"
@@ -5501,14 +5554,14 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   onChange={(e) =>
                     setEditingMember({ ...editingMember, player_name: e.target.value })
                   }
-                  className="field h-10"
+                  className="field"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase text-brand-bright">
-                    ASSIGN RANKING *
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                    Assign ranking *
                   </label>
                   <input
                     type="number"
@@ -5518,13 +5571,13 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     onChange={(e) =>
                       setEditingMember({ ...editingMember, ranking: parseInt(e.target.value) || 1 })
                     }
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-brand-bright font-bold focus:outline-none"
+                    className="field font-bold text-brand-red"
                   />
-                  <span className="text-xs text-ink-subtle">Roster position</span>
+                  <span className="mt-1 block text-[11px] text-muted">Roster position</span>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold uppercase text-brand-bright">
-                    PLAYER KILLS *
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-ink">
+                    Player kills *
                   </label>
                   <input
                     type="number"
@@ -5534,16 +5587,16 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     onChange={(e) =>
                       setEditingMember({ ...editingMember, kills: parseInt(e.target.value) || 0 })
                     }
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-brand-bright font-bold focus:outline-none"
+                    className="field font-bold"
                   />
-                  <span className="text-xs text-ink-subtle">Total kills</span>
+                  <span className="mt-1 block text-[11px] text-muted">Total kills</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block label">
-                    GLORY POINTS
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                    Glory points
                   </label>
                   <input
                     type="number"
@@ -5555,19 +5608,19 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         glory_contributed: parseInt(e.target.value) || 0,
                       })
                     }
-                    className="field h-10"
+                    className="field"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block label">
-                    GUILD ROLE
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                    Guild role
                   </label>
                   <select
                     value={normalizeGuildRole(editingMember.guild_role)}
                     onChange={(e) =>
                       setEditingMember({ ...editingMember, guild_role: e.target.value })
                     }
-                    className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:outline-none"
+                    className="field text-xs"
                   >
                     {GUILD_ROLES.map((r) => (
                       <option key={r.rank} value={r.name}>
@@ -5578,11 +5631,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full bg-brand py-3 text-xs font-extrabold tracking-widest text-ink uppercase hover:bg-brand transition shadow-lg"
-              >
-                SAVE MEMBER DETAILS
+              <button type="submit" className="btn-primary w-full">
+                Save member details
               </button>
             </form>
           </div>
@@ -5591,58 +5641,64 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
       {/* Create Guild Modal */}
       {showCreateGuildModal && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-md p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Create new guild">
+          <div className="modal-panel relative max-w-md space-y-4 p-5 text-ink sm:p-6">
             <button
+              type="button"
               onClick={() => setShowCreateGuildModal(false)}
-              className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink"
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
             >
               <X size={18} />
             </button>
-            <h3 className="font-display text-xl font-extrabold uppercase text-brand-bright">
-              CREATE NEW GUILD
-            </h3>
-            <p className="text-xs text-ink-muted">
-              Add a new official guild. You can then insert players specifically into this guild.
-            </p>
-            <form onSubmit={handleCreateGuild} className="space-y-3">
+            <div className="border-b border-ink pb-3 pr-10">
+              <h3 className="font-sans text-lg font-bold uppercase text-brand-red">
+                Create new guild
+              </h3>
+              <p className="mt-1 text-xs text-muted">
+                Add a new official guild. You can then insert players specifically into this guild.
+              </p>
+            </div>
+            <form onSubmit={handleCreateGuild} className="space-y-3.5">
               <div>
-                <label className="mb-1 block label">GUILD NAME *</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Guild name *
+                </label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. ELITE TITANS"
                   value={newGuildName}
                   onChange={(e) => setNewGuildName(e.target.value)}
-                  className="field h-10 font-bold"
+                  className="field font-bold"
                 />
               </div>
               <div>
-                <label className="mb-1 block label">DESCRIPTION</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Description
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Official competitive secondary squad..."
                   value={newGuildDesc}
                   onChange={(e) => setNewGuildDesc(e.target.value)}
-                  className="w-full border border-line bg-surface-2 p-2 text-xs text-ink focus:outline-none"
+                  className="field min-h-[72px] py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block label">INITIAL GUILD GLORY POINTS</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Initial guild glory points
+                </label>
                 <input
                   type="number"
                   min="0"
                   value={newGuildGlory}
                   onChange={(e) => setNewGuildGlory(e.target.value)}
-                  className="field h-10"
+                  className="field"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={creatingGuild}
-                className="btn-primary w-full py-3 text-xs font-extrabold uppercase"
-              >
-                {creatingGuild ? 'CREATING GUILD...' : 'CREATE GUILD'}
+              <button type="submit" disabled={creatingGuild} className="btn-primary w-full">
+                {creatingGuild ? 'Creating guild...' : 'Create guild'}
               </button>
             </form>
           </div>
@@ -5651,130 +5707,215 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
       {/* Edit Guild Modal */}
       {showEditGuildModal && guildInfo && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-md p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit guild details">
+          <div className="modal-panel relative max-w-md space-y-4 p-5 text-ink sm:p-6">
             <button
+              type="button"
               onClick={() => setShowEditGuildModal(false)}
-              className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink"
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
             >
               <X size={18} />
             </button>
-            <h3 className="font-display text-xl font-extrabold uppercase text-brand-bright">
-              EDIT GUILD DETAILS
-            </h3>
-            <p className="text-xs text-ink-muted">
-              Update guild name, description, and glory points for &ldquo;{guildInfo.name}&rdquo;.
-            </p>
-            <form onSubmit={handleSaveGuildDetails} className="space-y-3">
+            <div className="border-b border-ink pb-3 pr-10">
+              <h3 className="font-sans text-lg font-bold uppercase text-brand-red">
+                Edit guild details
+              </h3>
+              <p className="mt-1 text-xs text-muted">
+                Update guild name, description, and glory points for &ldquo;{guildInfo.name}&rdquo;.
+              </p>
+            </div>
+            <form onSubmit={handleSaveGuildDetails} className="space-y-3.5">
               <div>
-                <label className="mb-1 block label">GUILD NAME *</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Guild name *
+                </label>
                 <input
                   type="text"
                   required
                   value={editGuildName}
                   onChange={(e) => setEditGuildName(e.target.value)}
-                  className="field h-10 font-bold"
+                  className="field font-bold"
                 />
               </div>
               <div>
-                <label className="mb-1 block label">DESCRIPTION</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Description
+                </label>
                 <textarea
                   rows={2}
                   value={editGuildDesc}
                   onChange={(e) => setEditGuildDesc(e.target.value)}
-                  className="w-full border border-line bg-surface-2 p-2 text-xs text-ink focus:outline-none"
+                  className="field min-h-[72px] py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block label">GUILD GLORY POINTS</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Guild glory points
+                </label>
                 <input
                   type="number"
                   min="0"
                   value={editGuildGlory}
                   onChange={(e) => setEditGuildGlory(e.target.value)}
-                  className="field h-10"
+                  className="field"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={savingGuild}
-                className="btn-primary w-full py-3 text-xs font-extrabold uppercase"
-              >
-                {savingGuild ? 'SAVING CHANGES...' : 'SAVE GUILD DETAILS'}
+              <button type="submit" disabled={savingGuild} className="btn-primary w-full">
+                {savingGuild ? 'Saving changes...' : 'Save guild details'}
               </button>
             </form>
           </div>
         </div>
       )}
 
+      {/* Edit Achievement Modal */}
       {editingAch && (
-        <div className="modal-overlay">
-          <div className="modal-panel relative max-w-md p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink">
-            <button onClick={() => setEditingAch(null)} className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit achievement card">
+          <div className="modal-panel relative max-w-md space-y-4 p-5 text-ink sm:p-6">
+            <button
+              type="button"
+              onClick={() => setEditingAch(null)}
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
+            >
               <X size={18} />
             </button>
-            <h3 className="font-display text-xl font-extrabold uppercase text-brand-bright">EDIT ACHIEVEMENT CARD</h3>
-            <form onSubmit={handleSaveEditedAchievement} className="space-y-3">
+            <h3 className="border-b border-ink pb-3 pr-10 font-sans text-lg font-bold uppercase text-brand-red">
+              Edit achievement card
+            </h3>
+            <form onSubmit={handleSaveEditedAchievement} className="space-y-3.5">
               <div>
-                <label className="mb-1 block label">CARD TITLE</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Card title
+                </label>
                 <input
                   type="text"
                   value={editingAch.name || ''}
                   onChange={(e) => setEditingAch({ ...editingAch, name: e.target.value })}
-                  className="field h-10"
+                  className="field"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block label">PLAYER NAME</label>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                    Player name
+                  </label>
                   <input
                     type="text"
                     value={editingAch.player_name || ''}
                     onChange={(e) => setEditingAch({ ...editingAch, player_name: e.target.value })}
-                    className="field h-10"
+                    className="field"
                     placeholder="e.g. PlayerName"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-brand-bright">PLAYER FF UID</label>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                    Player FF UID
+                  </label>
                   <input
                     type="text"
                     value={editingAch.player_uid || ''}
                     onChange={(e) => setEditingAch({ ...editingAch, player_uid: e.target.value })}
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-brand-bright font-mono focus:outline-none"
+                    className="field font-mono text-cobalt"
                     placeholder="e.g. 9876543210"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block label">DESCRIPTION</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Description
+                </label>
                 <textarea
                   rows={2}
                   value={editingAch.description || ''}
                   onChange={(e) => setEditingAch({ ...editingAch, description: e.target.value })}
-                  className="w-full border border-line bg-surface-2 p-2 text-xs text-ink focus:outline-none"
+                  className="field min-h-[72px] py-2 text-xs"
                 />
               </div>
               <div>
-                <label className="mb-1 block label">IMAGE / BADGE URL</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Image / badge URL
+                </label>
                 <input
                   type="text"
                   value={editingAch.icon_url || ''}
                   onChange={(e) => setEditingAch({ ...editingAch, icon_url: e.target.value })}
-                  className="field h-10"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="mb-1 block label">XP REWARD</label>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  XP reward
+                </label>
                 <input
                   type="number"
                   value={editingAch.xp_reward || 500}
                   onChange={(e) => setEditingAch({ ...editingAch, xp_reward: parseInt(e.target.value) || 0 })}
-                  className="field h-10"
+                  className="field"
                 />
               </div>
               <button type="submit" className="btn-primary w-full">
-                UPDATE ACHIEVEMENT CARD
+                Update achievement card
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Home Card Modal */}
+      {editingHomeCard && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit home card">
+          <div className="modal-panel relative max-w-md space-y-4 p-5 text-ink sm:p-6">
+            <button
+              type="button"
+              onClick={() => setEditingHomeCard(null)}
+              className="btn-ghost btn-icon absolute right-4 top-4"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+            <h3 className="border-b border-ink pb-3 pr-10 font-sans text-lg font-bold uppercase text-brand-red">
+              Edit home card / stat
+            </h3>
+            <form onSubmit={handleSaveEditedHomeCard} className="space-y-3.5">
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Title / name
+                </label>
+                <input
+                  type="text"
+                  value={editingHomeCard.title || ''}
+                  onChange={(e) => setEditingHomeCard({ ...editingHomeCard, title: e.target.value })}
+                  className="field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Stat number / value
+                </label>
+                <input
+                  type="text"
+                  value={editingHomeCard.stat_number || ''}
+                  onChange={(e) => setEditingHomeCard({ ...editingHomeCard, stat_number: e.target.value })}
+                  className="field"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Subtitle / stat label
+                </label>
+                <input
+                  type="text"
+                  value={editingHomeCard.stat_label || editingHomeCard.subtitle || ''}
+                  onChange={(e) =>
+                    setEditingHomeCard({ ...editingHomeCard, stat_label: e.target.value, subtitle: e.target.value })
+                  }
+                  className="field"
+                />
+              </div>
+              <button type="submit" className="btn-primary w-full">
+                Save home card
               </button>
             </form>
           </div>

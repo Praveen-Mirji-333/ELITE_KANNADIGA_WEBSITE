@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { X, Shield, CheckCircle2, AlertTriangle, Users, User, Phone, Gamepad } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { Tournament, Profile } from '../../lib/types'
 import { registerTournamentTeam, fetchTournamentRegistrationsForAdmin } from '../../lib/supabase'
+import { CategoryMarker, StatusBanner } from '../ui/editorial'
 
 interface TournamentRegisterModalProps {
   isOpen: boolean
@@ -25,7 +26,6 @@ export function TournamentRegisterModal({
   const [phone, setPhone] = useState('')
   const [teamName, setTeamName] = useState('')
 
-  // Teammates for Squad
   const [tm1Name, setTm1Name] = useState('')
   const [tm1Uid, setTm1Uid] = useState('')
   const [tm2Name, setTm2Name] = useState('')
@@ -37,7 +37,6 @@ export function TournamentRegisterModal({
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
 
-  // Reset or pre-fill form when modal opens
   useEffect(() => {
     if (isOpen) {
       setErrorMsg('')
@@ -50,6 +49,15 @@ export function TournamentRegisterModal({
       }
     }
   }, [isOpen, currentUserProfile])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [isOpen, onClose])
 
   const isAdmin = currentUserProfile?.role === 'admin'
   const isClosed =
@@ -85,13 +93,11 @@ export function TournamentRegisterModal({
     setErrorMsg('')
     setSuccessMsg('')
 
-    // Regular users cannot register if registrations are closed
     if (isClosed && !isAdmin) {
       setErrorMsg('Registrations for this tournament are currently closed.')
       return
     }
 
-    // 1. Strict Empty Field Validations (Every field must be filled)
     const cleanCaptainName = captainName.trim()
     const cleanCaptainUid = captainUid.trim()
     const cleanPhone = phone.trim()
@@ -110,7 +116,6 @@ export function TournamentRegisterModal({
       return
     }
 
-    // UID must contain only numbers
     if (!/^\d+$/.test(cleanCaptainUid)) {
       setErrorMsg('Captain Free Fire UID must contain numbers only (digits 0-9).')
       return
@@ -141,7 +146,6 @@ export function TournamentRegisterModal({
         return
       }
 
-      // Ensure all teammate UIDs contain only numbers
       if (!/^\d+$/.test(cleanTm1Uid)) {
         setErrorMsg('Teammate 1 Free Fire UID must contain numbers only (digits 0-9).')
         return
@@ -156,7 +160,6 @@ export function TournamentRegisterModal({
       }
     }
 
-    // 2. Internal Duplicate UID Check across team submission
     const teamUids = [cleanCaptainUid]
     if (isSquad) {
       teamUids.push(cleanTm1Uid, cleanTm2Uid, cleanTm3Uid)
@@ -173,7 +176,6 @@ export function TournamentRegisterModal({
 
     setLoading(true)
 
-    // 3. Cross-Team Check: If any player is already registered in another team for this tournament, reject
     if (!isAdmin) {
       try {
         const existingRegs = await fetchTournamentRegistrationsForAdmin(tournament.id)
@@ -227,82 +229,79 @@ export function TournamentRegisterModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4 backdrop-blur-md overflow-y-auto neu-theme">
-      <div className="relative my-auto w-full max-w-xl modal-panel p-3.5 sm:p-6 max-h-[94vh] overflow-y-auto no-scrollbar">
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tournament registration"
+      onMouseDown={(e) => {
+        if (e.currentTarget === e.target) onClose()
+      }}
+    >
+      <div className="modal-panel relative my-auto max-w-xl p-6 sm:p-8 no-scrollbar">
         <button
+          type="button"
           onClick={onClose}
-          className="neu-circle absolute right-3 top-3 sm:right-4 sm:top-4 h-7 w-7 sm:h-8 sm:w-8 text-ink-muted hover:text-ink transition"
+          className="btn-icon absolute right-4 top-4 border border-rule bg-paper text-ink hover:border-ink"
           aria-label="Close"
         >
-          <X size={15} />
+          <X size={18} />
         </button>
 
-        <div className="mb-3.5 sm:mb-6 flex items-center gap-2.5 sm:gap-3 pr-8">
-          <Shield className="text-brand-bright shrink-0" size={24} />
-          <div className="min-w-0">
-            <span className="text-[10px] sm:text-xs font-bold tracking-widest text-brand-bright uppercase block truncate">
-              {tournament.entry_type} TOURNAMENT REGISTRATION
-            </span>
-            <h3 className="font-display text-base sm:text-2xl font-extrabold uppercase text-ink truncate">
-              {tournament.title}
-            </h3>
-            <p className="text-[11px] sm:text-xs text-ink-subtle truncate">
-              PRIZE: {tournament.prize_pool} • MAP: {tournament.map} • {tournament.slots_filled || 0}/{tournament.max_slots}
-            </p>
-          </div>
+        <div className="border-b border-ink pb-5 pr-12">
+          <CategoryMarker accent="red">
+            {tournament.entry_type} tournament registration
+          </CategoryMarker>
+          <h3 className="mt-2.5 truncate text-[26px] font-extrabold leading-[30px] text-ink">
+            {tournament.title}
+          </h3>
+          <p className="mt-1.5 text-sm text-muted">
+            Prize: <strong className="text-ink">{tournament.prize_pool}</strong> · Map:{' '}
+            <strong className="text-ink">{tournament.map}</strong> · Slots:{' '}
+            <strong className="text-ink">
+              {tournament.slots_filled || 0}/{tournament.max_slots}
+            </strong>
+          </p>
         </div>
 
-        {isClosed && !isAdmin && (
-          <div className="mb-4 flex items-center gap-2 border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
-            <AlertTriangle size={16} className="shrink-0 text-brand-bright" />
-            <span>Registrations for this tournament are currently closed or full.</span>
-          </div>
-        )}
+        <div className="mt-5 space-y-4">
+          {isClosed && !isAdmin && (
+            <StatusBanner tone="error">
+              Registrations for this tournament are currently closed or full.
+            </StatusBanner>
+          )}
 
-        {isClosed && isAdmin && (
-          <div className="mb-4 flex items-center gap-2 border border-line-strong bg-surface-3 p-3 text-xs text-ink">
-            <Shield size={16} className="shrink-0 text-ink" />
-            <span>
-              <strong>ADMIN OVERRIDE ACTIVE:</strong> Tournament registrations are closed ({tournament.status.toUpperCase()}), but you can register any team as Admin.
-            </span>
-          </div>
-        )}
+          {isClosed && isAdmin && (
+            <StatusBanner tone="info">
+              <strong>Admin override active:</strong> Tournament registrations are closed (
+              {tournament.status.toUpperCase()}), but you can register any team as Admin.
+            </StatusBanner>
+          )}
 
-        {errorMsg && (
-          <div className="mb-4 flex items-center gap-2 border border-brand bg-brand-muted p-3 text-xs text-brand-bright">
-            <AlertTriangle size={16} className="shrink-0 text-brand-bright" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+          {errorMsg && <StatusBanner tone="error">{errorMsg}</StatusBanner>}
+          {successMsg && <StatusBanner tone="success">{successMsg}</StatusBanner>}
+        </div>
 
-        {successMsg && (
-          <div className="mb-4 flex items-center gap-2 border border-line-strong bg-surface-3 p-3 text-xs text-ink">
-            <CheckCircle2 size={16} className="shrink-0 text-ink" />
-            <span>{successMsg}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
-          {/* Captain Intel Section */}
-          <div className="border border-line-subtle bg-surface-2 p-2.5 sm:p-4 space-y-2.5 sm:space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="eyebrow text-brand-bright">
-                CAPTAIN / LEADER INTEL *
-              </h4>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          {/* Captain Section */}
+          <div className="border border-rule-box bg-surface p-4 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <CategoryMarker accent="black">Captain / Leader Intel *</CategoryMarker>
               {isAdmin && (
                 <button
                   type="button"
                   onClick={handleResetForNewTeam}
-                  className="text-xs font-bold text-brand-bright hover:text-ink underline uppercase"
+                  className="text-sm font-bold text-cobalt hover:underline"
                 >
-                  Clear / Enter Other Team
+                  Clear / enter other team
                 </button>
               )}
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-ink-muted">
-                  CAPTAIN GAMER NAME (IGN) *
+                <label className="mb-1.5 block text-[15px] font-semibold text-ink">
+                  Captain gamer name (IGN) *
                 </label>
                 <input
                   type="text"
@@ -310,12 +309,12 @@ export function TournamentRegisterModal({
                   value={captainName}
                   onChange={(e) => setCaptainName(e.target.value)}
                   placeholder="e.g. PlayerName"
-                  className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none placeholder-ink-subtle"
+                  className="field"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold text-ink-muted">
-                  FREE FIRE UID (NUMBERS ONLY) *
+                <label className="mb-1.5 block text-[15px] font-semibold text-ink">
+                  Free Fire UID (numbers only) *
                 </label>
                 <input
                   type="text"
@@ -324,30 +323,30 @@ export function TournamentRegisterModal({
                   required
                   value={captainUid}
                   onChange={(e) => setCaptainUid(e.target.value.replace(/\D/g, ''))}
-                  placeholder="Numbers only e.g. 1928374650"
-                  className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink font-mono focus:border-brand focus:outline-none placeholder-ink-subtle"
+                  placeholder="e.g. 1928374650"
+                  className="field font-mono"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-ink-muted">
-                PHONE NUMBER / WHATSAPP *
+              <label className="mb-1.5 block text-[15px] font-semibold text-ink">
+                Phone number / WhatsApp *
               </label>
               <input
                 type="text"
-                required
+                required={!isAdmin}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="e.g. +91 9876543210"
-                className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none placeholder-ink-subtle"
+                className="field"
               />
             </div>
 
             {isSquad && (
               <div>
-                <label className="mb-1 block text-xs font-bold text-ink-muted">
-                  TEAM / SQUAD NAME *
+                <label className="mb-1.5 block text-[15px] font-semibold text-ink">
+                  Team / Squad name *
                 </label>
                 <input
                   type="text"
@@ -355,118 +354,76 @@ export function TournamentRegisterModal({
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
                   placeholder="e.g. RED WARRIORS"
-                  className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none placeholder-ink-subtle"
+                  className="field"
                 />
               </div>
             )}
           </div>
 
-          {/* Squad Teammates Section */}
+          {/* Squad Teammates */}
           {isSquad && (
-            <div className="border border-line-subtle bg-surface-2 p-3.5 sm:p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="eyebrow text-brand-bright">SQUAD TEAMMATES (ALL FIELDS MANDATORY)</h4>
-                <span className="text-xs font-bold text-brand-bright">NUMERIC UIDs ONLY</span>
+            <div className="border border-rule-box bg-surface p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CategoryMarker accent="cobalt">Squad teammates (all mandatory)</CategoryMarker>
+                <span className="text-xs font-bold uppercase tracking-wider text-muted">
+                  Numeric UIDs only
+                </span>
               </div>
-              <p className="text-xs text-ink-subtle">
-                Every squad member must be entered with a valid name and unique numeric Free Fire UID. Players cannot be registered in more than one team.
+              <p className="text-sm leading-snug text-muted">
+                Every squad member must have a valid name and unique numeric Free Fire UID.
               </p>
 
-              {/* Teammate 1 */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-ink-muted">PLAYER 2 *</label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Teammate 1 Name *"
-                    value={tm1Name}
-                    onChange={(e) => setTm1Name(e.target.value)}
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none placeholder-ink-subtle"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    required
-                    placeholder="Teammate 1 UID (Numbers only) *"
-                    value={tm1Uid}
-                    onChange={(e) => setTm1Uid(e.target.value.replace(/\D/g, ''))}
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink font-mono focus:border-brand focus:outline-none placeholder-ink-subtle"
-                  />
+              {[
+                { label: 'Player 2 *', name: tm1Name, setName: setTm1Name, uid: tm1Uid, setUid: setTm1Uid, idx: 1 },
+                { label: 'Player 3 *', name: tm2Name, setName: setTm2Name, uid: tm2Uid, setUid: setTm2Uid, idx: 2 },
+                { label: 'Player 4 *', name: tm3Name, setName: setTm3Name, uid: tm3Uid, setUid: setTm3Uid, idx: 3 },
+              ].map((player) => (
+                <div key={player.idx} className="space-y-1.5">
+                  <label className="block text-[15px] font-semibold text-ink">
+                    {player.label}
+                  </label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder={`Teammate ${player.idx} Name *`}
+                      value={player.name}
+                      onChange={(e) => player.setName(e.target.value)}
+                      className="field"
+                    />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      required
+                      placeholder={`Teammate ${player.idx} UID *`}
+                      value={player.uid}
+                      onChange={(e) => player.setUid(e.target.value.replace(/\D/g, ''))}
+                      className="field font-mono"
+                    />
+                  </div>
                 </div>
-              </div>
-
-              {/* Teammate 2 */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-ink-muted">PLAYER 3 *</label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Teammate 2 Name *"
-                    value={tm2Name}
-                    onChange={(e) => setTm2Name(e.target.value)}
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none placeholder-ink-subtle"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    required
-                    placeholder="Teammate 2 UID (Numbers only) *"
-                    value={tm2Uid}
-                    onChange={(e) => setTm2Uid(e.target.value.replace(/\D/g, ''))}
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink font-mono focus:border-brand focus:outline-none placeholder-ink-subtle"
-                  />
-                </div>
-              </div>
-
-              {/* Teammate 3 */}
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-ink-muted">PLAYER 4 *</label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Teammate 3 Name *"
-                    value={tm3Name}
-                    onChange={(e) => setTm3Name(e.target.value)}
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none placeholder-ink-subtle"
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    required
-                    placeholder="Teammate 3 UID (Numbers only) *"
-                    value={tm3Uid}
-                    onChange={(e) => setTm3Uid(e.target.value.replace(/\D/g, ''))}
-                    className="w-full border border-line bg-surface-2 px-3 py-2 text-xs text-ink font-mono focus:border-brand focus:outline-none placeholder-ink-subtle"
-                  />
-                </div>
-              </div>
+              ))}
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading || (isClosed && !isAdmin)}
-            className={`cut-button mt-4 w-full py-3 font-display text-xs font-extrabold tracking-widest text-ink transition disabled:opacity-50 ${
-              isClosed && !isAdmin
-                ? 'bg-surface-2 cursor-not-allowed text-ink-subtle'
-                : isClosed && isAdmin
-                ? 'bg-surface-3 hover:bg-surface-3 shadow-lg shadow-black/20'
-                : 'bg-brand hover:bg-brand shadow-lg shadow-brand/20'
-            }`}
+            className="btn-primary w-full"
           >
-            {loading
-              ? 'VALIDATING UIDs & REGISTERING...'
-              : isClosed && !isAdmin
-              ? 'REGISTRATIONS CLOSED'
-              : isClosed && isAdmin
-              ? 'CONFIRM TEAM REGISTRATION (ADMIN OVERRIDE)'
-              : 'CONFIRM TOURNAMENT REGISTRATION'}
+            {loading ? (
+              <>
+                <Loader2 size={18} className="animate-spin" />
+                <span>Validating UIDs &amp; registering...</span>
+              </>
+            ) : isClosed && !isAdmin ? (
+              'Registrations closed'
+            ) : isClosed && isAdmin ? (
+              'Confirm team registration (Admin override)'
+            ) : (
+              'Confirm tournament registration'
+            )}
           </button>
         </form>
       </div>
