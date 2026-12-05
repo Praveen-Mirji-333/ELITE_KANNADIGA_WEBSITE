@@ -100,7 +100,7 @@ export interface Tournament {
   max_slots: number
   slots_filled?: number
   registration_start: string
-  registration_end?: string
+  registration_end?: string | null
   tournament_start: string
   status: 'draft' | 'upcoming' | 'registration_open' | 'full' | 'live' | 'completed' | 'cancelled'
   rules?: string

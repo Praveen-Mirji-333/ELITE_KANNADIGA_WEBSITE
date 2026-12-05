@@ -166,6 +166,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [rulesText, setRulesText] = useState('1. All players must register with valid Free Fire UIDs.\n2. Duplicate Free Fire UIDs are strictly prohibited across all teams.\n3. Teams must check in 15 minutes prior to official room start time.\n4. Zero tolerance for hacks, third-party scripts, or bug exploits.')
 
   const [editingTourney, setEditingTourney] = useState<Tournament | null>(null)
+  const [editRegCloseDate, setEditRegCloseDate] = useState('')
+  const [editTourneyStartDate, setEditTourneyStartDate] = useState('')
   const [selectedTourneyRegs, setSelectedTourneyRegs] = useState<TournamentRegistration[]>([])
   const [selectedTourneyTitle, setSelectedTourneyTitle] = useState('')
   const [selectedTourneyId, setSelectedTourneyId] = useState('')
@@ -806,17 +808,51 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     }
   }
 
+  const formatDateTimeLocalValue = (iso?: string | null): string => {
+    if (!iso) return ''
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+
+  const handleOpenEditTournament = (t: Tournament) => {
+    setEditingTourney(t)
+    setEditRegCloseDate(formatDateTimeLocalValue(t.registration_end))
+    setEditTourneyStartDate(formatDateTimeLocalValue(t.tournament_start))
+  }
+
   const handleSaveEditedTournament = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!editingTourney) return
+
+    let nextRegEnd: string | null = null
+    if (editRegCloseDate.trim()) {
+      const parsedRegEnd = new Date(editRegCloseDate)
+      if (Number.isNaN(parsedRegEnd.getTime())) {
+        showNotification('Please enter a valid Registration Close Date & Time.', 'error')
+        return
+      }
+      nextRegEnd = parsedRegEnd.toISOString()
+    }
+
+    let nextStart = editingTourney.tournament_start
+    if (editTourneyStartDate.trim()) {
+      const parsedStart = new Date(editTourneyStartDate)
+      if (Number.isNaN(parsedStart.getTime())) {
+        showNotification('Please enter a valid Tournament Start Date & Time.', 'error')
+        return
+      }
+      nextStart = parsedStart.toISOString()
+    }
 
     const res = await updateTournament(editingTourney.id, {
       title: editingTourney.title,
       game_mode: editingTourney.game_mode,
       prize_pool: editingTourney.prize_pool,
       max_slots: editingTourney.max_slots,
-      registration_end: editingTourney.registration_end,
-      tournament_start: editingTourney.tournament_start,
+      registration_end: nextRegEnd,
+      tournament_start: nextStart,
       rules: editingTourney.rules,
     })
 
@@ -2191,7 +2227,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           if (t.status === 'completed') {
                             handleOpenFinishModal(t)
                           } else {
-                            setEditingTourney(t)
+                            handleOpenEditTournament(t)
                           }
                         }}
                         className="flex items-center gap-1 border border-brand bg-brand-muted px-3 py-1.5 text-xs font-bold text-brand-bright hover:bg-brand hover:text-ink"
@@ -5148,7 +5184,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
       {/* 4. Edit Tournament Card Modal */}
       {editingTourney && (
         <div className="modal-overlay">
-          <div className="modal-panel relative max-w-md p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink max-h-[92vh] overflow-y-auto">
+          <div className="modal-panel relative max-w-lg p-3.5 sm:p-6 space-y-3 sm:space-y-4 text-ink max-h-[92vh] overflow-y-auto">
             <button onClick={() => setEditingTourney(null)} className="absolute right-3 top-3 sm:right-4 sm:top-4 text-ink-muted hover:text-ink">
               <X size={18} />
             </button>
@@ -5209,6 +5245,45 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   onChange={(e) => setEditingTourney({ ...editingTourney, prize_pool: e.target.value })}
                   className="field h-10"
                 />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <label className="block text-[11px] font-bold text-brand-bright">
+                      REGISTRATION CLOSE DATE & TIME
+                    </label>
+                    {editRegCloseDate && (
+                      <button
+                        type="button"
+                        onClick={() => setEditRegCloseDate('')}
+                        className="text-[10px] font-bold uppercase text-ink-subtle hover:text-brand-bright"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="datetime-local"
+                    value={editRegCloseDate}
+                    onChange={(e) => setEditRegCloseDate(e.target.value)}
+                    className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                  />
+                  <span className="mt-0.5 block text-[10px] text-ink-subtle">
+                    Leave empty for &ldquo;Open until full&rdquo;
+                  </span>
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-bold text-ink">
+                    TOURNAMENT START DATE & TIME *
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={editTourneyStartDate}
+                    onChange={(e) => setEditTourneyStartDate(e.target.value)}
+                    className="w-full border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                  />
+                </div>
               </div>
               <div>
                 <label className="mb-1 block label">RULES</label>
