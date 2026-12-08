@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AlertCircle, RefreshCw, RotateCcw, Search, UserMinus, UserPlus, Users, X } from 'lucide-react'
+import { AlertCircle, Edit2, RefreshCw, RotateCcw, Search, UserMinus, UserPlus, Users, X } from 'lucide-react'
 import type { LeaguePairing, LeagueSeason, LeagueSeasonTeam } from '../../../lib/types'
 
 interface TeamPoolProps {
@@ -11,6 +11,7 @@ interface TeamPoolProps {
   busy?: boolean
   onExclude: (registrationId: string) => void
   onRestore: (registrationId: string) => void
+  onEditTeam?: (registrationId: string) => void
   onSync: () => void
   onRegenerate: () => void
 }
@@ -22,6 +23,7 @@ export function TeamPool({
   busy,
   onExclude,
   onRestore,
+  onEditTeam,
   onSync,
   onRegenerate,
 }: TeamPoolProps) {
@@ -113,6 +115,17 @@ export function TeamPool({
               <span className="font-mono text-xs text-cobalt tabular-nums">
                 {played}/{season.matches_per_team}
               </span>
+              {onEditTeam && (
+                <button
+                  type="button"
+                  onClick={() => onEditTeam(team.registration_id)}
+                  disabled={busy}
+                  title="Edit team name, players & UIDs"
+                  className="p-0.5 text-muted transition-colors hover:text-cobalt disabled:opacity-40"
+                >
+                  <Edit2 size={13} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onExclude(team.registration_id)}
@@ -139,6 +152,17 @@ export function TeamPool({
                 className="inline-flex max-w-full items-center gap-2 border border-rule bg-paper px-3 py-1.5 text-xs text-muted line-through"
               >
                 <span className="max-w-[180px] truncate">{team.team_name}</span>
+                {onEditTeam && (
+                  <button
+                    type="button"
+                    onClick={() => onEditTeam(team.registration_id)}
+                    disabled={busy}
+                    title="Edit team name, players & UIDs"
+                    className="p-0.5 text-muted transition-colors hover:text-cobalt disabled:opacity-40"
+                  >
+                    <Edit2 size={13} />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onRestore(team.registration_id)}

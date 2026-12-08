@@ -14,8 +14,9 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
-import type { LeagueSeason, Tournament } from '../../../lib/types'
-import { fetchTournaments } from '../../../lib/supabase'
+import type { LeagueSeason, Tournament, TournamentRegistration } from '../../../lib/types'
+import { fetchTournamentRegistrationsForAdmin, fetchTournaments } from '../../../lib/supabase'
+import { EditRegistrationModal } from '../EditRegistrationModal'
 import {
   deleteLeagueSeason,
   fetchLeagueData,
@@ -54,6 +55,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [seasonDialogOpen, setSeasonDialogOpen] = useState(false)
+  const [editingReg, setEditingReg] = useState<TournamentRegistration | null>(null)
   // Guards against a slow response for an old season overwriting a new one.
   const requestRef = useRef('')
 
@@ -154,6 +156,19 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       setPlayoffData(playoffs)
     }
   }, [seasonId, loadData])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handleUpdated = () => {
+      refresh()
+    }
+    window.addEventListener('tournaments_updated', handleUpdated)
+    window.addEventListener('site_settings_updated', handleUpdated)
+    return () => {
+      window.removeEventListener('tournaments_updated', handleUpdated)
+      window.removeEventListener('site_settings_updated', handleUpdated)
+    }
+  }, [refresh])
 
   const tournament = tournaments.find((item) => item.id === tournamentId) || null
   const season = data?.season || seasons.find((item) => item.id === seasonId) || null
@@ -297,6 +312,17 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
     notify('Season renamed.')
     await loadSeasonList(tournamentId, season.id)
     await refresh()
+  }
+
+  const handleOpenEditTeam = async (registrationId: string) => {
+    if (!tournamentId || !registrationId) return
+    const regs = await fetchTournamentRegistrationsForAdmin(tournamentId)
+    const found = regs.find((r) => r.id === registrationId)
+    if (!found) {
+      notify('Could not find registered team details.', 'error')
+      return
+    }
+    setEditingReg(found)
   }
 
   return (
@@ -527,6 +553,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
                 busy={busy || loading}
                 onExclude={handleExcludeTeam}
                 onRestore={handleRestoreTeam}
+                onEditTeam={handleOpenEditTeam}
                 onSync={handleSyncTeams}
                 onRegenerate={handleRegenerate}
               />
@@ -564,6 +591,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
               onOpenPlayoffs={() => setSubTab('PLAYOFFS')}
               playoffBracket={playoffData}
               onPlayoffFinalized={(bracket) => setPlayoffData(bracket)}
+              onEditTeam={handleOpenEditTeam}
             />
           )}
 
@@ -575,6 +603,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
                 seasonName={season.name}
                 onUpdate={(updated) => setPlayoffData(updated)}
                 notify={notify}
+                onEditTeam={handleOpenEditTeam}
               />
             ) : (
               <div className="flex flex-col items-center justify-center space-y-3 border border-ink bg-surface p-12 text-center">
@@ -608,6 +637,17 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
         onCreated={async ({ seasonId: createdId, message }) => {
           notify(message)
           await loadSeasonList(tournamentId, createdId)
+        }}
+      />
+
+      <EditRegistrationModal
+        registration={editingReg}
+        tournamentIdFallback={tournamentId}
+        onClose={() => setEditingReg(null)}
+        notify={notify}
+        onSaved={async () => {
+          setEditingReg(null)
+          await refresh()
         }}
       />
     </div>

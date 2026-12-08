@@ -8,6 +8,7 @@ interface UserAvatarProps {
   name?: string
   className?: string
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  fallbackToneClass?: string
 }
 
 const sizeClasses: Record<string, string> = {
@@ -48,6 +49,7 @@ export function UserAvatar({
   name,
   className = '',
   size = 'md',
+  fallbackToneClass,
 }: UserAvatarProps) {
   const [imgError, setImgError] = useState(false)
 
@@ -79,7 +81,9 @@ export function UserAvatar({
         />
       ) : (
         <span
-          className={`flex h-full w-full items-center justify-center rounded-none font-display tracking-wide ${toneClass}`}
+          className={`flex h-full w-full items-center justify-center rounded-none font-display tracking-wide ${
+            fallbackToneClass || toneClass
+          }`}
         >
           {initials}
         </span>

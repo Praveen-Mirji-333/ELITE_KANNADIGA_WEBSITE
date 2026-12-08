@@ -32,6 +32,7 @@ interface ResultsPanelProps {
   onOpenPlayoffs?: () => void
   playoffBracket?: PlayoffBracketData | null
   onPlayoffFinalized?: (bracket: PlayoffBracketData) => void
+  onEditTeam?: (registrationId: string) => void
 }
 
 export function ResultsPanel({
@@ -45,6 +46,7 @@ export function ResultsPanel({
   onOpenPlayoffs,
   playoffBracket,
   onPlayoffFinalized,
+  onEditTeam,
 }: ResultsPanelProps) {
   const [roundFilter, setRoundFilter] = useState<'all' | string>('all')
   const [search, setSearch] = useState('')
@@ -200,7 +202,11 @@ export function ResultsPanel({
           </p>
         </div>
 
-        <StandingsTable standings={standings} matchesPerTeam={season.matches_per_team} />
+        <StandingsTable
+          standings={standings}
+          matchesPerTeam={season.matches_per_team}
+          onEditTeam={onEditTeam}
+        />
 
         {/* Finalize Button - Displayed when all spins and rounds finish or if already finalized */}
         {totalMatches > 0 && completedMatches >= totalMatches ? (

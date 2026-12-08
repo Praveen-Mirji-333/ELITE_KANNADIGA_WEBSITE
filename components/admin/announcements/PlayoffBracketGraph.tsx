@@ -38,6 +38,7 @@ interface PlayoffBracketGraphProps {
   onUpdate?: (data: PlayoffBracketData) => void
   notify?: (text: string, type?: 'success' | 'error') => void
   isReadOnly?: boolean
+  onEditTeam?: (registrationId: string) => void
 }
 
 export function PlayoffBracketGraph({
@@ -47,6 +48,7 @@ export function PlayoffBracketGraph({
   onUpdate,
   notify,
   isReadOnly = false,
+  onEditTeam,
 }: PlayoffBracketGraphProps) {
   const [activeEditingMatch, setActiveEditingMatch] = useState<PlayoffMatchId | null>(null)
   const [saving, setSaving] = useState(false)
@@ -116,6 +118,7 @@ export function PlayoffBracketGraph({
   const seededList = useMemo(() => {
     if (standings && standings.length >= 6) {
       return standings.slice(0, 6).map((s, idx) => ({
+        id: s.teamId,
         rank: idx + 1,
         name: s.teamName,
         points: s.points,
@@ -123,18 +126,19 @@ export function PlayoffBracketGraph({
     }
     if (bracket.top6Teams && bracket.top6Teams.length >= 6) {
       return bracket.top6Teams.map((t, idx) => ({
+        id: t.isTBD ? undefined : t.id,
         rank: t.seedRank || idx + 1,
         name: t.name,
         points: 130 - idx * 6,
       }))
     }
     return [
-      { rank: 1, name: 'CJP', points: 124 },
-      { rank: 2, name: 'DEVARY BOYS', points: 118 },
-      { rank: 3, name: 'FOXX TEAM', points: 107 },
-      { rank: 4, name: 'Gajama', points: 103 },
-      { rank: 5, name: 'I miss her ❤️', points: 98 },
-      { rank: 6, name: 'KA ABNORMAL', points: 91 },
+      { id: undefined, rank: 1, name: 'CJP', points: 124 },
+      { id: undefined, rank: 2, name: 'DEVARY BOYS', points: 118 },
+      { id: undefined, rank: 3, name: 'FOXX TEAM', points: 107 },
+      { id: undefined, rank: 4, name: 'Gajama', points: 103 },
+      { id: undefined, rank: 5, name: 'I miss her ❤️', points: 98 },
+      { id: undefined, rank: 6, name: 'KA ABNORMAL', points: 91 },
     ]
   }, [standings, bracket.top6Teams])
 
@@ -607,6 +611,16 @@ export function PlayoffBracketGraph({
                           {team.name}
                         </span>
                         {team.rank === 1 && <Crown size={11} className="shrink-0 text-brand-red" />}
+                        {!isReadOnly && onEditTeam && team.id && (
+                          <button
+                            type="button"
+                            onClick={() => onEditTeam(team.id!)}
+                            title="Edit team name, players & UIDs"
+                            className="shrink-0 p-0.5 text-muted transition-colors hover:text-cobalt"
+                          >
+                            <Edit2 size={11} />
+                          </button>
+                        )}
                       </div>
 
                       <span className="shrink-0 font-mono text-xs font-bold text-cobalt tabular-nums">

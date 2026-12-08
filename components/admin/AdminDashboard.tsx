@@ -86,6 +86,8 @@ import {
   createGuild,
   updateGuild,
   deleteGuild,
+  saveGuildLeaderVideo,
+  uploadGuildLeaderVideo,
   fetchEliteArmyGuild,
   updateGuildMemberGlory,
   updateGuildMember,
@@ -124,6 +126,7 @@ import { MIN_CHALLENGE_GLORY, GUILD_RANK_TIERS } from '../../lib/guild-challenge
 import { getGuildRoleRank, getGuildTierTheme } from '../../lib/guild-challenges'
 import { UserAvatar } from '../ui/UserAvatar'
 import { AnnouncementsTab } from './announcements/AnnouncementsTab'
+import { EditRegistrationModal } from './EditRegistrationModal'
 
 interface AdminDashboardProps {
   isOpen: boolean
@@ -172,6 +175,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [selectedTourneyTitle, setSelectedTourneyTitle] = useState('')
   const [selectedTourneyId, setSelectedTourneyId] = useState('')
   const [showRegModal, setShowRegModal] = useState(false)
+  const [regModalSearch, setRegModalSearch] = useState('')
+  const [editingReg, setEditingReg] = useState<TournamentRegistration | null>(null)
   const [rulesModalTourney, setRulesModalTourney] = useState<Tournament | null>(null)
 
   // Finish Tournament & Submit Results Modal State
@@ -286,6 +291,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
   const [guildInfo, setGuildInfo] = useState<any>(null)
   const [guildMembers, setGuildMembers] = useState<any[]>([])
+  const [uploadingLeaderVideo, setUploadingLeaderVideo] = useState(false)
+  const [savingLeaderVideo, setSavingLeaderVideo] = useState(false)
+  const [leaderVideoUrlInput, setLeaderVideoUrlInput] = useState('')
+  const [leaderVideoFileName, setLeaderVideoFileName] = useState('')
   const [registeredPlayers, setRegisteredPlayers] = useState<Profile[]>([])
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('')
   const [playerSearchQuery, setPlayerSearchQuery] = useState<string>('')
@@ -679,6 +688,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     const guildRes = await fetchGuildWithMembers(activeGId)
     setGuildInfo(guildRes.guild)
     setGuildMembers(guildRes.members)
+    setLeaderVideoUrlInput(guildRes.guild?.leader_video_url || '')
+    setLeaderVideoFileName('')
     setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
 
     const challengeList = await fetchGuildChallenges(guildRes.guild?.id || activeGId)
@@ -1215,6 +1226,64 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     }
   }
 
+  const handleOpenEditReg = (reg: TournamentRegistration) => {
+    setEditingReg(reg)
+  }
+
+  const handleEditedRegSaved = async (
+    updatedReg: TournamentRegistration,
+    oldHints: { oldTeamName: string; oldCaptainUid: string }
+  ) => {
+    const nextDisplayTeamName = updatedReg.team_name || updatedReg.captain_name || ''
+    const nextCapName = updatedReg.captain_name || ''
+    const nextCapUid = updatedReg.captain_free_fire_uid || ''
+    const nextNames = [
+      nextCapName,
+      updatedReg.teammate_names?.[0] || '',
+      updatedReg.teammate_names?.[1] || '',
+      updatedReg.teammate_names?.[2] || '',
+    ]
+    const nextUids = [
+      nextCapUid,
+      updatedReg.teammate_uids?.[0] || '',
+      updatedReg.teammate_uids?.[1] || '',
+      updatedReg.teammate_uids?.[2] || '',
+    ]
+
+    const syncTopSlot = (slot: TopTeamDetail): TopTeamDetail => {
+      const slotTeamLower = (slot.team_name || '').trim().toLowerCase()
+      const slotCapUidLower = (slot.captain_uid || '').trim().toLowerCase()
+      const matches =
+        (oldHints.oldTeamName && slotTeamLower === oldHints.oldTeamName) ||
+        (oldHints.oldCaptainUid && slotCapUidLower === oldHints.oldCaptainUid)
+      if (!matches) return slot
+      return {
+        ...slot,
+        team_name: nextDisplayTeamName,
+        captain_name: nextCapName,
+        captain_uid: nextCapUid,
+        player_names: nextNames,
+        player_uids: nextUids,
+      }
+    }
+
+    setTop1Team((prev) => syncTopSlot(prev))
+    setTop2Team((prev) => syncTopSlot(prev))
+    setTop3Team((prev) => syncTopSlot(prev))
+    setEditingReg(null)
+
+    const targetTourneyId =
+      updatedReg.tournament_id || selectedTourneyId || finishingTourney?.id || ''
+    if (targetTourneyId) {
+      const refreshedRegs = await fetchTournamentRegistrationsForAdmin(targetTourneyId)
+      setSelectedTourneyRegs(refreshedRegs)
+      if (finishingTourney?.id === targetTourneyId) {
+        setFinishRegs(refreshedRegs)
+      }
+    }
+    loadAllAdminData()
+  }
+
   const handleSubmitFinishTournament = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!finishingTourney) return
@@ -1358,6 +1427,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const handleViewRegistrations = async (t: Tournament) => {
     setSelectedTourneyTitle(t.title)
     setSelectedTourneyId(t.id)
+    setRegModalSearch('')
     const regs = await fetchTournamentRegistrationsForAdmin(t.id)
     setSelectedTourneyRegs(regs)
     setShowRegModal(true)
@@ -1451,9 +1521,84 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     const guildRes = await fetchGuildWithMembers(targetGuildId)
     setGuildInfo(guildRes.guild)
     setGuildMembers(guildRes.members)
+    setLeaderVideoUrlInput(guildRes.guild?.leader_video_url || '')
+    setLeaderVideoFileName('')
     setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
     const challengeList = await fetchGuildChallenges(targetGuildId)
     setGuildChallenges(challengeList)
+  }
+
+  const handleUploadLeaderVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !guildInfo?.id) return
+
+    setLeaderVideoFileName(file.name)
+    setUploadingLeaderVideo(true)
+    const uploadRes = await uploadGuildLeaderVideo(file, guildInfo.id)
+    if (!uploadRes.success || !uploadRes.url) {
+      setUploadingLeaderVideo(false)
+      showNotification(uploadRes.error || 'Failed to upload leader video.', 'error')
+      return
+    }
+
+    const saveRes = await saveGuildLeaderVideo(guildInfo.id, uploadRes.url)
+    setUploadingLeaderVideo(false)
+    if (saveRes.success) {
+      setLeaderVideoUrlInput(uploadRes.url)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('site_settings_updated'))
+      }
+      await handleSelectGuild(guildInfo.id)
+      const updatedList = await fetchAllGuilds()
+      setAllGuilds(updatedList)
+      showNotification(`9:16 Leader video uploaded & published for ${guildInfo.name}!`)
+    } else {
+      showNotification(saveRes.error || 'Video uploaded, but failed to save to guild settings.', 'error')
+    }
+  }
+
+  const handleSaveLeaderVideoUrl = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!guildInfo?.id) return
+    setSavingLeaderVideo(true)
+    const res = await saveGuildLeaderVideo(guildInfo.id, leaderVideoUrlInput.trim())
+    setSavingLeaderVideo(false)
+    if (res.success) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('site_settings_updated'))
+      }
+      await handleSelectGuild(guildInfo.id)
+      const updatedList = await fetchAllGuilds()
+      setAllGuilds(updatedList)
+      showNotification(
+        leaderVideoUrlInput.trim()
+          ? `Leader video URL saved for ${guildInfo.name}!`
+          : `Leader video removed for ${guildInfo.name}.`
+      )
+    } else {
+      showNotification(res.error || 'Failed to save leader video URL.', 'error')
+    }
+  }
+
+  const handleRemoveLeaderVideo = async () => {
+    if (!guildInfo?.id) return
+    setSavingLeaderVideo(true)
+    const res = await saveGuildLeaderVideo(guildInfo.id, '')
+    setSavingLeaderVideo(false)
+    if (res.success) {
+      setLeaderVideoUrlInput('')
+      setLeaderVideoFileName('')
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('site_settings_updated'))
+      }
+      await handleSelectGuild(guildInfo.id)
+      const updatedList = await fetchAllGuilds()
+      setAllGuilds(updatedList)
+      showNotification(`Leader video removed from ${guildInfo.name}.`)
+    } else {
+      showNotification(res.error || 'Failed to remove leader video.', 'error')
+    }
   }
 
   const handleCreateGuild = async (e: React.FormEvent) => {
@@ -2213,8 +2358,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         type="button"
                         onClick={() => handleViewRegistrations(t)}
                         className="btn-secondary btn-sm"
+                        title="View or Edit Registered Teams, Player Names & UIDs"
                       >
-                        <Users size={13} /> View regs ({t.slots_filled || 0})
+                        <Users size={13} /> View / edit regs ({t.slots_filled || 0})
                       </button>
 
                       <button
@@ -3647,6 +3793,150 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
               )}
 
+              {/* LEADER SPOTLIGHT VIDEO UPLOAD (9:16 VERTICAL FRAME) */}
+              {guildInfo && (
+                <div className="border border-ink bg-paper p-5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                        <Video size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <h4 className="truncate font-sans text-sm font-bold uppercase tracking-wider text-ink sm:text-base">
+                          Leader Spotlight Video (9:16) &mdash; {guildInfo.name}
+                        </h4>
+                        <p className="text-[11px] text-muted">
+                          Plays in the framed 9:16 Leader showcase card on both mobile and desktop screens.
+                        </p>
+                      </div>
+                    </div>
+
+                    {guildInfo.leader_video_url ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/40 bg-emerald-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                        Uploaded &amp; Live
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">
+                        No video uploaded
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid gap-5 md:grid-cols-[175px_1fr] md:items-start">
+                    {/* 9:16 Preview Frame */}
+                    <div className="mx-auto w-[160px] shrink-0 md:mx-0 md:w-[175px]">
+                      <div
+                        className="overflow-hidden border-2 border-ink bg-[#0b0f17] p-1.5 shadow-[4px_4px_0px_#cc182b]"
+                        style={{ borderRadius: '14px' }}
+                      >
+                        <div className="mb-1 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-wider text-white/75">
+                          <span>9:16 Preview</span>
+                          <span>{guildInfo.leader_video_url ? 'LIVE' : 'EMPTY'}</span>
+                        </div>
+                        <div
+                          className="relative w-full overflow-hidden bg-black"
+                          style={{ aspectRatio: '9 / 16', maxHeight: '320px', borderRadius: '9px' }}
+                        >
+                          {guildInfo.leader_video_url ? (
+                            <video
+                              key={guildInfo.leader_video_url}
+                              src={guildInfo.leader_video_url}
+                              autoPlay
+                              loop
+                              muted
+                              playsInline
+                              controls
+                              controlsList="nodownload nofullscreen noremoteplayback"
+                              disablePictureInPicture
+                              className="absolute inset-0 h-full w-full object-cover"
+                              style={{ borderRadius: '9px' }}
+                            />
+                          ) : (
+                            <div className="flex h-full w-full flex-col items-center justify-center px-3 text-center text-white/50">
+                              <Video size={24} className="mb-2 text-brand-red" />
+                              <span className="text-[10px] font-bold uppercase tracking-wider">
+                                9:16 Vertical Slot
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Upload & URL Management Controls */}
+                    <div className="min-w-0 space-y-4">
+                      <div className="rounded-lg border border-dashed border-ink/40 bg-surface p-4">
+                        <p className="text-xs font-bold uppercase tracking-wider text-ink">
+                          Upload 9:16 Leader Video File
+                        </p>
+                        <p className="mt-1 text-[11px] text-muted">
+                          Recommended vertical 9:16 MP4 or WebM clip (up to 50MB). Automatically saves &amp; appears live on the Guild page.
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                          <label className={`btn-primary btn-sm cursor-pointer ${uploadingLeaderVideo ? 'pointer-events-none opacity-60' : ''}`}>
+                            <Upload size={14} />
+                            {uploadingLeaderVideo
+                              ? 'Uploading video...'
+                              : guildInfo.leader_video_url
+                                ? 'Replace 9:16 Video'
+                                : 'Upload 9:16 Video'}
+                            <input
+                              type="file"
+                              accept="video/mp4,video/webm,video/quicktime,video/*"
+                              onChange={handleUploadLeaderVideoFile}
+                              disabled={uploadingLeaderVideo}
+                              className="hidden"
+                            />
+                          </label>
+
+                          {leaderVideoFileName && (
+                            <span className="truncate text-xs font-semibold text-cobalt">
+                              Selected: {leaderVideoFileName}
+                            </span>
+                          )}
+
+                          {guildInfo.leader_video_url && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveLeaderVideo}
+                              disabled={savingLeaderVideo || uploadingLeaderVideo}
+                              className="btn-danger btn-sm"
+                            >
+                              <Trash2 size={13} />
+                              Remove Video
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <form onSubmit={handleSaveLeaderVideoUrl} className="space-y-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
+                          Uploaded Video URL (or paste direct MP4 URL)
+                        </label>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <input
+                            type="text"
+                            placeholder="https://... or /uploads/video/..."
+                            value={leaderVideoUrlInput}
+                            onChange={(e) => setLeaderVideoUrlInput(e.target.value)}
+                            className="field flex-1 font-mono text-xs"
+                          />
+                          <button
+                            type="submit"
+                            disabled={savingLeaderVideo || uploadingLeaderVideo}
+                            className="btn-secondary btn-sm shrink-0"
+                          >
+                            <Save size={13} />
+                            {savingLeaderVideo ? 'Saving...' : 'Save URL'}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* RANKING PRIORITY & HIERARCHY REFERENCE */}
               <div className="space-y-3 border border-ink bg-surface p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4371,6 +4661,30 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               </button>
             </div>
 
+            <div className="relative">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              />
+              <input
+                type="text"
+                value={regModalSearch}
+                onChange={(e) => setRegModalSearch(e.target.value)}
+                placeholder="Search registered team, player IGN or Free Fire UID..."
+                className="field pl-9 pr-9 text-xs"
+              />
+              {regModalSearch && (
+                <button
+                  type="button"
+                  onClick={() => setRegModalSearch('')}
+                  className="btn-ghost btn-icon absolute right-2 top-1/2 -translate-y-1/2 !h-7 !w-7"
+                  aria-label="Clear search"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
             <div className="flex-1 overflow-y-auto pr-1">
               {selectedTourneyRegs.length === 0 ? (
                 <div className="border border-rule bg-surface p-8 text-center text-xs text-muted">
@@ -4378,16 +4692,39 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {selectedTourneyRegs.map((r, i) => (
+                  {selectedTourneyRegs
+                    .map((r, originalIdx) => ({ r, originalIdx }))
+                    .filter(({ r }) => {
+                      const q = regModalSearch.trim().toLowerCase()
+                      if (!q) return true
+                      return (
+                        (r.team_name && r.team_name.toLowerCase().includes(q)) ||
+                        (r.captain_name && r.captain_name.toLowerCase().includes(q)) ||
+                        (r.captain_free_fire_uid && r.captain_free_fire_uid.toLowerCase().includes(q)) ||
+                        (Array.isArray(r.teammate_names) &&
+                          r.teammate_names.some((n) => n && n.toLowerCase().includes(q))) ||
+                        (Array.isArray(r.teammate_uids) &&
+                          r.teammate_uids.some((u) => u && u.toLowerCase().includes(q)))
+                      )
+                    })
+                    .map(({ r, originalIdx: i }) => (
                     <div key={r.id || i} className="space-y-3 border border-ink bg-paper p-4">
-                      <div className="flex items-center justify-between border-b border-rule pb-2">
-                        <span className="font-sans text-base font-bold text-ink">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+                        <span className="min-w-0 truncate font-sans text-base font-bold text-ink">
                           #{i + 1} {r.team_name || r.captain_name}
                         </span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                           <span className="badge badge-brand">
                             {r.registration_status || 'CONFIRMED'}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditReg(r)}
+                            className="btn-secondary btn-sm !min-h-7 !px-2 !text-[10px]"
+                            title="Edit Team Name, Players & UIDs"
+                          >
+                            <Edit2 size={11} /> Edit
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteReg(r.id, r.tournament_id)}
@@ -4482,16 +4819,25 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminRegTourneyId(finishingTourney.id)
-                  setAdminAddRegModalOpen(true)
-                }}
-                className="btn-primary btn-sm shrink-0"
-              >
-                <Plus size={14} /> Admin register team
-              </button>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleViewRegistrations(finishingTourney)}
+                  className="btn-secondary btn-sm"
+                >
+                  <Edit2 size={13} /> Edit regs ({finishRegs.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminRegTourneyId(finishingTourney.id)
+                    setAdminAddRegModalOpen(true)
+                  }}
+                  className="btn-primary btn-sm"
+                >
+                  <Plus size={14} /> Admin register team
+                </button>
+              </div>
             </div>
 
             <form onSubmit={handleSubmitFinishTournament} className="flex-1 space-y-6 overflow-y-auto pr-1">
@@ -5195,6 +5541,14 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           </div>
                           <button
                             type="button"
+                            onClick={() => handleOpenEditReg(r)}
+                            className="btn-secondary btn-sm !min-h-8 !px-2.5 !text-[11px]"
+                            title="Edit Team Name, Players & UIDs"
+                          >
+                            <Edit2 size={12} /> Edit
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleDeleteReg(r.id, r.tournament_id)}
                             className="btn-danger btn-icon !h-8 !w-8"
                             title="Delete Registered Team"
@@ -5234,7 +5588,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               Edit tournament card
             </h3>
 
-            {editingTourney.status === 'completed' && (
+            {editingTourney.status === 'completed' ? (
               <div className="space-y-2 border border-ink border-l-4 border-l-brand-red bg-surface p-3.5">
                 <div className="flex items-center gap-2 text-xs font-bold text-brand-red">
                   <Trophy size={16} />
@@ -5253,6 +5607,27 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   className="btn-primary btn-sm w-full"
                 >
                   <Trophy size={13} /> Edit top 3 squads, UIDs &amp; media
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2 border border-ink border-l-4 border-l-cobalt bg-surface p-3.5">
+                <div className="flex items-center gap-2 text-xs font-bold text-cobalt">
+                  <Users size={15} />
+                  <span>REGISTERED TEAMS &amp; PLAYERS</span>
+                </div>
+                <p className="text-xs leading-relaxed text-ink">
+                  Edit registered squad names, leader/teammate IGNs, and Free Fire UIDs (automatically updates Points Table &amp; Announcements).
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const t = editingTourney
+                    setEditingTourney(null)
+                    handleViewRegistrations(t)
+                  }}
+                  className="btn-cobalt btn-sm w-full"
+                >
+                  <Edit2 size={13} /> View &amp; edit registered teams ({editingTourney.slots_filled || 0})
                 </button>
               </div>
             )}
@@ -5521,6 +5896,15 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           </div>
         </div>
       )}
+
+      {/* 6. Edit Registered Team & Players Modal */}
+      <EditRegistrationModal
+        registration={editingReg}
+        tournamentIdFallback={selectedTourneyId || finishingTourney?.id || ''}
+        onClose={() => setEditingReg(null)}
+        notify={showNotification}
+        onSaved={handleEditedRegSaved}
+      />
 
       {/* 7. Edit Guild Member Modal */}
       {editingMember && (

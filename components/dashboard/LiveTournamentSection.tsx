@@ -159,6 +159,26 @@ export function LiveTournamentSection({
     }
   }, [selectedSeasonId, selectedTourneyId, loadSeasonLeagueData])
 
+  // Refresh live registrations, points table & Top 6 playoffs when admin edits a tournament/team
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handleUpdated = () => {
+      loadTournaments()
+      if (selectedTourneyId) {
+        loadTournamentDetails(selectedTourneyId)
+      }
+      if (selectedSeasonId) {
+        loadSeasonLeagueData(selectedSeasonId, selectedTourneyId)
+      }
+    }
+    window.addEventListener('tournaments_updated', handleUpdated)
+    window.addEventListener('site_settings_updated', handleUpdated)
+    return () => {
+      window.removeEventListener('tournaments_updated', handleUpdated)
+      window.removeEventListener('site_settings_updated', handleUpdated)
+    }
+  }, [selectedTourneyId, selectedSeasonId, loadTournaments, loadTournamentDetails, loadSeasonLeagueData])
+
   const selectedTournament = useMemo(
     () => tournaments.find((t) => t.id === selectedTourneyId) || null,
     [tournaments, selectedTourneyId]

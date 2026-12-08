@@ -1,14 +1,15 @@
 'use client'
 
-import { Crown, Medal } from 'lucide-react'
+import { Crown, Edit2, Medal } from 'lucide-react'
 import type { LeagueStanding } from '../../../lib/types'
 
 interface StandingsTableProps {
   standings: LeagueStanding[]
   matchesPerTeam: number
+  onEditTeam?: (registrationId: string) => void
 }
 
-export function StandingsTable({ standings, matchesPerTeam }: StandingsTableProps) {
+export function StandingsTable({ standings, matchesPerTeam, onEditTeam }: StandingsTableProps) {
   if (standings.length === 0) {
     return (
       <div className="border border-rule bg-surface p-6 text-center text-xs text-muted">
@@ -50,6 +51,16 @@ export function StandingsTable({ standings, matchesPerTeam }: StandingsTableProp
                   </span>
                   <span className="truncate text-xs font-bold text-ink">{row.teamName}</span>
                   {complete && <span className="badge badge-ink shrink-0">Done</span>}
+                  {onEditTeam && (
+                    <button
+                      type="button"
+                      onClick={() => onEditTeam(row.teamId)}
+                      title="Edit team name, players & UIDs"
+                      className="shrink-0 p-0.5 text-muted transition-colors hover:text-cobalt"
+                    >
+                      <Edit2 size={12} />
+                    </button>
+                  )}
                 </div>
                 <span className="badge badge-cobalt shrink-0 tabular-nums">
                   {row.points} PTS
@@ -145,6 +156,16 @@ export function StandingsTable({ standings, matchesPerTeam }: StandingsTableProp
                         {row.teamName}
                       </span>
                       {complete && <span className="badge badge-ink">Done</span>}
+                      {onEditTeam && (
+                        <button
+                          type="button"
+                          onClick={() => onEditTeam(row.teamId)}
+                          title="Edit team name, players & UIDs"
+                          className="p-1 text-muted transition-colors hover:text-cobalt"
+                        >
+                          <Edit2 size={13} />
+                        </button>
+                      )}
                     </div>
                   </td>
                   <td className="text-center font-medium text-muted tabular-nums">{row.played}</td>

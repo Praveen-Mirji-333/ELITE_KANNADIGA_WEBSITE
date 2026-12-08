@@ -18,6 +18,7 @@ import type {
   LeaderboardSection,
   TopTeamDetail,
 } from './types'
+import type { PlayoffBracketData, PlayoffParticipant } from './playoff-types'
 import { canMemberChallengeTarget } from './guild-challenges'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
@@ -1002,13 +1003,26 @@ function mapArchivedSnapshotToRegistration(
 
 export async function fetchTournamentRegistrationsForAdmin(tournamentId: string): Promise<TournamentRegistration[]> {
   try {
-    const [{ data, error }, archive] = await Promise.all([
+    const [joinRes, archive] = await Promise.all([
       supabase
         .from('tournament_registrations')
         .select('*, profiles(ign, player_id)')
         .eq('tournament_id', tournamentId),
       fetchTournamentArchiveByTournamentId(tournamentId),
     ])
+
+    let data = joinRes.data
+    let error = joinRes.error
+
+    // Fallback to plain select('*') if profiles relationship FK is unavailable on nullable user_id
+    if (error) {
+      const fallbackRes = await supabase
+        .from('tournament_registrations')
+        .select('*')
+        .eq('tournament_id', tournamentId)
+      data = fallbackRes.data
+      error = fallbackRes.error
+    }
 
     const liveRows = (!error && Array.isArray(data) ? data : []) as TournamentRegistration[]
     const snapshotRows = (archive?.registrations_snapshot || []).map(mapArchivedSnapshotToRegistration)
@@ -1182,6 +1196,399 @@ export async function deleteTournamentRegistration(registrationId: string) {
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message }
+  }
+}
+
+function patchPlayoffParticipantName(
+  participant: PlayoffParticipant | null | undefined,
+  registrationId: string,
+  nextName: string
+): { value: PlayoffParticipant | null | undefined; changed: boolean } {
+  if (!participant || participant.id !== registrationId || participant.name === nextName) {
+    return { value: participant, changed: false }
+  }
+  return { value: { ...participant, name: nextName }, changed: true }
+}
+
+function patchPlayoffBracketTeamName(
+  bracket: PlayoffBracketData | null | undefined,
+  registrationId: string,
+  nextName: string
+): { bracket: PlayoffBracketData; changed: boolean } | null {
+  if (!bracket) return null
+  let changed = false
+
+  const nextTop6 = Array.isArray(bracket.top6Teams)
+    ? bracket.top6Teams.map((p) => {
+        const res = patchPlayoffParticipantName(p, registrationId, nextName)
+        if (res.changed) changed = true
+        return res.value as PlayoffParticipant
+      })
+    : bracket.top6Teams
+
+  const nextMatches: PlayoffBracketData['matches'] = { ...(bracket.matches || {}) } as any
+  if (bracket.matches) {
+    for (const [key, match] of Object.entries(bracket.matches)) {
+      if (!match) continue
+      const aRes = patchPlayoffParticipantName(match.teamA, registrationId, nextName)
+      const bRes = patchPlayoffParticipantName(match.teamB, registrationId, nextName)
+      if (aRes.changed || bRes.changed) {
+        changed = true
+        ;(nextMatches as any)[key] = {
+          ...match,
+          teamA: aRes.value || null,
+          teamB: bRes.value || null,
+        }
+      }
+    }
+  }
+
+  const champRes = patchPlayoffParticipantName(bracket.champion, registrationId, nextName)
+  const runnerRes = patchPlayoffParticipantName(bracket.runnerUp, registrationId, nextName)
+  const thirdRes = patchPlayoffParticipantName(bracket.thirdPlace, registrationId, nextName)
+  if (champRes.changed || runnerRes.changed || thirdRes.changed) changed = true
+
+  return {
+    changed,
+    bracket: {
+      ...bracket,
+      top6Teams: nextTop6,
+      matches: nextMatches,
+      champion: champRes.value ?? null,
+      runnerUp: runnerRes.value ?? null,
+      thirdPlace: thirdRes.value ?? null,
+    },
+  }
+}
+
+function patchTop3TeamDetails(
+  top3: TopTeamDetail[] | undefined,
+  hints: {
+    oldTeamName: string
+    oldCaptainName: string
+    oldCaptainUid: string
+  },
+  next: {
+    displayTeamName: string
+    captainName: string
+    captainUid: string
+    teammateNames: string[]
+    teammateUids: string[]
+  }
+): { list: TopTeamDetail[]; changed: boolean } {
+  if (!Array.isArray(top3) || top3.length === 0) {
+    return { list: top3 || [], changed: false }
+  }
+
+  const oldTeamLower = hints.oldTeamName.trim().toLowerCase()
+  const oldCapNameLower = hints.oldCaptainName.trim().toLowerCase()
+  const oldCapUidLower = hints.oldCaptainUid.trim().toLowerCase()
+  let changed = false
+
+  const nextList = top3.map((item) => {
+    const itemTeamLower = (item.team_name || '').trim().toLowerCase()
+    const itemCapNameLower = (item.captain_name || '').trim().toLowerCase()
+    const itemCapUidLower = (item.captain_uid || '').trim().toLowerCase()
+
+    const matches =
+      (oldTeamLower && itemTeamLower === oldTeamLower) ||
+      (oldCapUidLower && itemCapUidLower === oldCapUidLower) ||
+      (oldCapNameLower && itemCapNameLower === oldCapNameLower && (!oldTeamLower || itemTeamLower === oldCapNameLower))
+
+    if (!matches) return item
+    changed = true
+    const playerNames = [next.captainName, ...next.teammateNames].slice(0, 4)
+    const playerUids = [next.captainUid, ...next.teammateUids].slice(0, 4)
+    while (playerNames.length < 4) playerNames.push('')
+    while (playerUids.length < 4) playerUids.push('')
+
+    return {
+      ...item,
+      team_name: next.displayTeamName,
+      captain_name: next.captainName,
+      captain_uid: next.captainUid,
+      player_names: playerNames,
+      player_uids: playerUids,
+    }
+  })
+
+  return { list: nextList, changed }
+}
+
+/**
+ * Updates a registered team's name, leader, phone, and 4-player IGNs/UIDs,
+ * and propagates the changes across live registrations, league points tables,
+ * Top 6 IPL playoff brackets, top-3 podiums, and completed tournament archives.
+ */
+export async function updateTournamentRegistration(input: {
+  registrationId: string
+  tournamentId: string
+  team_name: string
+  captain_name: string
+  captain_free_fire_uid: string
+  phone_number?: string
+  teammate_names: string[]
+  teammate_uids: string[]
+}): Promise<{ success: boolean; data?: TournamentRegistration; error?: string }> {
+  try {
+    const cleanTeamName = input.team_name.trim()
+    const cleanCaptainName = input.captain_name.trim()
+    const cleanCaptainUid = input.captain_free_fire_uid.trim()
+    const cleanPhone = (input.phone_number || '').trim()
+    const cleanTeammateNames = (input.teammate_names || []).slice(0, 3).map((s) => s.trim())
+    const cleanTeammateUids = (input.teammate_uids || []).slice(0, 3).map((s) => s.trim())
+
+    while (cleanTeammateNames.length < 3) cleanTeammateNames.push('')
+    while (cleanTeammateUids.length < 3) cleanTeammateUids.push('')
+
+    if (!cleanTeamName && !cleanCaptainName) {
+      return { success: false, error: 'Team Name or Captain Name is required.' }
+    }
+
+    const displayTeamName = cleanTeamName || cleanCaptainName || 'Unnamed Team'
+
+    const [{ data: liveRow }, { data: tRow }, existingArchive] = await Promise.all([
+      supabase
+        .from('tournament_registrations')
+        .select('*')
+        .eq('id', input.registrationId)
+        .maybeSingle(),
+      supabase.from('tournaments').select('*').eq('id', input.tournamentId).maybeSingle(),
+      fetchTournamentArchiveByTournamentId(input.tournamentId),
+    ])
+
+    const archiveSnap = (existingArchive?.registrations_snapshot || []).find(
+      (s) => s.id === input.registrationId
+    )
+
+    if (!liveRow && !archiveSnap) {
+      return { success: false, error: 'Registered team record not found.' }
+    }
+
+    const oldHints = {
+      oldTeamName: liveRow?.team_name || archiveSnap?.team_name || '',
+      oldCaptainName: liveRow?.captain_name || archiveSnap?.captain_name || '',
+      oldCaptainUid: liveRow?.captain_free_fire_uid || archiveSnap?.captain_free_fire_uid || '',
+    }
+
+    let updatedRow: TournamentRegistration | undefined
+
+    if (liveRow) {
+      const { data: updData, error: updError } = await supabase
+        .from('tournament_registrations')
+        .update({
+          team_name: displayTeamName,
+          captain_name: cleanCaptainName,
+          captain_free_fire_uid: cleanCaptainUid,
+          phone_number: cleanPhone,
+          teammate_names: cleanTeammateNames,
+          teammate_uids: cleanTeammateUids,
+        })
+        .eq('id', input.registrationId)
+        .select()
+        .maybeSingle()
+
+      if (updError) {
+        return { success: false, error: updError.message || 'Failed to update registration.' }
+      }
+      if (!updData) {
+        return {
+          success: false,
+          error: 'Could not update registration in database (permission denied or row locked).',
+        }
+      }
+      updatedRow = updData as TournamentRegistration
+    }
+
+    const seasonIds = new Set<string>()
+    try {
+      const { data: liveSeasons } = await supabase
+        .from('league_seasons')
+        .select('id')
+        .eq('tournament_id', input.tournamentId)
+      for (const s of liveSeasons || []) {
+        if (s?.id) seasonIds.add(s.id)
+      }
+    } catch {
+      // Optional league_seasons table
+    }
+    if (Array.isArray(existingArchive?.league_snapshot?.seasons)) {
+      for (const s of existingArchive.league_snapshot.seasons) {
+        if (s?.id) seasonIds.add(s.id)
+      }
+    }
+
+    for (const sId of seasonIds) {
+      const key = `league_playoffs_${sId}`
+      const bracket = await fetchSiteSettingJson<PlayoffBracketData | null>(key, null)
+      const patched = patchPlayoffBracketTeamName(bracket, input.registrationId, displayTeamName)
+      if (patched?.changed) {
+        await updateSiteSettingJson(key, patched.bracket)
+      }
+    }
+
+    const top3NextPayload = {
+      displayTeamName,
+      captainName: cleanCaptainName,
+      captainUid: cleanCaptainUid,
+      teammateNames: cleanTeammateNames,
+      teammateUids: cleanTeammateUids,
+    }
+
+    if (tRow && Array.isArray((tRow as any).top_3_teams) && (tRow as any).top_3_teams.length > 0) {
+      const top3Res = patchTop3TeamDetails((tRow as any).top_3_teams, oldHints, top3NextPayload)
+      if (top3Res.changed) {
+        await supabase
+          .from('tournaments')
+          .update({ top_3_teams: top3Res.list })
+          .eq('id', input.tournamentId)
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const mediaKey = `tourney_media_${input.tournamentId}`
+        const raw = localStorage.getItem(mediaKey)
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (Array.isArray(parsed?.top_3_teams)) {
+            const localRes = patchTop3TeamDetails(parsed.top_3_teams, oldHints, top3NextPayload)
+            if (localRes.changed) {
+              localStorage.setItem(
+                mediaKey,
+                JSON.stringify({
+                  ...parsed,
+                  top_3_teams: localRes.list,
+                  updated_at: Date.now(),
+                })
+              )
+            }
+          }
+        }
+      } catch {
+        // ignore localStorage errors
+      }
+    }
+
+    if (existingArchive) {
+      const nowIso = new Date().toISOString()
+
+      const nextRegSnaps = Array.isArray(existingArchive.registrations_snapshot)
+        ? existingArchive.registrations_snapshot.map((snap) =>
+            snap.id === input.registrationId
+              ? {
+                  ...snap,
+                  team_name: displayTeamName,
+                  captain_name: cleanCaptainName,
+                  captain_free_fire_uid: cleanCaptainUid,
+                  teammate_names: cleanTeammateNames,
+                  teammate_uids: cleanTeammateUids,
+                }
+              : snap
+          )
+        : []
+
+      let nextLeagueSnap = existingArchive.league_snapshot
+      if (nextLeagueSnap && nextLeagueSnap.teamsBySeason && typeof nextLeagueSnap.teamsBySeason === 'object') {
+        const nextTeamsBySeason: Record<string, any[]> = {}
+        for (const [sId, teams] of Object.entries(nextLeagueSnap.teamsBySeason)) {
+          nextTeamsBySeason[sId] = Array.isArray(teams)
+            ? teams.map((team: any) =>
+                team?.registration_id === input.registrationId || team?.id === input.registrationId
+                  ? {
+                      ...team,
+                      team_name: displayTeamName,
+                      captain_name: cleanCaptainName,
+                    }
+                  : team
+              )
+            : (teams as any)
+        }
+        nextLeagueSnap = {
+          ...nextLeagueSnap,
+          teamsBySeason: nextTeamsBySeason,
+        }
+      }
+
+      let nextPlayoffSnap = existingArchive.playoff_snapshot
+      if (nextPlayoffSnap && typeof nextPlayoffSnap === 'object') {
+        const patchedPlayoffMap: Record<string, any> = {}
+        for (const [sId, bracket] of Object.entries(nextPlayoffSnap)) {
+          const patched = patchPlayoffBracketTeamName(
+            bracket as PlayoffBracketData,
+            input.registrationId,
+            displayTeamName
+          )
+          patchedPlayoffMap[sId] = patched ? patched.bracket : bracket
+        }
+        nextPlayoffSnap = patchedPlayoffMap
+      }
+
+      const archTop3Res = patchTop3TeamDetails(existingArchive.top_3_teams, oldHints, top3NextPayload)
+
+      try {
+        await supabase
+          .from('tournament_archives')
+          .update({
+            registrations_snapshot: nextRegSnaps,
+            league_snapshot: nextLeagueSnap,
+            playoff_snapshot: nextPlayoffSnap,
+            top_3_teams: archTop3Res.list,
+            updated_at: nowIso,
+          })
+          .eq('tournament_id', input.tournamentId)
+      } catch {
+        // Optional table
+      }
+
+      const settingList = await fetchSiteSettingJson<TournamentArchive[]>(ARCHIVED_TOURNAMENTS_KEY, [])
+      if (Array.isArray(settingList) && settingList.length > 0) {
+        const nextSettings = settingList.map((item) =>
+          item.tournament_id === input.tournamentId
+            ? {
+                ...item,
+                registrations_snapshot: nextRegSnaps,
+                league_snapshot: nextLeagueSnap,
+                playoff_snapshot: nextPlayoffSnap,
+                top_3_teams: archTop3Res.list,
+                updated_at: nowIso,
+              }
+            : item
+        )
+        await updateSiteSettingJson(ARCHIVED_TOURNAMENTS_KEY, nextSettings)
+      }
+    } else if (tRow?.status === 'completed') {
+      await archiveCompletedTournament(input.tournamentId)
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('tournaments_updated'))
+      window.dispatchEvent(new Event('site_settings_updated'))
+    }
+
+    return {
+      success: true,
+      data:
+        updatedRow ||
+        ({
+          id: input.registrationId,
+          tournament_id: input.tournamentId,
+          user_id: null,
+          team_name: displayTeamName,
+          captain_name: cleanCaptainName,
+          captain_free_fire_uid: cleanCaptainUid,
+          phone_number: cleanPhone,
+          teammate_names: cleanTeammateNames,
+          teammate_uids: cleanTeammateUids,
+          registration_status: archiveSnap?.registration_status || 'confirmed',
+          registered_at: archiveSnap?.registered_at || new Date().toISOString(),
+          placement: archiveSnap?.placement ?? undefined,
+          kills: archiveSnap?.kills ?? 0,
+          result_verified: Boolean(archiveSnap?.result_verified),
+        } as TournamentRegistration),
+    }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update registered team.' }
   }
 }
 
@@ -2509,6 +2916,16 @@ const DEFAULT_FALLBACK_GUILD: Guild = {
   created_at: '2026-01-01T00:00:00Z',
 }
 
+const GUILD_LEADER_VIDEOS_KEY = 'guild_leader_videos'
+
+type GuildLeaderVideoMap = Record<
+  string,
+  {
+    video_url: string
+    updated_at?: string
+  }
+>
+
 export async function fetchAllGuilds(): Promise<Guild[]> {
   try {
     const { data: dbGuilds } = await supabase
@@ -2519,6 +2936,9 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
 
     const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
     const safeCustom = Array.isArray(customGuilds) ? customGuilds : []
+    const rawVideos = await fetchSiteSettingJson<GuildLeaderVideoMap>(GUILD_LEADER_VIDEOS_KEY, {})
+    const leaderVideos: GuildLeaderVideoMap =
+      rawVideos && typeof rawVideos === 'object' && !Array.isArray(rawVideos) ? rawVideos : {}
 
     const guildMap = new Map<string, Guild>()
 
@@ -2527,6 +2947,7 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
       for (const g of dbGuilds) {
         guildMap.set(g.id, {
           ...g,
+          leader_video_url: leaderVideos[g.id]?.video_url || g.leader_video_url || '',
           glory_points: g.glory_points || 0,
           member_count: 0,
           total_kills: 0,
@@ -2539,6 +2960,7 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
       if (cg && cg.id && !guildMap.has(cg.id)) {
         guildMap.set(cg.id, {
           ...cg,
+          leader_video_url: leaderVideos[cg.id]?.video_url || cg.leader_video_url || '',
           glory_points: cg.glory_points || 0,
           member_count: 0,
           total_kills: 0,
@@ -2548,20 +2970,23 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
 
     // If completely empty, add default
     if (guildMap.size === 0) {
-      guildMap.set(DEFAULT_FALLBACK_GUILD.id, { ...DEFAULT_FALLBACK_GUILD })
+      guildMap.set(DEFAULT_FALLBACK_GUILD.id, {
+        ...DEFAULT_FALLBACK_GUILD,
+        leader_video_url: leaderVideos[DEFAULT_FALLBACK_GUILD.id]?.video_url || '',
+      })
     }
 
-    // Now calculate member counts and kills
+    // Now calculate member counts and kills (kills live in guild_member_meta; guild_members table does not guarantee a kills column)
     const { data: allMembers } = await supabase
       .from('guild_members')
-      .select('id, guild_id, kills, glory_contributed')
+      .select('id, guild_id, glory_contributed')
 
     const rawMeta = await fetchSiteSettingJson<Record<string, GuildMemberMetaRecord>>('guild_member_meta', {})
     const memberMeta: Record<string, GuildMemberMetaRecord> =
       rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? rawMeta : {}
 
     if (allMembers && Array.isArray(allMembers)) {
-      for (const m of allMembers) {
+      for (const m of allMembers as any[]) {
         const g = guildMap.get(m.guild_id)
         if (g) {
           const metaKills = typeof memberMeta[m.id]?.kills === 'number' ? memberMeta[m.id].kills! : (m.kills || 0)
@@ -2740,13 +3165,115 @@ export async function updateGuild(
   }
 }
 
+export async function saveGuildLeaderVideo(
+  guildId: string,
+  videoUrl: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const cleanUrl = videoUrl.trim()
+    const rawVideos = await fetchSiteSettingJson<GuildLeaderVideoMap>(GUILD_LEADER_VIDEOS_KEY, {})
+    const nextMap: GuildLeaderVideoMap =
+      rawVideos && typeof rawVideos === 'object' && !Array.isArray(rawVideos) ? { ...rawVideos } : {}
+
+    if (cleanUrl) {
+      nextMap[guildId] = {
+        video_url: cleanUrl,
+        updated_at: new Date().toISOString(),
+      }
+    } else {
+      delete nextMap[guildId]
+    }
+
+    const res = await updateSiteSettingJson(GUILD_LEADER_VIDEOS_KEY, nextMap)
+    if (!res.success) {
+      return { success: false, error: res.error || 'Failed to save guild leader video.' }
+    }
+
+    // Also mirror into custom_guilds if present
+    const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
+    if (Array.isArray(customGuilds)) {
+      const idx = customGuilds.findIndex((g) => g.id === guildId)
+      if (idx !== -1) {
+        customGuilds[idx] = { ...customGuilds[idx], leader_video_url: cleanUrl }
+        await updateSiteSettingJson('custom_guilds', customGuilds)
+      }
+    }
+
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save guild leader video.' }
+  }
+}
+
+export async function uploadGuildLeaderVideo(
+  file: File,
+  guildId: string
+): Promise<{ success: boolean; url?: string; error?: string }> {
+  try {
+    const maxBytes = 50 * 1024 * 1024
+    if (file.size > maxBytes) {
+      return { success: false, error: 'Video file must be under 50MB.' }
+    }
+
+    const rawExt = file.name.split('.').pop()?.toLowerCase() || 'mp4'
+    const cleanExt = rawExt.replace(/[^a-z0-9]/g, '') || 'mp4'
+    const mimeType = file.type || (cleanExt === 'webm' ? 'video/webm' : cleanExt === 'mov' ? 'video/quicktime' : 'video/mp4')
+    const storagePath = `guild-videos/${guildId}_${Date.now()}.${cleanExt}`
+
+    // 1. Prefer Supabase Storage public buckets so uploaded videos persist across Vercel/devices
+    const candidateBuckets = ['videos', 'clips', 'media', 'uploads', 'avatars']
+    let lastStorageError = ''
+    for (const bucket of candidateBuckets) {
+      const { data, error } = await supabase.storage.from(bucket).upload(storagePath, file, {
+        contentType: mimeType,
+        cacheControl: '3600',
+        upsert: true,
+      })
+      if (!error && data) {
+        const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storagePath)
+        if (urlData?.publicUrl) {
+          return { success: true, url: urlData.publicUrl }
+        }
+      } else if (error?.message) {
+        lastStorageError = error.message
+      }
+    }
+
+    // 2. Fallback to local Next.js /api/upload endpoint
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('type', 'video')
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: fd,
+      })
+      const json = await res.json()
+      if (res.ok && json.success && json.url) {
+        return { success: true, url: json.url }
+      }
+    } catch {
+      // Ignore if /api/upload cannot write (e.g. serverless read-only fs)
+    }
+
+    return {
+      success: false,
+      error: lastStorageError || 'Could not upload video file to storage. Check bucket policies or paste a direct MP4 URL below.',
+    }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to upload guild leader video.' }
+  }
+}
+
 export async function deleteGuild(guildId: string): Promise<{ success: boolean; error?: string }> {
   try {
     // 1. Delete associated guild_members
     await supabase.from('guild_members').delete().eq('guild_id', guildId)
 
-    // 2. Delete associated guild_challenges
-    await supabase.from('guild_challenges').delete().eq('guild_id', guildId)
+    // 2. Delete associated guild_challenges if table exists
+    if (await hasGuildChallengesTable()) {
+      await supabase.from('guild_challenges').delete().eq('guild_id', guildId)
+    }
 
     // 3. Delete guild from guilds table
     await supabase.from('guilds').delete().eq('id', guildId)
@@ -3023,7 +3550,7 @@ async function rebalanceGuildRoster(
 ) {
   const { data: remainingRows, error: fetchErr } = await supabase
     .from('guild_members')
-    .select('id, user_id, guild_role, glory_contributed, kills')
+    .select('id, user_id, guild_role, glory_contributed')
     .eq('guild_id', guildId)
     .order('glory_contributed', { ascending: false })
 
@@ -3155,24 +3682,71 @@ function isMissingRelationError(err: any): boolean {
   )
 }
 
+let guildChallengesTableAvailable: boolean | null = null
+let guildChallengesProbePromise: Promise<boolean> | null = null
+
+async function hasGuildChallengesTable(): Promise<boolean> {
+  if (guildChallengesTableAvailable !== null) {
+    return guildChallengesTableAvailable
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      if (window.sessionStorage.getItem('elite_guild_challenges_missing') === '1') {
+        guildChallengesTableAvailable = false
+        return false
+      }
+    } catch {}
+  }
+  if (!guildChallengesProbePromise) {
+    guildChallengesProbePromise = (async () => {
+      try {
+        const { error } = await supabase
+          .from('guild_challenges')
+          .select('id', { head: true, count: 'exact' })
+        if (error && isMissingRelationError(error)) {
+          guildChallengesTableAvailable = false
+          if (typeof window !== 'undefined') {
+            try {
+              window.sessionStorage.setItem('elite_guild_challenges_missing', '1')
+            } catch {}
+          }
+          return false
+        }
+        guildChallengesTableAvailable = true
+        return true
+      } catch {
+        guildChallengesTableAvailable = false
+        return false
+      } finally {
+        guildChallengesProbePromise = null
+      }
+    })()
+  }
+  return guildChallengesProbePromise
+}
+
 export async function fetchGuildChallenges(guildId?: string): Promise<GuildChallenge[]> {
   try {
-    let query = supabase
-      .from('guild_challenges')
-      .select('*')
-      .order('created_at', { ascending: false })
+    if (await hasGuildChallengesTable()) {
+      let query = supabase
+        .from('guild_challenges')
+        .select('*')
+        .order('created_at', { ascending: false })
 
-    if (guildId) {
-      query = query.eq('guild_id', guildId)
-    }
+      if (guildId) {
+        query = query.eq('guild_id', guildId)
+      }
 
-    const { data, error } = await query
-    if (!error && Array.isArray(data)) {
-      return data as GuildChallenge[]
-    }
+      const { data, error } = await query
+      if (!error && Array.isArray(data)) {
+        return data as GuildChallenge[]
+      }
 
-    if (error && !isMissingRelationError(error)) {
-      console.warn('fetchGuildChallenges notice:', error.message)
+      if (error && isMissingRelationError(error)) {
+        guildChallengesTableAvailable = false
+      } else if (error) {
+        console.warn('fetchGuildChallenges notice:', error.message)
+      }
     }
 
     const raw = await fetchSiteSettingJson<GuildChallenge[]>('guild_challenges', [])
@@ -3245,18 +3819,21 @@ export async function submitGuildChallenge(params: {
       updated_at: now,
     }
 
-    // Try dedicated guild_challenges table first
-    const { data: inserted, error: insertErr } = await supabase
-      .from('guild_challenges')
-      .insert([record])
-      .select()
+    // Try dedicated guild_challenges table first if available
+    if (await hasGuildChallengesTable()) {
+      const { data: inserted, error: insertErr } = await supabase
+        .from('guild_challenges')
+        .insert([record])
+        .select()
 
-    if (!insertErr && inserted && inserted.length > 0) {
-      return { success: true, data: inserted[0] as GuildChallenge }
-    }
+      if (!insertErr && inserted && inserted.length > 0) {
+        return { success: true, data: inserted[0] as GuildChallenge }
+      }
 
-    if (insertErr && !isMissingRelationError(insertErr)) {
-      return { success: false, error: insertErr.message }
+      if (insertErr && !isMissingRelationError(insertErr)) {
+        return { success: false, error: insertErr.message }
+      }
+      guildChallengesTableAvailable = false
     }
 
     // Fallback to site_settings JSON store
@@ -3283,23 +3860,31 @@ export async function resolveGuildChallenge(
     const now = new Date().toISOString()
     let targetChallenge: GuildChallenge | undefined
 
-    // 1. Update in guild_challenges table or site_settings fallback
-    const { data: tableRow, error: fetchTableErr } = await supabase
-      .from('guild_challenges')
-      .select('*')
-      .eq('id', challengeId)
-      .maybeSingle()
-
-    if (!fetchTableErr && tableRow) {
-      targetChallenge = tableRow as GuildChallenge
-      const { error: updErr } = await supabase
+    // 1. Update in guild_challenges table (if present) or site_settings fallback
+    let resolvedViaTable = false
+    if (await hasGuildChallengesTable()) {
+      const { data: tableRow, error: fetchTableErr } = await supabase
         .from('guild_challenges')
-        .update({ status: nextStatus, updated_at: now })
+        .select('*')
         .eq('id', challengeId)
-      if (updErr) return { success: false, error: updErr.message }
-    } else if (fetchTableErr && !isMissingRelationError(fetchTableErr)) {
-      return { success: false, error: fetchTableErr.message }
-    } else {
+        .maybeSingle()
+
+      if (!fetchTableErr && tableRow) {
+        targetChallenge = tableRow as GuildChallenge
+        const { error: updErr } = await supabase
+          .from('guild_challenges')
+          .update({ status: nextStatus, updated_at: now })
+          .eq('id', challengeId)
+        if (updErr) return { success: false, error: updErr.message }
+        resolvedViaTable = true
+      } else if (fetchTableErr && !isMissingRelationError(fetchTableErr)) {
+        return { success: false, error: fetchTableErr.message }
+      } else if (fetchTableErr && isMissingRelationError(fetchTableErr)) {
+        guildChallengesTableAvailable = false
+      }
+    }
+
+    if (!resolvedViaTable) {
       const currentList = await fetchSiteSettingJson<GuildChallenge[]>('guild_challenges', [])
       const safeList = Array.isArray(currentList) ? [...currentList] : []
       const idx = safeList.findIndex((c) => c.id === challengeId)
@@ -3353,10 +3938,13 @@ export async function resolveGuildChallenge(
 
 export async function deleteGuildChallenge(challengeId: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await supabase.from('guild_challenges').delete().eq('id', challengeId)
-    if (!error) return { success: true }
-    if (!isMissingRelationError(error)) {
-      return { success: false, error: error.message }
+    if (await hasGuildChallengesTable()) {
+      const { error } = await supabase.from('guild_challenges').delete().eq('id', challengeId)
+      if (!error) return { success: true }
+      if (!isMissingRelationError(error)) {
+        return { success: false, error: error.message }
+      }
+      guildChallengesTableAvailable = false
     }
 
     const currentList = await fetchSiteSettingJson<GuildChallenge[]>('guild_challenges', [])
