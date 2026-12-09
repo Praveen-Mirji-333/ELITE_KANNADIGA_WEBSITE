@@ -130,6 +130,7 @@ import { getGuildRoleRank, getGuildTierTheme } from '../../lib/guild-challenges'
 import { UserAvatar } from '../ui/UserAvatar'
 import { AnnouncementsTab } from './announcements/AnnouncementsTab'
 import { EditRegistrationModal } from './EditRegistrationModal'
+import { HomeBannersManager } from './HomeBannersManager'
 
 interface AdminDashboardProps {
   isOpen: boolean
@@ -2115,9 +2116,21 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* 1. HOME CMS TAB */}
           {/* ============================================================ */}
           {activeTab === 'HOME_CMS' && (
-            <div className="space-y-6">
-              {/* Add Card Form */}
-              <div className="space-y-4 border border-ink bg-surface p-4 sm:p-6">
+            <div className="space-y-10">
+              {/* Section 1: Home Top Banners */}
+              <HomeBannersManager onNotify={showNotification} />
+
+              {/* Section 2: Home Cards & Stats */}
+              <div className="space-y-6 border-t-2 border-ink pt-8">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-sans text-sm font-bold uppercase tracking-[0.12em] text-ink">
+                    Home Cards &amp; Stats
+                  </h3>
+                  <span className="badge">Dynamic Metrics</span>
+                </div>
+
+                {/* Add Card Form */}
+                <div className="space-y-4 border border-ink bg-surface p-4 sm:p-6">
                 <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
                   <Plus size={14} className="text-brand-red" /> Add home card / stat
                 </h4>
@@ -2202,6 +2215,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     </div>
                   ))}
                 </div>
+              </div>
               </div>
             </div>
           )}

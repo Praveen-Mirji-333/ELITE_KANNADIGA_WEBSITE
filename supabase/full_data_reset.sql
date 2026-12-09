@@ -129,6 +129,9 @@ BEGIN
   IF to_regclass('public.home_cards') IS NOT NULL THEN
     DELETE FROM public.home_cards;
   END IF;
+  IF to_regclass('public.home_banners') IS NOT NULL THEN
+    DELETE FROM public.home_banners;
+  END IF;
 
   -- 4. Clear stored JSON state in site_settings & reset counters in site_stats
   IF to_regclass('public.site_settings') IS NOT NULL THEN
@@ -137,7 +140,8 @@ BEGIN
       'archived_tournaments',
       'live_tournament_id',
       'guild_member_meta',
-      'guild_challenges_data'
+      'guild_challenges_data',
+      'home_banners_data'
     )
     OR setting_key LIKE 'league_playoffs_%';
   END IF;

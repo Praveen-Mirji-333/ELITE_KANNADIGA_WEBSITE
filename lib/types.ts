@@ -58,7 +58,29 @@ export interface HomeCard {
   link_url?: string
   display_order: number
   is_active: boolean
+  show_on_mobile?: boolean
+  show_on_desktop?: boolean
   created_at?: string
+}
+
+export interface HomeBanner {
+  id: string
+  title: string
+  subtitle?: string
+  badge_text?: string
+  image_url: string
+  mobile_image_url?: string
+  image_width?: number | null
+  image_height?: number | null
+  link_url?: string
+  cta_label?: string
+  show_caption_bar?: boolean
+  display_order: number
+  is_active: boolean
+  show_on_mobile?: boolean
+  show_on_desktop?: boolean
+  created_at?: string
+  updated_at?: string
 }
 
 export interface LeaderboardSection {
