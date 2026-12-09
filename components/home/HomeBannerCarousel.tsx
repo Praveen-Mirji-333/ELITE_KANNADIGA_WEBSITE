@@ -256,7 +256,7 @@ export function HomeBannerCarousel() {
           {/* Floating bottom-middle pill dots */}
           {count > 1 && (
             <div
-              className="pointer-events-auto absolute bottom-[48px] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-ink/10 bg-paper/95 px-2.5 py-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.16)] backdrop-blur-sm sm:bottom-[54px] sm:gap-2 sm:px-3 sm:py-2"
+              className="pointer-events-auto absolute bottom-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full border border-ink/10 bg-paper/95 px-1.5 py-[3px] shadow-[0_2px_8px_rgba(0,0,0,0.14)] backdrop-blur-sm sm:bottom-[54px] sm:gap-2 sm:px-3 sm:py-2 sm:shadow-[0_4px_14px_rgba(0,0,0,0.16)]"
               role="tablist"
               aria-label="Banner slides"
             >
@@ -275,8 +275,8 @@ export function HomeBannerCarousel() {
                     }}
                     className={`block rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isCurrent
-                        ? 'h-1.5 w-5 bg-ink sm:h-2 sm:w-6'
-                        : 'h-1.5 w-1.5 bg-[#D4D4D8] hover:bg-muted sm:h-2 sm:w-2'
+                        ? 'h-1 w-3.5 bg-ink sm:h-2 sm:w-6'
+                        : 'h-1 w-1 bg-[#D4D4D8] hover:bg-muted sm:h-2 sm:w-2'
                     }`}
                   />
                 )

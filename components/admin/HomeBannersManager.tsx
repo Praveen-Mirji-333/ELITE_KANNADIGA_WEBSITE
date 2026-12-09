@@ -908,10 +908,10 @@ export function HomeBannersManager({ onNotify }: HomeBannersManagerProps) {
                           <span className="text-[11px] font-bold">Mobile View</span>
                         </div>
                       )}
-                      <div className="absolute bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-ink/10 bg-paper/95 px-2 py-1 shadow-sm">
-                        <span className="h-1.5 w-4 rounded-full bg-ink" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#D4D4D8]" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#D4D4D8]" />
+                      <div className="absolute bottom-2.5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-ink/10 bg-paper/95 px-1.5 py-[3px] shadow-sm">
+                        <span className="h-1 w-3 rounded-full bg-ink" />
+                        <span className="h-1 w-1 rounded-full bg-[#D4D4D8]" />
+                        <span className="h-1 w-1 rounded-full bg-[#D4D4D8]" />
                       </div>
                     </div>
                   </div>
