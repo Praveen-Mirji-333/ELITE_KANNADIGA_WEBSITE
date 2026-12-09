@@ -26,7 +26,7 @@ export function initPlayoffBracketFromStandings(
   seasonId: string,
   tournamentId: string
 ): PlayoffBracketData {
-  const sorted = [...standings].sort((a, b) => a.rank - b.rank)
+  const sorted = [...standings].filter((s) => !s.isEliminated).sort((a, b) => a.rank - b.rank)
   const top6 = sorted.slice(0, 6)
 
   const top6Participants: PlayoffParticipant[] = top6.map((s, idx) => ({

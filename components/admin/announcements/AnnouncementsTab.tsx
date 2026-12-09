@@ -15,7 +15,11 @@ import {
   Users,
 } from 'lucide-react'
 import type { LeagueSeason, Tournament, TournamentRegistration } from '../../../lib/types'
-import { fetchTournamentRegistrationsForAdmin, fetchTournaments } from '../../../lib/supabase'
+import {
+  fetchTournamentRegistrationsForAdmin,
+  fetchTournaments,
+  setTournamentTeamEliminated,
+} from '../../../lib/supabase'
 import { EditRegistrationModal } from '../EditRegistrationModal'
 import {
   deleteLeagueSeason,
@@ -186,7 +190,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       completedTeamIds.add(pairing.team_b_id)
     }
     const rankedTeams = data.teams.filter(
-      (team) => team.status === 'active' || completedTeamIds.has(team.registration_id)
+      (team) => team.status === 'active' || team.is_eliminated || completedTeamIds.has(team.registration_id)
     )
     return computeStandings(rankedTeams, data.pairings, data.results, (data.season || season)?.win_points || 3)
   }, [data, season])
@@ -323,6 +327,41 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       return
     }
     setEditingReg(found)
+  }
+
+  const handleEliminateTeam = async (registrationId: string, currentlyEliminated?: boolean) => {
+    if (!tournamentId || !registrationId) return
+    const team = data?.teams.find((t) => t.registration_id === registrationId)
+    const teamLabel = team?.team_name || 'this team'
+    const nextElim = !currentlyEliminated
+
+    if (
+      !window.confirm(
+        nextElim
+          ? `Eliminate "${teamLabel}" from this tournament for rule violation?\n\nThey will be highlighted as ELIMINATED in red and remaining teams will automatically re-arrange in the points table.`
+          : `Restore "${teamLabel}" back into active standings?`
+      )
+    ) {
+      return
+    }
+
+    setBusy(true)
+    const res = await setTournamentTeamEliminated({
+      tournamentId,
+      registrationId,
+      eliminated: nextElim,
+      reason: 'Rule violation',
+    })
+    setBusy(false)
+    if (!res.success) {
+      return notify(res.error || 'Could not update team elimination status.', 'error')
+    }
+    notify(
+      nextElim
+        ? `"${teamLabel}" marked ELIMINATED — remaining teams re-arranged in points table.`
+        : `"${teamLabel}" restored to active competition.`
+    )
+    await refresh()
   }
 
   return (
@@ -592,6 +631,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
               playoffBracket={playoffData}
               onPlayoffFinalized={(bracket) => setPlayoffData(bracket)}
               onEditTeam={handleOpenEditTeam}
+              onEliminateTeam={handleEliminateTeam}
             />
           )}
 
@@ -604,6 +644,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
                 onUpdate={(updated) => setPlayoffData(updated)}
                 notify={notify}
                 onEditTeam={handleOpenEditTeam}
+                onEliminateTeam={handleEliminateTeam}
               />
             ) : (
               <div className="flex flex-col items-center justify-center space-y-3 border border-ink bg-surface p-12 text-center">

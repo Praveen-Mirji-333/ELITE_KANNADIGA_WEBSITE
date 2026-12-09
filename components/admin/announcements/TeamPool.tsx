@@ -149,9 +149,20 @@ export function TeamPool({
             {excludedTeams.map((team) => (
               <span
                 key={team.id}
-                className="inline-flex max-w-full items-center gap-2 border border-rule bg-paper px-3 py-1.5 text-xs text-muted line-through"
+                className={`inline-flex max-w-full items-center gap-2 border px-3 py-1.5 text-xs ${
+                  team.is_eliminated
+                    ? 'border-2 border-brand-red bg-red-50 font-bold text-brand-red'
+                    : 'border-rule bg-paper text-muted line-through'
+                }`}
               >
-                <span className="max-w-[180px] truncate">{team.team_name}</span>
+                {team.is_eliminated && (
+                  <span className="bg-brand-red px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-paper">
+                    Eliminated
+                  </span>
+                )}
+                <span className={`max-w-[180px] truncate ${team.is_eliminated ? 'line-through' : ''}`}>
+                  {team.team_name}
+                </span>
                 {onEditTeam && (
                   <button
                     type="button"

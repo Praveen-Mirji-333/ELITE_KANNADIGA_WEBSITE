@@ -33,6 +33,7 @@ interface ResultsPanelProps {
   playoffBracket?: PlayoffBracketData | null
   onPlayoffFinalized?: (bracket: PlayoffBracketData) => void
   onEditTeam?: (registrationId: string) => void
+  onEliminateTeam?: (registrationId: string, currentlyEliminated?: boolean) => void
 }
 
 export function ResultsPanel({
@@ -47,6 +48,7 @@ export function ResultsPanel({
   playoffBracket,
   onPlayoffFinalized,
   onEditTeam,
+  onEliminateTeam,
 }: ResultsPanelProps) {
   const [roundFilter, setRoundFilter] = useState<'all' | string>('all')
   const [search, setSearch] = useState('')
@@ -69,10 +71,10 @@ export function ResultsPanel({
       completedTeamIds.add(pairing.team_b_id)
     }
 
-    // Keep active teams plus excluded teams that already have results, so a
-    // team removed from the wheel does not silently lose its record.
+    // Keep active teams plus eliminated or previously-played teams so eliminated
+    // squads stay clearly displayed at the bottom in red while active teams re-rank.
     const rankedTeams = teams.filter(
-      (team) => team.status === 'active' || completedTeamIds.has(team.registration_id)
+      (team) => team.status === 'active' || team.is_eliminated || completedTeamIds.has(team.registration_id)
     )
 
     return computeStandings(rankedTeams, pairings, results, season.win_points)
@@ -206,6 +208,7 @@ export function ResultsPanel({
           standings={standings}
           matchesPerTeam={season.matches_per_team}
           onEditTeam={onEditTeam}
+          onEliminateTeam={onEliminateTeam}
         />
 
         {/* Finalize Button - Displayed when all spins and rounds finish or if already finalized */}

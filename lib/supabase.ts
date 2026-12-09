@@ -982,8 +982,10 @@ export async function registerTournamentTeam(regData: {
 }
 
 function mapArchivedSnapshotToRegistration(
-  snap: ArchivedTournamentTeamSnapshot
+  snap: ArchivedTournamentTeamSnapshot,
+  elim?: TournamentEliminationRecord
 ): TournamentRegistration {
+  const isElim = Boolean(elim?.eliminated ?? snap.is_eliminated)
   return {
     id: snap.id,
     tournament_id: snap.tournament_id,
@@ -995,20 +997,24 @@ function mapArchivedSnapshotToRegistration(
     teammate_names: snap.teammate_names || [],
     registration_status: snap.registration_status || 'confirmed',
     registered_at: snap.registered_at,
-    placement: snap.placement ?? undefined,
+    placement: isElim ? undefined : (snap.placement ?? undefined),
     kills: snap.kills ?? 0,
     result_verified: Boolean(snap.result_verified),
+    is_eliminated: isElim,
+    elimination_reason: elim?.reason ?? snap.elimination_reason,
+    eliminated_at: elim?.eliminated_at ?? snap.eliminated_at,
   }
 }
 
 export async function fetchTournamentRegistrationsForAdmin(tournamentId: string): Promise<TournamentRegistration[]> {
   try {
-    const [joinRes, archive] = await Promise.all([
+    const [joinRes, archive, elimMap] = await Promise.all([
       supabase
         .from('tournament_registrations')
         .select('*, profiles(ign, player_id)')
         .eq('tournament_id', tournamentId),
       fetchTournamentArchiveByTournamentId(tournamentId),
+      fetchTournamentEliminations(tournamentId),
     ])
 
     let data = joinRes.data
@@ -1024,8 +1030,23 @@ export async function fetchTournamentRegistrationsForAdmin(tournamentId: string)
       error = fallbackRes.error
     }
 
-    const liveRows = (!error && Array.isArray(data) ? data : []) as TournamentRegistration[]
-    const snapshotRows = (archive?.registrations_snapshot || []).map(mapArchivedSnapshotToRegistration)
+    const applyElim = (reg: TournamentRegistration): TournamentRegistration => {
+      const elim = elimMap[reg.id]
+      const isElim = Boolean(elim?.eliminated ?? reg.is_eliminated)
+      if (!isElim && !elim) return reg
+      return {
+        ...reg,
+        is_eliminated: isElim,
+        elimination_reason: elim?.reason ?? reg.elimination_reason,
+        eliminated_at: elim?.eliminated_at ?? reg.eliminated_at,
+        placement: isElim ? undefined : reg.placement,
+      }
+    }
+
+    const liveRows = ((!error && Array.isArray(data) ? data : []) as TournamentRegistration[]).map(applyElim)
+    const snapshotRows = (archive?.registrations_snapshot || []).map((s) =>
+      mapArchivedSnapshotToRegistration(s, elimMap[s.id])
+    )
 
     if (liveRows.length === 0) {
       return snapshotRows
@@ -1313,6 +1334,423 @@ function patchTop3TeamDetails(
   })
 
   return { list: nextList, changed }
+}
+
+const TOURNAMENT_ELIMINATIONS_KEY = 'tournament_eliminations'
+
+export interface TournamentEliminationRecord {
+  eliminated: boolean
+  reason?: string
+  eliminated_at: string
+}
+
+type TournamentEliminationsStore = Record<string, Record<string, TournamentEliminationRecord>>
+
+export async function fetchTournamentEliminations(
+  tournamentId: string
+): Promise<Record<string, TournamentEliminationRecord>> {
+  if (!tournamentId) return {}
+  const store = await fetchSiteSettingJson<TournamentEliminationsStore>(TOURNAMENT_ELIMINATIONS_KEY, {})
+  if (!store || typeof store !== 'object' || Array.isArray(store)) return {}
+  const forTourney = store[tournamentId]
+  return forTourney && typeof forTourney === 'object' && !Array.isArray(forTourney) ? forTourney : {}
+}
+
+function matchesTop3Entry(
+  item: TopTeamDetail,
+  hints: { teamName: string; captainName: string; captainUid: string }
+): boolean {
+  const itemTeamLower = (item.team_name || '').trim().toLowerCase()
+  const itemCapNameLower = (item.captain_name || '').trim().toLowerCase()
+  const itemCapUidLower = (item.captain_uid || '').trim().toLowerCase()
+
+  const hintTeamLower = hints.teamName.trim().toLowerCase()
+  const hintCapNameLower = hints.captainName.trim().toLowerCase()
+  const hintCapUidLower = hints.captainUid.trim().toLowerCase()
+
+  return Boolean(
+    (hintTeamLower && itemTeamLower === hintTeamLower) ||
+      (hintCapUidLower && itemCapUidLower === hintCapUidLower) ||
+      (hintCapNameLower &&
+        itemCapNameLower === hintCapNameLower &&
+        (!hintTeamLower || itemTeamLower === hintCapNameLower))
+  )
+}
+
+function removeEliminatedFromTop3(
+  top3: TopTeamDetail[] | undefined,
+  hints: { teamName: string; captainName: string; captainUid: string },
+  replacementCandidates: TournamentRegistration[]
+): { list: TopTeamDetail[]; changed: boolean } {
+  if (!Array.isArray(top3) || top3.length === 0) {
+    return { list: top3 || [], changed: false }
+  }
+
+  const remaining = top3.filter((item) => !matchesTop3Entry(item, hints))
+  if (remaining.length === top3.length) {
+    return { list: top3, changed: false }
+  }
+
+  // Keep existing prizes/media metadata on original rank slots while promoting surviving teams
+  const ranked: TopTeamDetail[] = remaining
+    .slice()
+    .sort((a, b) => a.rank - b.rank)
+    .map((item, idx) => ({
+      ...item,
+      rank: (idx + 1) as 1 | 2 | 3,
+      prize: top3[idx]?.prize ?? item.prize,
+      champions_image_url: idx === 0 ? top3[0]?.champions_image_url || item.champions_image_url : item.champions_image_url,
+      results_bgm_url: idx === 0 ? top3[0]?.results_bgm_url || item.results_bgm_url : item.results_bgm_url,
+    }))
+
+  // Fill vacant podium rank(s) up to 3 from highest-ranked non-eliminated registrations if available
+  const usedNames = new Set(ranked.map((r) => (r.team_name || '').trim().toLowerCase()))
+  for (const cand of replacementCandidates) {
+    if (ranked.length >= 3) break
+    if (cand.is_eliminated) continue
+    const cName = (cand.team_name || cand.captain_name || '').trim()
+    if (!cName || usedNames.has(cName.toLowerCase())) continue
+    usedNames.add(cName.toLowerCase())
+
+    const nextRank = (ranked.length + 1) as 1 | 2 | 3
+    const pNames = [cand.captain_name || '', ...(cand.teammate_names || [])].slice(0, 4)
+    const pUids = [cand.captain_free_fire_uid || '', ...(cand.teammate_uids || [])].slice(0, 4)
+    while (pNames.length < 4) pNames.push('')
+    while (pUids.length < 4) pUids.push('')
+
+    ranked.push({
+      rank: nextRank,
+      team_name: cName,
+      captain_name: cand.captain_name || cName,
+      captain_uid: cand.captain_free_fire_uid || '',
+      kills: cand.kills || 0,
+      points: 0,
+      prize: top3[ranked.length]?.prize || '',
+      player_names: pNames,
+      player_uids: pUids,
+    })
+  }
+
+  return { list: ranked, changed: true }
+}
+
+/**
+ * Eliminates (disqualifies) or restores a team in either a running OR finished tournament:
+ * - Persists elimination record in site_settings (`tournament_eliminations`)
+ * - Excludes team & cancels scheduled/locked pairings in live league_seasons (remaining teams move up in points table)
+ * - Clears placement on eliminated team & re-numbers remaining placed teams (#1, #2, #3...)
+ * - Updates finished Top 3 podiums & completed tournament archives (`registrations_snapshot` & `league_snapshot`)
+ */
+export async function setTournamentTeamEliminated(params: {
+  tournamentId: string
+  registrationId: string
+  eliminated: boolean
+  reason?: string
+}): Promise<{ success: boolean; cancelledMatches?: number; error?: string }> {
+  try {
+    const { tournamentId, registrationId, eliminated, reason } = params
+    if (!tournamentId || !registrationId) {
+      return { success: false, error: 'Tournament ID and Registration ID are required.' }
+    }
+
+    const nowIso = new Date().toISOString()
+    const cleanReason = (reason || '').trim() || 'Rule violation'
+
+    // 1. Persist in tournament_eliminations store
+    const store = await fetchSiteSettingJson<TournamentEliminationsStore>(TOURNAMENT_ELIMINATIONS_KEY, {})
+    const nextStore: TournamentEliminationsStore =
+      store && typeof store === 'object' && !Array.isArray(store) ? { ...store } : {}
+    const tourneyElims =
+      nextStore[tournamentId] && typeof nextStore[tournamentId] === 'object'
+        ? { ...nextStore[tournamentId] }
+        : {}
+
+    if (eliminated) {
+      tourneyElims[registrationId] = {
+        eliminated: true,
+        reason: cleanReason,
+        eliminated_at: nowIso,
+      }
+    } else {
+      delete tourneyElims[registrationId]
+    }
+    nextStore[tournamentId] = tourneyElims
+
+    const elimSaveRes = await updateSiteSettingJson(TOURNAMENT_ELIMINATIONS_KEY, nextStore)
+    if (!elimSaveRes.success) {
+      return { success: false, error: elimSaveRes.error || 'Failed to save elimination status.' }
+    }
+
+    // 2. Load live tournament, live registrations & archive snapshot
+    const [{ data: tRow }, { data: liveRegsRaw }, existingArchive] = await Promise.all([
+      supabase.from('tournaments').select('*').eq('id', tournamentId).maybeSingle(),
+      supabase.from('tournament_registrations').select('*').eq('tournament_id', tournamentId),
+      fetchTournamentArchiveByTournamentId(tournamentId),
+    ])
+
+    const liveRegs = (Array.isArray(liveRegsRaw) ? liveRegsRaw : []) as TournamentRegistration[]
+    const liveTarget = liveRegs.find((r) => r.id === registrationId)
+    const snapTarget = (existingArchive?.registrations_snapshot || []).find(
+      (s) => s.id === registrationId
+    )
+
+    const targetHints = {
+      teamName: liveTarget?.team_name || snapTarget?.team_name || '',
+      captainName: liveTarget?.captain_name || snapTarget?.captain_name || '',
+      captainUid: liveTarget?.captain_free_fire_uid || snapTarget?.captain_free_fire_uid || '',
+    }
+
+    // 3. Re-arrange live registration placements (#1, #2, #3...) if placements exist
+    if (liveRegs.length > 0 && eliminated) {
+      const placedRemaining = liveRegs
+        .filter((r) => r.id !== registrationId && !tourneyElims[r.id]?.eliminated && (r.placement ?? 0) > 0)
+        .sort((a, b) => (a.placement || 9999) - (b.placement || 9999))
+
+      const updates: PromiseLike<any>[] = []
+      if (liveTarget && (liveTarget.placement ?? 0) > 0) {
+        updates.push(
+          supabase
+            .from('tournament_registrations')
+            .update({ placement: null })
+            .eq('id', registrationId)
+        )
+      }
+      placedRemaining.forEach((r, idx) => {
+        const nextPlace = idx + 1
+        if (r.placement !== nextPlace) {
+          updates.push(
+            supabase
+              .from('tournament_registrations')
+              .update({ placement: nextPlace })
+              .eq('id', r.id)
+          )
+        }
+      })
+      if (updates.length > 0) {
+        await Promise.allSettled(updates)
+      }
+    }
+
+    // 4. Update live league_seasons (exclude & cancel scheduled/locked pairings on eliminate; re-activate on restore)
+    let cancelledMatches = 0
+    try {
+      const { data: liveSeasons } = await supabase
+        .from('league_seasons')
+        .select('id')
+        .eq('tournament_id', tournamentId)
+
+      if (Array.isArray(liveSeasons) && liveSeasons.length > 0) {
+        const targetStatus = eliminated ? 'excluded' : 'active'
+        for (const s of liveSeasons) {
+          if (!s?.id) continue
+          await supabase
+            .from('league_season_teams')
+            .update({ status: targetStatus })
+            .eq('season_id', s.id)
+            .eq('registration_id', registrationId)
+
+          if (eliminated) {
+            const { data: cancelledRows } = await supabase
+              .from('league_pairings')
+              .update({ status: 'cancelled' })
+              .eq('season_id', s.id)
+              .in('status', ['scheduled', 'locked'])
+              .or(`team_a_id.eq.${registrationId},team_b_id.eq.${registrationId}`)
+              .select('id')
+            cancelledMatches += (cancelledRows || []).length
+          }
+        }
+      }
+    } catch {
+      // Optional league tables may not exist
+    }
+
+    // Prepare sorted replacement candidates (non-eliminated placed teams first)
+    const mergedCandidates: TournamentRegistration[] = (
+      liveRegs.length > 0
+        ? liveRegs
+        : (existingArchive?.registrations_snapshot || []).map((s) =>
+            mapArchivedSnapshotToRegistration(s, tourneyElims[s.id])
+          )
+    )
+      .map((r) => ({
+        ...r,
+        is_eliminated: Boolean(tourneyElims[r.id]?.eliminated),
+      }))
+      .filter((r) => !r.is_eliminated && (r.placement ?? 0) > 0)
+      .sort((a, b) => (a.placement || 9999) - (b.placement || 9999))
+
+    // 5. Update finished tournament Top 3 podium (if eliminated team was in top 3)
+    let updatedLiveTop3: TopTeamDetail[] | undefined
+    if (eliminated && tRow && Array.isArray((tRow as any).top_3_teams) && (tRow as any).top_3_teams.length > 0) {
+      const top3Res = removeEliminatedFromTop3(
+        (tRow as any).top_3_teams,
+        targetHints,
+        mergedCandidates
+      )
+      if (top3Res.changed) {
+        updatedLiveTop3 = top3Res.list
+        await supabase
+          .from('tournaments')
+          .update({ top_3_teams: top3Res.list })
+          .eq('id', tournamentId)
+      }
+    }
+
+    // Update browser localStorage tourney_media override if present
+    if (eliminated && typeof window !== 'undefined') {
+      try {
+        const mediaKey = `tourney_media_${tournamentId}`
+        const raw = localStorage.getItem(mediaKey)
+        if (raw) {
+          const parsed = JSON.parse(raw)
+          if (Array.isArray(parsed?.top_3_teams)) {
+            const localRes = removeEliminatedFromTop3(
+              parsed.top_3_teams,
+              targetHints,
+              mergedCandidates
+            )
+            if (localRes.changed) {
+              localStorage.setItem(
+                mediaKey,
+                JSON.stringify({
+                  ...parsed,
+                  top_3_teams: localRes.list,
+                  updated_at: Date.now(),
+                })
+              )
+            }
+          }
+        }
+      } catch {
+        // ignore localStorage errors
+      }
+    }
+
+    // 6. Update archived finished tournament snapshot (`tournament_archives` & `site_settings.archived_tournaments`)
+    if (existingArchive) {
+      let nextSnaps = Array.isArray(existingArchive.registrations_snapshot)
+        ? existingArchive.registrations_snapshot.map((snap) =>
+            snap.id === registrationId
+              ? {
+                  ...snap,
+                  is_eliminated: eliminated,
+                  elimination_reason: eliminated ? cleanReason : undefined,
+                  eliminated_at: eliminated ? nowIso : undefined,
+                  placement: eliminated ? null : snap.placement,
+                }
+              : snap
+          )
+        : []
+
+      if (eliminated) {
+        // Re-arrange sequential placements on remaining non-eliminated snapshots
+        let nextPlace = 1
+        const placedIds = new Set(
+          nextSnaps
+            .filter((s) => !s.is_eliminated && !tourneyElims[s.id]?.eliminated && (s.placement ?? 0) > 0)
+            .sort((a, b) => (a.placement || 9999) - (b.placement || 9999))
+            .map((s) => s.id)
+        )
+        if (placedIds.size > 0) {
+          const rankMap = new Map<string, number>()
+          nextSnaps
+            .filter((s) => placedIds.has(s.id))
+            .sort((a, b) => (a.placement || 9999) - (b.placement || 9999))
+            .forEach((s) => {
+              rankMap.set(s.id, nextPlace++)
+            })
+          nextSnaps = nextSnaps.map((s) =>
+            rankMap.has(s.id) ? { ...s, placement: rankMap.get(s.id)! } : s
+          )
+        }
+      }
+
+      let nextLeagueSnap = existingArchive.league_snapshot
+      if (nextLeagueSnap && nextLeagueSnap.teamsBySeason && typeof nextLeagueSnap.teamsBySeason === 'object') {
+        const nextTeamsBySeason: Record<string, any[]> = {}
+        for (const [sId, teams] of Object.entries(nextLeagueSnap.teamsBySeason)) {
+          nextTeamsBySeason[sId] = Array.isArray(teams)
+            ? teams.map((team: any) =>
+                team?.registration_id === registrationId || team?.id === registrationId
+                  ? {
+                      ...team,
+                      status: eliminated ? 'excluded' : 'active',
+                      is_eliminated: eliminated,
+                      elimination_reason: eliminated ? cleanReason : undefined,
+                    }
+                  : team
+              )
+            : (teams as any)
+        }
+
+        const nextPairingsBySeason: Record<string, any[]> = {
+          ...(nextLeagueSnap.pairingsBySeason || {}),
+        }
+        if (eliminated && nextLeagueSnap.pairingsBySeason && typeof nextLeagueSnap.pairingsBySeason === 'object') {
+          for (const [sId, sPairings] of Object.entries(nextLeagueSnap.pairingsBySeason)) {
+            if (!Array.isArray(sPairings)) continue
+            nextPairingsBySeason[sId] = sPairings.map((p: any) =>
+              (p.status === 'scheduled' || p.status === 'locked') &&
+              (p.team_a_id === registrationId || p.team_b_id === registrationId)
+                ? { ...p, status: 'cancelled' }
+                : p
+            )
+          }
+        }
+
+        nextLeagueSnap = {
+          ...nextLeagueSnap,
+          teamsBySeason: nextTeamsBySeason,
+          pairingsBySeason: nextPairingsBySeason,
+        }
+      }
+
+      const archTop3Res = eliminated
+        ? removeEliminatedFromTop3(existingArchive.top_3_teams, targetHints, mergedCandidates)
+        : { list: existingArchive.top_3_teams || [], changed: false }
+      const finalArchTop3 = updatedLiveTop3 || (archTop3Res.changed ? archTop3Res.list : existingArchive.top_3_teams)
+
+      try {
+        await supabase
+          .from('tournament_archives')
+          .update({
+            registrations_snapshot: nextSnaps,
+            league_snapshot: nextLeagueSnap,
+            top_3_teams: finalArchTop3,
+            updated_at: nowIso,
+          })
+          .eq('tournament_id', tournamentId)
+      } catch {
+        // Optional table
+      }
+
+      const settingList = await fetchSiteSettingJson<TournamentArchive[]>(ARCHIVED_TOURNAMENTS_KEY, [])
+      if (Array.isArray(settingList) && settingList.length > 0) {
+        const nextSettings = settingList.map((item) =>
+          item.tournament_id === tournamentId
+            ? {
+                ...item,
+                registrations_snapshot: nextSnaps,
+                league_snapshot: nextLeagueSnap,
+                top_3_teams: finalArchTop3,
+                updated_at: nowIso,
+              }
+            : item
+        )
+        await updateSiteSettingJson(ARCHIVED_TOURNAMENTS_KEY, nextSettings)
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('tournaments_updated'))
+      window.dispatchEvent(new Event('site_settings_updated'))
+    }
+
+    return { success: true, cancelledMatches }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update elimination status.' }
+  }
 }
 
 /**
@@ -2077,6 +2515,7 @@ export async function archiveCompletedTournament(
       return null
     }
 
+    const elimMap = await fetchTournamentEliminations(tournamentId)
     const liveRegs = Array.isArray(regRows) ? regRows : []
     const existingSnaps = Array.isArray(existingArchive?.registrations_snapshot)
       ? existingArchive.registrations_snapshot
@@ -2090,6 +2529,7 @@ export async function archiveCompletedTournament(
             .map((r: any) => {
               const tUids = Array.isArray(r.teammate_uids) ? r.teammate_uids : []
               const tNames = Array.isArray(r.teammate_names) ? r.teammate_names : []
+              const elim = elimMap[r.id]
               return {
                 id: r.id,
                 tournament_id: r.tournament_id,
@@ -2100,9 +2540,12 @@ export async function archiveCompletedTournament(
                 teammate_names: tNames,
                 registration_status: r.registration_status || 'confirmed',
                 registered_at: r.registered_at || r.created_at || new Date().toISOString(),
-                placement: r.placement ?? null,
+                placement: elim?.eliminated ? null : (r.placement ?? null),
                 kills: r.kills ?? 0,
                 result_verified: Boolean(r.result_verified),
+                is_eliminated: Boolean(elim?.eliminated),
+                elimination_reason: elim?.reason,
+                eliminated_at: elim?.eliminated_at,
                 captain_avatar_url: resolveAvatar(r.captain_free_fire_uid, r.captain_name),
                 teammate_avatar_urls: tNames.map((n: string, idx: number) =>
                   resolveAvatar(tUids[idx], n)
@@ -2140,6 +2583,7 @@ export async function archiveCompletedTournament(
         for (const row of lTeams || []) {
           const reg = (row as any).tournament_registrations || {}
           const list = teamsBySeason[row.season_id] || []
+          const elim = elimMap[row.registration_id]
           list.push({
             id: row.id,
             season_id: row.season_id,
@@ -2147,6 +2591,8 @@ export async function archiveCompletedTournament(
             status: row.status,
             team_name: reg.team_name || reg.captain_name || 'Unnamed Team',
             captain_name: reg.captain_name || null,
+            is_eliminated: Boolean(elim?.eliminated),
+            elimination_reason: elim?.reason,
             created_at: row.created_at,
           })
           teamsBySeason[row.season_id] = list

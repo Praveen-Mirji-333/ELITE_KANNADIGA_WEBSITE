@@ -189,12 +189,33 @@ export function LiveTournamentSection({
     [seasons, selectedSeasonId]
   )
 
-  // Compute live standings with points and rounds lost
+  // Compute live standings with points, rounds lost, and eliminated teams pushed below active squads
   const standings = useMemo(() => {
     if (!leagueData || !leagueData.teams || !leagueData.pairings) return []
+    const completedTeamIds = new Set<string>()
+    for (const pairing of leagueData.pairings) {
+      if (pairing.status !== 'completed') continue
+      completedTeamIds.add(pairing.team_a_id)
+      completedTeamIds.add(pairing.team_b_id)
+    }
+    const rankedTeams = leagueData.teams.filter(
+      (team) => team.status === 'active' || team.is_eliminated || completedTeamIds.has(team.registration_id)
+    )
     const winPts = leagueData.season?.win_points || 3
-    return computeStandings(leagueData.teams, leagueData.pairings, leagueData.results || [], winPts)
+    return computeStandings(rankedTeams, leagueData.pairings, leagueData.results || [], winPts)
   }, [leagueData])
+
+  // Seeded registrations sorted with non-eliminated squads first (#1..#N) and eliminated last
+  const sortedRegisteredTeams = useMemo(() => {
+    const elimLookup = new Set(
+      (leagueData?.teams || []).filter((t) => t.is_eliminated).map((t) => t.registration_id)
+    )
+    const enriched = registeredTeams.map((team) => ({
+      ...team,
+      is_eliminated: Boolean(team.is_eliminated || elimLookup.has(team.id)),
+    }))
+    return enriched.sort((a, b) => Number(Boolean(a.is_eliminated)) - Number(Boolean(b.is_eliminated)))
+  }, [registeredTeams, leagueData])
 
   // Check if current user is registered in this tournament
   const userRegistration = useMemo(() => {
@@ -434,6 +455,7 @@ export function LiveTournamentSection({
       {viewMode === 'playoffs' && playoffData ? (
         <PlayoffBracketGraph
           bracket={playoffData}
+          standings={standings}
           seasonName={activeSeason?.name || 'Playoffs'}
           isReadOnly={true}
         />
@@ -474,6 +496,7 @@ export function LiveTournamentSection({
                     </thead>
                     <tbody>
                       {standings.map((row) => {
+                        const isEliminated = Boolean(row.isEliminated)
                         const isUserTeam =
                           userRegistration &&
                           (userRegistration.team_name === row.teamName ||
@@ -483,37 +506,54 @@ export function LiveTournamentSection({
                           <tr
                             key={row.teamId}
                             className={
-                              isUserTeam
-                                ? 'border-l-4 border-l-brand-red bg-surface'
-                                : row.rank === 1
-                                  ? 'bg-surface'
-                                  : ''
+                              isEliminated
+                                ? 'border-l-4 border-l-brand-red bg-red-50/90'
+                                : isUserTeam
+                                  ? 'border-l-4 border-l-brand-red bg-surface'
+                                  : row.rank === 1
+                                    ? 'bg-surface'
+                                    : ''
                             }
                           >
                             <td>
-                              <span
-                                className={`inline-flex h-7 w-7 items-center justify-center font-display text-xs tracking-wider ${
-                                  row.rank === 1
-                                    ? 'bg-brand-red text-paper'
-                                    : row.rank === 2
-                                      ? 'bg-cobalt text-paper'
-                                      : row.rank === 3
-                                        ? 'bg-ink text-paper'
-                                        : 'border border-rule bg-surface text-ink'
-                                }`}
-                              >
-                                {String(row.rank).padStart(2, '0')}
-                              </span>
+                              {isEliminated ? (
+                                <span className="inline-flex h-7 items-center justify-center bg-brand-red px-2 font-display text-[11px] tracking-wider text-paper">
+                                  ELIM
+                                </span>
+                              ) : (
+                                <span
+                                  className={`inline-flex h-7 w-7 items-center justify-center font-display text-xs tracking-wider ${
+                                    row.rank === 1
+                                      ? 'bg-brand-red text-paper'
+                                      : row.rank === 2
+                                        ? 'bg-cobalt text-paper'
+                                        : row.rank === 3
+                                          ? 'bg-ink text-paper'
+                                          : 'border border-rule bg-surface text-ink'
+                                  }`}
+                                >
+                                  {String(row.rank).padStart(2, '0')}
+                                </span>
+                              )}
                             </td>
                             <td>
                               <div className="flex items-center gap-2.5">
                                 <span
                                   className={`max-w-[260px] truncate text-sm font-bold ${
-                                    isUserTeam ? 'text-brand-red' : 'text-ink'
+                                    isEliminated
+                                      ? 'text-brand-red line-through'
+                                      : isUserTeam
+                                        ? 'text-brand-red'
+                                        : 'text-ink'
                                   }`}
                                 >
                                   {row.teamName}
                                 </span>
+                                {isEliminated && (
+                                  <span className="shrink-0 bg-brand-red px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                                    Eliminated
+                                  </span>
+                                )}
                                 {isUserTeam && (
                                   <span className="badge badge-brand">Your squad</span>
                                 )}
@@ -528,7 +568,11 @@ export function LiveTournamentSection({
                             <td className="text-center font-medium text-ink tabular-nums">
                               {row.diff > 0 ? `+${row.diff}` : row.diff}
                             </td>
-                            <td className="text-center font-sans text-base font-bold text-cobalt tabular-nums">
+                            <td
+                              className={`text-center font-sans text-base font-bold tabular-nums ${
+                                isEliminated ? 'text-brand-red line-through' : 'text-cobalt'
+                              }`}
+                            >
                               {row.points}
                             </td>
                           </tr>
@@ -541,6 +585,7 @@ export function LiveTournamentSection({
                 {/* Mobile Zero-Scroll Card View */}
                 <div className="block space-y-2 md:hidden">
                   {standings.map((row) => {
+                    const isEliminated = Boolean(row.isEliminated)
                     const isUserTeam =
                       userRegistration &&
                       (userRegistration.team_name === row.teamName ||
@@ -550,33 +595,62 @@ export function LiveTournamentSection({
                       <div
                         key={row.teamId}
                         className={`border p-3 ${
-                          isUserTeam
-                            ? 'border-ink border-l-4 border-l-brand-red bg-surface'
-                            : row.rank === 1
-                              ? 'border-ink bg-surface'
-                              : 'border-rule bg-paper'
+                          isEliminated
+                            ? 'border-2 border-brand-red bg-red-50'
+                            : isUserTeam
+                              ? 'border-ink border-l-4 border-l-brand-red bg-surface'
+                              : row.rank === 1
+                                ? 'border-ink bg-surface'
+                                : 'border-rule bg-paper'
                         }`}
                       >
                         <div className="mb-2 flex items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
+                            {isEliminated ? (
+                              <span className="inline-flex h-6 shrink-0 items-center justify-center bg-brand-red px-1.5 font-display text-[10px] tracking-wider text-paper">
+                                ELIM
+                              </span>
+                            ) : (
+                              <span
+                                className={`inline-flex h-6 w-6 shrink-0 items-center justify-center font-display text-xs ${
+                                  row.rank === 1 ? 'bg-brand-red text-paper' : 'border border-ink bg-paper text-ink'
+                                }`}
+                              >
+                                {String(row.rank).padStart(2, '0')}
+                              </span>
+                            )}
                             <span
-                              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center font-display text-xs ${
-                                row.rank === 1 ? 'bg-brand-red text-paper' : 'border border-ink bg-paper text-ink'
+                              className={`truncate text-xs font-bold ${
+                                isEliminated
+                                  ? 'text-brand-red line-through'
+                                  : isUserTeam
+                                    ? 'text-brand-red'
+                                    : 'text-ink'
                               }`}
                             >
-                              {String(row.rank).padStart(2, '0')}
-                            </span>
-                            <span className={`truncate text-xs font-bold ${isUserTeam ? 'text-brand-red' : 'text-ink'}`}>
                               {row.teamName}
                             </span>
+                            {isEliminated && (
+                              <span className="shrink-0 bg-brand-red px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-paper">
+                                Eliminated
+                              </span>
+                            )}
                             {isUserTeam && <span className="badge badge-brand shrink-0">You</span>}
                           </div>
-                          <span className="badge badge-cobalt shrink-0 tabular-nums">
-                            {row.points} PTS
+                          <span
+                            className={`shrink-0 tabular-nums ${
+                              isEliminated ? 'badge border-brand-red bg-brand-red text-paper' : 'badge badge-cobalt'
+                            }`}
+                          >
+                            {isEliminated ? 'OUT' : `${row.points} PTS`}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-4 gap-1 border border-rule bg-surface p-2 text-center text-[11px]">
+                        <div
+                          className={`grid grid-cols-4 gap-1 border p-2 text-center text-[11px] ${
+                            isEliminated ? 'border-brand-red/30 bg-white/70' : 'border-rule bg-surface'
+                          }`}
+                        >
                           <div>
                             <span className="block text-[9px] font-bold uppercase text-muted">M</span>
                             <span className="text-xs font-bold text-ink tabular-nums">{row.played}</span>
@@ -641,86 +715,140 @@ export function LiveTournamentSection({
                       </tr>
                     </thead>
                     <tbody>
-                      {registeredTeams.map((team, idx) => {
-                        const isUserTeam =
-                          currentUserProfile && team.user_id === currentUserProfile.id
+                      {(() => {
+                        let activeSeed = 0
+                        return sortedRegisteredTeams.map((team) => {
+                          const isEliminated = Boolean(team.is_eliminated)
+                          const seedNum = isEliminated ? 0 : ++activeSeed
+                          const isUserTeam =
+                            currentUserProfile && team.user_id === currentUserProfile.id
 
-                        return (
-                          <tr
-                            key={team.id}
-                            className={isUserTeam ? 'border-l-4 border-l-brand-red bg-surface' : ''}
-                          >
-                            <td className="font-display text-sm text-muted">
-                              {String(idx + 1).padStart(2, '0')}
-                            </td>
-                            <td>
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`max-w-[220px] truncate font-bold ${
-                                    isUserTeam ? 'text-brand-red' : 'text-ink'
-                                  }`}
-                                >
-                                  {team.team_name || team.captain_name}
-                                </span>
-                                {isUserTeam && (
-                                  <span className="badge badge-brand">Your squad</span>
+                          return (
+                            <tr
+                              key={team.id}
+                              className={
+                                isEliminated
+                                  ? 'border-l-4 border-l-brand-red bg-red-50/90'
+                                  : isUserTeam
+                                    ? 'border-l-4 border-l-brand-red bg-surface'
+                                    : ''
+                              }
+                            >
+                              <td className="font-display text-sm text-muted">
+                                {isEliminated ? (
+                                  <span className="inline-flex bg-brand-red px-1.5 py-0.5 font-display text-[11px] tracking-wider text-paper">
+                                    ELIM
+                                  </span>
+                                ) : (
+                                  String(seedNum).padStart(2, '0')
                                 )}
-                              </div>
-                            </td>
-                            <td className="font-mono text-xs text-muted">
-                              {team.captain_name || 'Captain'}
-                            </td>
-                            <td className="text-center text-muted">0</td>
-                            <td className="text-center text-muted">0</td>
-                            <td className="text-center text-muted">0</td>
-                            <td className="text-center font-mono text-brand-red">0</td>
-                            <td className="text-center font-sans text-sm font-bold text-cobalt">0</td>
-                            <td className="text-right">
-                              <span className="badge badge-ink">Confirmed</span>
-                            </td>
-                          </tr>
-                        )
-                      })}
+                              </td>
+                              <td>
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`max-w-[220px] truncate font-bold ${
+                                      isEliminated
+                                        ? 'text-brand-red line-through'
+                                        : isUserTeam
+                                          ? 'text-brand-red'
+                                          : 'text-ink'
+                                    }`}
+                                  >
+                                    {team.team_name || team.captain_name}
+                                  </span>
+                                  {isUserTeam && (
+                                    <span className="badge badge-brand">Your squad</span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="font-mono text-xs text-muted">
+                                {team.captain_name || 'Captain'}
+                              </td>
+                              <td className="text-center text-muted">0</td>
+                              <td className="text-center text-muted">0</td>
+                              <td className="text-center text-muted">0</td>
+                              <td className="text-center font-mono text-brand-red">0</td>
+                              <td className="text-center font-sans text-sm font-bold text-cobalt">0</td>
+                              <td className="text-right">
+                                {isEliminated ? (
+                                  <span className="bg-brand-red px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                                    Eliminated
+                                  </span>
+                                ) : (
+                                  <span className="badge badge-ink">Confirmed</span>
+                                )}
+                              </td>
+                            </tr>
+                          )
+                        })
+                      })()}
                     </tbody>
                   </table>
                 </div>
 
                 {/* Mobile Zero-Scroll Seeded Card View */}
                 <div className="block space-y-2 md:hidden">
-                  {registeredTeams.map((team, idx) => {
-                    const isUserTeam =
-                      currentUserProfile && team.user_id === currentUserProfile.id
+                  {(() => {
+                    let activeSeed = 0
+                    return sortedRegisteredTeams.map((team) => {
+                      const isEliminated = Boolean(team.is_eliminated)
+                      const seedNum = isEliminated ? 0 : ++activeSeed
+                      const isUserTeam =
+                        currentUserProfile && team.user_id === currentUserProfile.id
 
-                    return (
-                      <div
-                        key={team.id}
-                        className={`flex items-center justify-between gap-2 border px-3 py-2 text-xs ${
-                          isUserTeam
-                            ? 'border-ink border-l-4 border-l-brand-red bg-surface'
-                            : 'border-rule bg-paper'
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="w-6 shrink-0 font-display text-xs text-muted">
-                            #{String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <p className={`truncate text-xs font-bold ${isUserTeam ? 'text-brand-red' : 'text-ink'}`}>
-                                {team.team_name || team.captain_name}
+                      return (
+                        <div
+                          key={team.id}
+                          className={`flex items-center justify-between gap-2 border px-3 py-2 text-xs ${
+                            isEliminated
+                              ? 'border-2 border-brand-red bg-red-50'
+                              : isUserTeam
+                                ? 'border-ink border-l-4 border-l-brand-red bg-surface'
+                                : 'border-rule bg-paper'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            {isEliminated ? (
+                              <span className="shrink-0 bg-brand-red px-1.5 py-0.5 font-display text-[10px] tracking-wider text-paper">
+                                ELIM
+                              </span>
+                            ) : (
+                              <span className="w-6 shrink-0 font-display text-xs text-muted">
+                                #{String(seedNum).padStart(2, '0')}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <p
+                                  className={`truncate text-xs font-bold ${
+                                    isEliminated
+                                      ? 'text-brand-red line-through'
+                                      : isUserTeam
+                                        ? 'text-brand-red'
+                                        : 'text-ink'
+                                  }`}
+                                >
+                                  {team.team_name || team.captain_name}
+                                </p>
+                                {isUserTeam && <span className="badge badge-brand shrink-0">You</span>}
+                              </div>
+                              <p className="truncate font-mono text-[11px] text-muted">
+                                Leader: {team.captain_name || 'Captain'}
                               </p>
-                              {isUserTeam && <span className="badge badge-brand shrink-0">You</span>}
                             </div>
-                            <p className="truncate font-mono text-[11px] text-muted">
-                              Leader: {team.captain_name || 'Captain'}
-                            </p>
                           </div>
-                        </div>
 
-                        <span className="badge badge-ink shrink-0">0 PTS</span>
-                      </div>
-                    )
-                  })}
+                          {isEliminated ? (
+                            <span className="shrink-0 bg-brand-red px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                              Eliminated
+                            </span>
+                          ) : (
+                            <span className="badge badge-ink shrink-0">0 PTS</span>
+                          )}
+                        </div>
+                      )
+                    })
+                  })()}
                 </div>
               </div>
             ) : (
@@ -813,22 +941,39 @@ export function LiveTournamentSection({
           </p>
 
           <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-            {registeredTeams.slice(0, 15).map((team, idx) => (
-              <div
-                key={team.id}
-                className="flex min-w-0 items-center justify-between gap-2 border border-rule bg-paper px-3 py-2 text-xs"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0 font-mono text-xs text-muted">{idx + 1}.</span>
-                  <span className="truncate font-bold text-ink">
-                    {team.team_name || team.captain_name}
-                  </span>
+            {sortedRegisteredTeams.slice(0, 15).map((team, idx) => {
+              const isEliminated = Boolean(team.is_eliminated)
+              return (
+                <div
+                  key={team.id}
+                  className={`flex min-w-0 items-center justify-between gap-2 border px-3 py-2 text-xs ${
+                    isEliminated
+                      ? 'border-brand-red bg-red-50'
+                      : 'border-rule bg-paper'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="shrink-0 font-mono text-xs text-muted">{idx + 1}.</span>
+                    <span
+                      className={`truncate font-bold ${
+                        isEliminated ? 'text-brand-red line-through' : 'text-ink'
+                      }`}
+                    >
+                      {team.team_name || team.captain_name}
+                    </span>
+                  </div>
+                  {isEliminated ? (
+                    <span className="shrink-0 bg-brand-red px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-paper">
+                      Eliminated
+                    </span>
+                  ) : (
+                    <span className="badge badge-ink hidden shrink-0 sm:inline-flex">
+                      Confirmed
+                    </span>
+                  )}
                 </div>
-                <span className="badge badge-ink hidden shrink-0 sm:inline-flex">
-                  Confirmed
-                </span>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           {registeredTeams.length > 15 && (

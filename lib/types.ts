@@ -146,6 +146,9 @@ export interface TournamentRegistration {
   placement?: number
   kills?: number
   result_verified: boolean
+  is_eliminated?: boolean
+  elimination_reason?: string
+  eliminated_at?: string
   tournaments?: Tournament
 }
 
@@ -162,6 +165,9 @@ export interface ArchivedTournamentTeamSnapshot {
   placement?: number | null
   kills?: number
   result_verified: boolean
+  is_eliminated?: boolean
+  elimination_reason?: string
+  eliminated_at?: string
   captain_avatar_url?: string | null
   teammate_avatar_urls?: (string | null)[]
 }
@@ -394,6 +400,8 @@ export interface LeagueSeasonTeam {
   status: LeagueTeamStatus
   team_name: string
   captain_name?: string | null
+  is_eliminated?: boolean
+  elimination_reason?: string
   created_at?: string
 }
 
@@ -436,5 +444,7 @@ export interface LeagueStanding {
   scoreAgainst: number
   diff: number
   rank: number
+  isEliminated?: boolean
+  eliminationReason?: string
 }
 

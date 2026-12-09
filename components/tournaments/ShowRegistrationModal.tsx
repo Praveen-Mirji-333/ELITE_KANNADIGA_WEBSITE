@@ -131,17 +131,25 @@ export function ShowRegistrationModal({
             <div className="space-y-5">
               {userRegistration ? (
                 <>
-                  <div className="flex flex-col justify-between gap-3 bg-cobalt p-5 text-paper sm:flex-row sm:items-center">
+                  <div
+                    className={`flex flex-col justify-between gap-3 p-5 text-paper sm:flex-row sm:items-center ${
+                      userRegistration.is_eliminated ? 'bg-brand-red' : 'bg-cobalt'
+                    }`}
+                  >
                     <div className="min-w-0">
                       <span className="text-xs font-bold uppercase tracking-wider text-paper/80">
                         Squad / Team name
                       </span>
-                      <h4 className="mt-1 truncate text-2xl font-extrabold uppercase text-paper">
+                      <h4
+                        className={`mt-1 truncate text-2xl font-extrabold uppercase text-paper ${
+                          userRegistration.is_eliminated ? 'line-through' : ''
+                        }`}
+                      >
                         {userRegistration.team_name || userRegistration.captain_name || 'REGISTERED TEAM'}
                       </h4>
                     </div>
                     <span className="inline-flex shrink-0 items-center border border-paper px-3 py-1 text-xs font-bold uppercase tracking-wider text-paper">
-                      Slot confirmed
+                      {userRegistration.is_eliminated ? 'Eliminated · Rule Violation' : 'Slot confirmed'}
                     </span>
                   </div>
 
@@ -245,29 +253,55 @@ export function ShowRegistrationModal({
                 </div>
               ) : (
                 <div className="max-h-[50vh] divide-y divide-rule overflow-y-auto border border-ink">
-                  {filteredTeams.map((reg, idx) => {
-                    const isMyTeam =
-                      userRegistration &&
-                      (userRegistration.id === reg.id ||
-                        userRegistration.captain_free_fire_uid === reg.captain_free_fire_uid)
+                  {filteredTeams
+                    .slice()
+                    .sort((a, b) => Number(Boolean(a.is_eliminated)) - Number(Boolean(b.is_eliminated)))
+                    .map((reg, idx) => {
+                      const isElim = Boolean(reg.is_eliminated)
+                      const isMyTeam =
+                        userRegistration &&
+                        (userRegistration.id === reg.id ||
+                          userRegistration.captain_free_fire_uid === reg.captain_free_fire_uid)
 
-                    return (
-                      <div
-                        key={reg.id || idx}
-                        className={`p-4 ${isMyTeam ? 'border-l-4 border-l-cobalt bg-surface' : 'bg-paper'}`}
-                      >
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <AntonBadge size="sm" variant={isMyTeam ? 'cobalt' : 'surface'}>
-                              #{idx + 1}
-                            </AntonBadge>
-                            <h5 className="truncate text-lg font-bold uppercase text-ink">
-                              {reg.team_name || reg.captain_name || `Team ${idx + 1}`}
-                            </h5>
-                            {isMyTeam && <span className="badge-cobalt">Your team</span>}
+                      return (
+                        <div
+                          key={reg.id || idx}
+                          className={`p-4 ${
+                            isElim
+                              ? 'border-l-4 border-l-brand-red bg-red-50/90'
+                              : isMyTeam
+                                ? 'border-l-4 border-l-cobalt bg-surface'
+                                : 'bg-paper'
+                          }`}
+                        >
+                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              {isElim ? (
+                                <AntonBadge size="sm" variant="red">
+                                  ELIM
+                                </AntonBadge>
+                              ) : (
+                                <AntonBadge size="sm" variant={isMyTeam ? 'cobalt' : 'surface'}>
+                                  #{idx + 1}
+                                </AntonBadge>
+                              )}
+                              <h5
+                                className={`truncate text-lg font-bold uppercase ${
+                                  isElim ? 'text-brand-red line-through' : 'text-ink'
+                                }`}
+                              >
+                                {reg.team_name || reg.captain_name || `Team ${idx + 1}`}
+                              </h5>
+                              {isMyTeam && <span className="badge-cobalt">Your team</span>}
+                            </div>
+                            {isElim ? (
+                              <span className="bg-brand-red px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                                Eliminated
+                              </span>
+                            ) : (
+                              <span className="badge-ink">Confirmed</span>
+                            )}
                           </div>
-                          <span className="badge-ink">Confirmed</span>
-                        </div>
 
                         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 text-xs">
                           <div className="border border-rule bg-surface p-2.5">

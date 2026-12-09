@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   Trophy,
   Crown,
@@ -16,7 +16,12 @@ import {
   Check,
   RotateCcw,
   Shield,
+  Ban,
 } from 'lucide-react'
+import {
+  fetchTournamentEliminations,
+  type TournamentEliminationRecord,
+} from '../../../lib/supabase'
 import type {
   PlayoffBracketData,
   PlayoffMatchId,
@@ -39,6 +44,7 @@ interface PlayoffBracketGraphProps {
   notify?: (text: string, type?: 'success' | 'error') => void
   isReadOnly?: boolean
   onEditTeam?: (registrationId: string) => void
+  onEliminateTeam?: (registrationId: string, currentlyEliminated?: boolean) => void
 }
 
 export function PlayoffBracketGraph({
@@ -49,10 +55,33 @@ export function PlayoffBracketGraph({
   notify,
   isReadOnly = false,
   onEditTeam,
+  onEliminateTeam,
 }: PlayoffBracketGraphProps) {
   const [activeEditingMatch, setActiveEditingMatch] = useState<PlayoffMatchId | null>(null)
   const [saving, setSaving] = useState(false)
   const [contendersCollapsed, setContendersCollapsed] = useState(false)
+  const [elimMap, setElimMap] = useState<Record<string, TournamentEliminationRecord>>({})
+
+  // Load elimination records directly for this tournament so both admin & user
+  // playoff trees reflect rule-violation eliminations even across archived snapshots.
+  useEffect(() => {
+    let active = true
+    const loadElims = async () => {
+      if (!bracket.tournamentId) return
+      const res = await fetchTournamentEliminations(bracket.tournamentId)
+      if (active) setElimMap(res)
+    }
+    loadElims()
+
+    if (typeof window === 'undefined') return
+    window.addEventListener('tournaments_updated', loadElims)
+    window.addEventListener('site_settings_updated', loadElims)
+    return () => {
+      active = false
+      window.removeEventListener('tournaments_updated', loadElims)
+      window.removeEventListener('site_settings_updated', loadElims)
+    }
+  }, [bracket.tournamentId])
 
   // Edit modal state
   const [scoreA, setScoreA] = useState<string>('')
@@ -114,33 +143,98 @@ export function PlayoffBracketGraph({
     return matches.M6_GRAND_FINALE
   }, [matches])
 
-  // Seeded contenders fallback list
+  const { eliminatedIds, eliminatedNames } = useMemo(() => {
+    const ids = new Set<string>()
+    const names = new Set<string>()
+    for (const [regId, rec] of Object.entries(elimMap)) {
+      if (rec?.eliminated) ids.add(regId)
+    }
+    for (const row of standings || []) {
+      if (row.isEliminated) {
+        if (row.teamId) ids.add(row.teamId)
+        if (row.teamName) names.add(row.teamName.trim().toLowerCase())
+      }
+    }
+    return { eliminatedIds: ids, eliminatedNames: names }
+  }, [elimMap, standings])
+
+  const isTeamEliminated = (id?: string | null, name?: string | null): boolean => {
+    if (id && eliminatedIds.has(id)) return true
+    if (name && eliminatedNames.has(name.trim().toLowerCase())) return true
+    return false
+  }
+
+  // Seeded contenders list for the Top 6 section: keeps finalized bracket teams
+  // AND standings-based teams, sorts active squads to the top (#1..#N), and marks
+  // any eliminated team clearly in red.
   const seededList = useMemo(() => {
-    if (standings && standings.length >= 6) {
-      return standings.slice(0, 6).map((s, idx) => ({
-        id: s.teamId,
-        rank: idx + 1,
-        name: s.teamName,
-        points: s.points,
-      }))
+    const pointsById = new Map((standings || []).map((s) => [s.teamId, s.points]))
+    const rawItems: Array<{ id?: string; name: string; points: number; isEliminated: boolean }> = []
+
+    const hasLockedTop6 =
+      Array.isArray(bracket.top6Teams) &&
+      bracket.top6Teams.length > 0 &&
+      bracket.top6Teams.some((t) => !t.isTBD)
+
+    if (hasLockedTop6) {
+      for (let i = 0; i < bracket.top6Teams.length; i++) {
+        const t = bracket.top6Teams[i]
+        const id = t.isTBD ? undefined : t.id
+        rawItems.push({
+          id,
+          name: t.name,
+          points: (id ? pointsById.get(id) : undefined) ?? 130 - i * 6,
+          isEliminated: isTeamEliminated(id, t.name),
+        })
+      }
+      // If a team outside the old top 6 entered standings Top 6 after elimination, merge active ones not listed
+      const listedIds = new Set(rawItems.map((x) => x.id).filter(Boolean))
+      const activeStandings = (standings || []).filter((s) => !s.isEliminated && !isTeamEliminated(s.teamId, s.teamName))
+      for (const s of activeStandings) {
+        if (rawItems.filter((x) => !x.isEliminated).length >= 6) break
+        if (!listedIds.has(s.teamId)) {
+          rawItems.push({
+            id: s.teamId,
+            name: s.teamName,
+            points: s.points,
+            isEliminated: false,
+          })
+          listedIds.add(s.teamId)
+        }
+      }
+    } else if (standings && standings.length > 0) {
+      const activeTop = standings.filter((s) => !s.isEliminated).slice(0, 6)
+      const elimList = standings.filter((s) => s.isEliminated)
+      for (const s of [...activeTop, ...elimList]) {
+        rawItems.push({
+          id: s.teamId,
+          name: s.teamName,
+          points: s.points,
+          isEliminated: Boolean(s.isEliminated),
+        })
+      }
+    } else {
+      return [
+        { id: undefined, rank: 1, name: 'CJP', points: 124, isEliminated: false },
+        { id: undefined, rank: 2, name: 'DEVARY BOYS', points: 118, isEliminated: false },
+        { id: undefined, rank: 3, name: 'FOXX TEAM', points: 107, isEliminated: false },
+        { id: undefined, rank: 4, name: 'Gajama', points: 103, isEliminated: false },
+        { id: undefined, rank: 5, name: 'I miss her ❤️', points: 98, isEliminated: false },
+        { id: undefined, rank: 6, name: 'KA ABNORMAL', points: 91, isEliminated: false },
+      ]
     }
-    if (bracket.top6Teams && bracket.top6Teams.length >= 6) {
-      return bracket.top6Teams.map((t, idx) => ({
-        id: t.isTBD ? undefined : t.id,
-        rank: t.seedRank || idx + 1,
-        name: t.name,
-        points: 130 - idx * 6,
-      }))
-    }
-    return [
-      { id: undefined, rank: 1, name: 'CJP', points: 124 },
-      { id: undefined, rank: 2, name: 'DEVARY BOYS', points: 118 },
-      { id: undefined, rank: 3, name: 'FOXX TEAM', points: 107 },
-      { id: undefined, rank: 4, name: 'Gajama', points: 103 },
-      { id: undefined, rank: 5, name: 'I miss her ❤️', points: 98 },
-      { id: undefined, rank: 6, name: 'KA ABNORMAL', points: 91 },
-    ]
-  }, [standings, bracket.top6Teams])
+
+    const sorted = rawItems
+      .slice()
+      .sort((a, b) => Number(a.isEliminated) - Number(b.isEliminated))
+
+    let activeRank = 0
+    return sorted.map((item) => ({
+      ...item,
+      rank: item.isEliminated ? 0 : ++activeRank,
+    }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [standings, bracket.top6Teams, eliminatedIds, eliminatedNames])
 
   const openMatchEditor = (match: PlayoffMatchState) => {
     if (isReadOnly) return
@@ -357,6 +451,8 @@ export function PlayoffBracketGraph({
                     stageTitle="MATCH 1"
                     teamA={matches.M1_QUALIFIER_1.teamA?.name || 'CJP'}
                     teamB={matches.M1_QUALIFIER_1.teamB?.name || 'DEVARU BOYS'}
+                    teamAEliminated={isTeamEliminated(matches.M1_QUALIFIER_1.teamA?.id, matches.M1_QUALIFIER_1.teamA?.name)}
+                    teamBEliminated={isTeamEliminated(matches.M1_QUALIFIER_1.teamB?.id, matches.M1_QUALIFIER_1.teamB?.name)}
                     scoreA={matches.M1_QUALIFIER_1.scoreA ?? 8}
                     scoreB={matches.M1_QUALIFIER_1.scoreB ?? 0}
                     seedA={1}
@@ -374,6 +470,8 @@ export function PlayoffBracketGraph({
                     stageTitle="MATCH 2"
                     teamA={matches.M2_ELIMINATOR_1.teamA?.name || 'FOXX TEAM'}
                     teamB={matches.M2_ELIMINATOR_1.teamB?.name || 'Gajama'}
+                    teamAEliminated={isTeamEliminated(matches.M2_ELIMINATOR_1.teamA?.id, matches.M2_ELIMINATOR_1.teamA?.name)}
+                    teamBEliminated={isTeamEliminated(matches.M2_ELIMINATOR_1.teamB?.id, matches.M2_ELIMINATOR_1.teamB?.name)}
                     scoreA={matches.M2_ELIMINATOR_1.scoreA ?? 0}
                     scoreB={matches.M2_ELIMINATOR_1.scoreB ?? 8}
                     seedA={3}
@@ -391,6 +489,8 @@ export function PlayoffBracketGraph({
                     stageTitle="MATCH 3"
                     teamA={matches.M3_ELIMINATOR_2.teamA?.name || 'I miss her ❤️'}
                     teamB={matches.M3_ELIMINATOR_2.teamB?.name || 'KA ABNORMAL'}
+                    teamAEliminated={isTeamEliminated(matches.M3_ELIMINATOR_2.teamA?.id, matches.M3_ELIMINATOR_2.teamA?.name)}
+                    teamBEliminated={isTeamEliminated(matches.M3_ELIMINATOR_2.teamB?.id, matches.M3_ELIMINATOR_2.teamB?.name)}
                     scoreA={matches.M3_ELIMINATOR_2.scoreA ?? 8}
                     scoreB={matches.M3_ELIMINATOR_2.scoreB ?? 0}
                     seedA={5}
@@ -411,6 +511,8 @@ export function PlayoffBracketGraph({
                     stageTitle="MATCH 4"
                     teamA={matches.M4_QUARTER_FINAL.teamA?.name || 'CJP'}
                     teamB={matches.M4_QUARTER_FINAL.teamB?.name || 'Gajama'}
+                    teamAEliminated={isTeamEliminated(matches.M4_QUARTER_FINAL.teamA?.id, matches.M4_QUARTER_FINAL.teamA?.name)}
+                    teamBEliminated={isTeamEliminated(matches.M4_QUARTER_FINAL.teamB?.id, matches.M4_QUARTER_FINAL.teamB?.name)}
                     scoreA={matches.M4_QUARTER_FINAL.scoreA ?? 8}
                     scoreB={matches.M4_QUARTER_FINAL.scoreB ?? 0}
                     seedA={1}
@@ -428,6 +530,8 @@ export function PlayoffBracketGraph({
                     stageTitle="MATCH 5"
                     teamA={matches.M3_ELIMINATOR_2.teamA?.name || 'I miss her ❤️'}
                     teamB={matches.M2_ELIMINATOR_1.teamA?.name || 'FOXX TEAM'}
+                    teamAEliminated={isTeamEliminated(matches.M3_ELIMINATOR_2.teamA?.id, matches.M3_ELIMINATOR_2.teamA?.name)}
+                    teamBEliminated={isTeamEliminated(matches.M2_ELIMINATOR_1.teamA?.id, matches.M2_ELIMINATOR_1.teamA?.name)}
                     scoreA={8}
                     scoreB={0}
                     seedA={5}
@@ -448,6 +552,8 @@ export function PlayoffBracketGraph({
                     stageTitle="MATCH 6"
                     teamA={matches.M5_SEMI_FINAL.teamA?.name || 'CJP'}
                     teamB={matches.M5_SEMI_FINAL.teamB?.name || 'I miss her ❤️'}
+                    teamAEliminated={isTeamEliminated(matches.M5_SEMI_FINAL.teamA?.id, matches.M5_SEMI_FINAL.teamA?.name)}
+                    teamBEliminated={isTeamEliminated(matches.M5_SEMI_FINAL.teamB?.id, matches.M5_SEMI_FINAL.teamB?.name)}
                     scoreA={matches.M5_SEMI_FINAL.scoreA ?? 8}
                     scoreB={matches.M5_SEMI_FINAL.scoreB ?? 0}
                     seedA={1}
@@ -468,6 +574,8 @@ export function PlayoffBracketGraph({
                     stageTitle="MATCH 6"
                     teamA={matches.M6_GRAND_FINALE.teamA?.name || 'CJP'}
                     teamB={matches.M6_GRAND_FINALE.teamB?.name || 'DEVARU BOYS'}
+                    teamAEliminated={isTeamEliminated(matches.M6_GRAND_FINALE.teamA?.id, matches.M6_GRAND_FINALE.teamA?.name)}
+                    teamBEliminated={isTeamEliminated(matches.M6_GRAND_FINALE.teamB?.id, matches.M6_GRAND_FINALE.teamB?.name)}
                     scoreA={matches.M6_GRAND_FINALE.scoreA ?? undefined}
                     scoreB={matches.M6_GRAND_FINALE.scoreB ?? undefined}
                     seedA={1}
@@ -507,38 +615,70 @@ export function PlayoffBracketGraph({
             </div>
 
             {/* Head-to-Head Visual Card */}
-            <div className="flex items-center justify-between gap-3 border border-ink bg-surface p-4">
-              <div className="flex flex-1 flex-col items-center space-y-2 text-center">
-                <div className="relative">
-                  <TeamEmblem name={nextMatch?.teamA?.name || 'CJP'} size="lg" />
-                  <span className="absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center bg-brand-red font-display text-xs text-paper">
-                    {nextMatch?.teamA?.seedRank || 1}
-                  </span>
-                </div>
-                <span className="flex max-w-[90px] items-center justify-center gap-1 truncate text-xs font-bold text-ink">
-                  {nextMatch?.teamA?.name || 'CJP'}
-                  <Crown size={11} className="shrink-0 text-brand-red" />
-                </span>
-              </div>
+            {(() => {
+              const nextAElim = isTeamEliminated(nextMatch?.teamA?.id, nextMatch?.teamA?.name)
+              const nextBElim = isTeamEliminated(nextMatch?.teamB?.id, nextMatch?.teamB?.name)
+              return (
+                <div className="flex items-center justify-between gap-3 border border-ink bg-surface p-4">
+                  <div className="flex flex-1 flex-col items-center space-y-1.5 text-center">
+                    <div className="relative">
+                      <TeamEmblem name={nextMatch?.teamA?.name || 'CJP'} size="lg" isEliminated={nextAElim} />
+                      <span
+                        className={`absolute -left-1 -top-1 flex h-5 min-w-5 items-center justify-center px-1 font-display text-xs text-paper ${
+                          nextAElim ? 'bg-brand-red' : 'bg-brand-red'
+                        }`}
+                      >
+                        {nextAElim ? 'ELIM' : nextMatch?.teamA?.seedRank || 1}
+                      </span>
+                    </div>
+                    <span
+                      className={`flex max-w-[95px] items-center justify-center gap-1 truncate text-xs font-bold ${
+                        nextAElim ? 'text-brand-red line-through' : 'text-ink'
+                      }`}
+                    >
+                      {nextMatch?.teamA?.name || 'CJP'}
+                      {!nextAElim && <Crown size={11} className="shrink-0 text-brand-red" />}
+                    </span>
+                    {nextAElim && (
+                      <span className="bg-brand-red px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-paper">
+                        Eliminated
+                      </span>
+                    )}
+                  </div>
 
-              <div className="flex shrink-0 flex-col items-center">
-                <span className="border border-ink bg-ink px-2.5 py-1 font-display text-xs tracking-widest text-paper">
-                  VS
-                </span>
-              </div>
+                  <div className="flex shrink-0 flex-col items-center">
+                    <span className="border border-ink bg-ink px-2.5 py-1 font-display text-xs tracking-widest text-paper">
+                      VS
+                    </span>
+                  </div>
 
-              <div className="flex flex-1 flex-col items-center space-y-2 text-center">
-                <div className="relative">
-                  <TeamEmblem name={nextMatch?.teamB?.name || 'DEVARU BOYS'} size="lg" />
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center bg-cobalt font-display text-xs text-paper">
-                    {nextMatch?.teamB?.seedRank || 2}
-                  </span>
+                  <div className="flex flex-1 flex-col items-center space-y-1.5 text-center">
+                    <div className="relative">
+                      <TeamEmblem name={nextMatch?.teamB?.name || 'DEVARU BOYS'} size="lg" isEliminated={nextBElim} />
+                      <span
+                        className={`absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center px-1 font-display text-xs text-paper ${
+                          nextBElim ? 'bg-brand-red' : 'bg-cobalt'
+                        }`}
+                      >
+                        {nextBElim ? 'ELIM' : nextMatch?.teamB?.seedRank || 2}
+                      </span>
+                    </div>
+                    <span
+                      className={`max-w-[95px] truncate text-xs font-bold ${
+                        nextBElim ? 'text-brand-red line-through' : 'text-ink'
+                      }`}
+                    >
+                      {nextMatch?.teamB?.name || 'DEVARU BOYS'}
+                    </span>
+                    {nextBElim && (
+                      <span className="bg-brand-red px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-paper">
+                        Eliminated
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <span className="max-w-[90px] truncate text-xs font-bold text-ink">
-                  {nextMatch?.teamB?.name || 'DEVARU BOYS'}
-                </span>
-              </div>
-            </div>
+              )
+            })()}
 
             {/* Match Meta Grid */}
             <div className="grid grid-cols-2 gap-2 text-xs text-muted">
@@ -592,25 +732,50 @@ export function PlayoffBracketGraph({
                 </div>
 
                 <div className="divide-y divide-rule text-xs">
-                  {seededList.map((team) => (
+                  {seededList.map((team, idx) => (
                     <div
-                      key={team.rank}
-                      className="flex items-center justify-between px-2 py-2.5 transition-colors hover:bg-surface"
+                      key={team.id || `${team.name}-${idx}`}
+                      className={`flex items-center justify-between gap-2 px-2 py-2.5 transition-colors ${
+                        team.isEliminated
+                          ? 'border-l-4 border-l-brand-red bg-red-50/90'
+                          : 'hover:bg-surface'
+                      }`}
                     >
-                      <span
-                        className={`w-7 font-mono text-xs font-bold ${
-                          team.rank === 1 ? 'text-brand-red' : 'text-muted'
-                        }`}
-                      >
-                        #{team.rank}
-                      </span>
+                      {team.isEliminated ? (
+                        <span className="inline-flex shrink-0 bg-brand-red px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-paper">
+                          ELIM
+                        </span>
+                      ) : (
+                        <span
+                          className={`w-7 shrink-0 font-mono text-xs font-bold ${
+                            team.rank === 1 ? 'text-brand-red' : 'text-muted'
+                          }`}
+                        >
+                          #{team.rank}
+                        </span>
+                      )}
 
-                      <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
-                        <TeamEmblem name={team.name} size="sm" />
-                        <span className={`truncate ${team.rank === 1 ? 'font-bold text-ink' : 'font-medium text-ink'}`}>
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-1">
+                        <TeamEmblem name={team.name} size="sm" isEliminated={team.isEliminated} />
+                        <span
+                          className={`truncate ${
+                            team.isEliminated
+                              ? 'font-bold text-brand-red line-through'
+                              : team.rank === 1
+                                ? 'font-bold text-ink'
+                                : 'font-medium text-ink'
+                          }`}
+                        >
                           {team.name}
                         </span>
-                        {team.rank === 1 && <Crown size={11} className="shrink-0 text-brand-red" />}
+                        {team.isEliminated && (
+                          <span className="shrink-0 bg-brand-red px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-paper">
+                            Eliminated
+                          </span>
+                        )}
+                        {!team.isEliminated && team.rank === 1 && (
+                          <Crown size={11} className="shrink-0 text-brand-red" />
+                        )}
                         {!isReadOnly && onEditTeam && team.id && (
                           <button
                             type="button"
@@ -621,9 +786,27 @@ export function PlayoffBracketGraph({
                             <Edit2 size={11} />
                           </button>
                         )}
+                        {!isReadOnly && onEliminateTeam && team.id && (
+                          <button
+                            type="button"
+                            onClick={() => onEliminateTeam(team.id!, team.isEliminated)}
+                            title={team.isEliminated ? 'Restore eliminated team' : 'Eliminate team for rule violation'}
+                            className={`shrink-0 p-0.5 transition-colors ${
+                              team.isEliminated
+                                ? 'text-ink hover:text-cobalt'
+                                : 'text-muted hover:text-brand-red'
+                            }`}
+                          >
+                            {team.isEliminated ? <RotateCcw size={11} /> : <Ban size={11} />}
+                          </button>
+                        )}
                       </div>
 
-                      <span className="shrink-0 font-mono text-xs font-bold text-cobalt tabular-nums">
+                      <span
+                        className={`shrink-0 font-mono text-xs font-bold tabular-nums ${
+                          team.isEliminated ? 'text-brand-red line-through' : 'text-cobalt'
+                        }`}
+                      >
                         {team.points} pts
                       </span>
                     </div>
@@ -822,6 +1005,8 @@ function MatchCardCompact({
   stageTitle,
   teamA,
   teamB,
+  teamAEliminated = false,
+  teamBEliminated = false,
   scoreA,
   scoreB,
   seedA,
@@ -838,6 +1023,8 @@ function MatchCardCompact({
   stageTitle: string
   teamA: string
   teamB: string
+  teamAEliminated?: boolean
+  teamBEliminated?: boolean
   scoreA?: number
   scoreB?: number
   seedA?: number
@@ -885,52 +1072,88 @@ function MatchCardCompact({
       <div className="divide-y divide-rule py-1.5">
         <div
           className={`flex items-center justify-between py-1.5 ${
-            isCompleted && winnerIndex === 0
-              ? 'font-bold text-ink'
-              : isCompleted && winnerIndex === 1
-                ? 'text-muted opacity-65'
-                : 'text-ink'
+            teamAEliminated
+              ? '-mx-1.5 border-l-2 border-l-brand-red bg-red-50 px-1.5 font-bold text-brand-red'
+              : isCompleted && winnerIndex === 0
+                ? 'font-bold text-ink'
+                : isCompleted && winnerIndex === 1
+                  ? 'text-muted opacity-65'
+                  : 'text-ink'
           }`}
         >
           <div className="flex min-w-0 items-center gap-1.5 pr-2">
             <span
-              className={`flex h-5 w-5 shrink-0 items-center justify-center font-mono text-[10px] font-bold ${
-                winnerIndex === 0 ? 'bg-brand-red text-paper' : 'border border-rule bg-surface text-muted'
+              className={`flex h-5 shrink-0 items-center justify-center px-1 font-mono text-[10px] font-bold ${
+                teamAEliminated
+                  ? 'bg-brand-red text-paper'
+                  : winnerIndex === 0
+                    ? 'w-5 bg-brand-red text-paper'
+                    : 'w-5 border border-rule bg-surface text-muted'
               }`}
             >
-              {seedA || 1}
+              {teamAEliminated ? 'ELIM' : seedA || 1}
             </span>
-            <TeamEmblem name={teamA} size="sm" />
-            <span className="max-w-[120px] truncate">{teamA}</span>
-            {isCompleted && winnerIndex === 0 && <Crown size={11} className="shrink-0 text-brand-red" />}
+            <TeamEmblem name={teamA} size="sm" isEliminated={teamAEliminated} />
+            <span className={`max-w-[100px] truncate ${teamAEliminated ? 'text-brand-red line-through' : ''}`}>
+              {teamA}
+            </span>
+            {teamAEliminated ? (
+              <span className="shrink-0 bg-brand-red px-1 py-0.5 text-[8px] font-extrabold uppercase text-paper">
+                ELIM
+              </span>
+            ) : (
+              isCompleted && winnerIndex === 0 && <Crown size={11} className="shrink-0 text-brand-red" />
+            )}
           </div>
-          <span className="font-mono text-xs font-bold tabular-nums">
+          <span
+            className={`font-mono text-xs font-bold tabular-nums ${
+              teamAEliminated ? 'text-brand-red line-through' : ''
+            }`}
+          >
             {scoreA !== undefined ? scoreA : '-'}
           </span>
         </div>
 
         <div
           className={`flex items-center justify-between py-1.5 ${
-            isCompleted && winnerIndex === 1
-              ? 'font-bold text-ink'
-              : isCompleted && winnerIndex === 0
-                ? 'text-muted opacity-65'
-                : 'text-ink'
+            teamBEliminated
+              ? '-mx-1.5 border-l-2 border-l-brand-red bg-red-50 px-1.5 font-bold text-brand-red'
+              : isCompleted && winnerIndex === 1
+                ? 'font-bold text-ink'
+                : isCompleted && winnerIndex === 0
+                  ? 'text-muted opacity-65'
+                  : 'text-ink'
           }`}
         >
           <div className="flex min-w-0 items-center gap-1.5 pr-2">
             <span
-              className={`flex h-5 w-5 shrink-0 items-center justify-center font-mono text-[10px] font-bold ${
-                winnerIndex === 1 ? 'bg-brand-red text-paper' : 'border border-rule bg-surface text-muted'
+              className={`flex h-5 shrink-0 items-center justify-center px-1 font-mono text-[10px] font-bold ${
+                teamBEliminated
+                  ? 'bg-brand-red text-paper'
+                  : winnerIndex === 1
+                    ? 'w-5 bg-brand-red text-paper'
+                    : 'w-5 border border-rule bg-surface text-muted'
               }`}
             >
-              {seedB || 2}
+              {teamBEliminated ? 'ELIM' : seedB || 2}
             </span>
-            <TeamEmblem name={teamB} size="sm" />
-            <span className="max-w-[120px] truncate">{teamB}</span>
-            {isCompleted && winnerIndex === 1 && <Crown size={11} className="shrink-0 text-brand-red" />}
+            <TeamEmblem name={teamB} size="sm" isEliminated={teamBEliminated} />
+            <span className={`max-w-[100px] truncate ${teamBEliminated ? 'text-brand-red line-through' : ''}`}>
+              {teamB}
+            </span>
+            {teamBEliminated ? (
+              <span className="shrink-0 bg-brand-red px-1 py-0.5 text-[8px] font-extrabold uppercase text-paper">
+                ELIM
+              </span>
+            ) : (
+              isCompleted && winnerIndex === 1 && <Crown size={11} className="shrink-0 text-brand-red" />
+            )}
           </div>
-          <span className="font-mono text-xs font-bold tabular-nums">
+          <span
+            className={`font-mono text-xs font-bold tabular-nums ${
+              teamBEliminated ? 'text-brand-red line-through' : ''
+            }`}
+          >
             {scoreB !== undefined ? scoreB : '-'}
           </span>
         </div>
@@ -973,7 +1196,15 @@ function MatchCardCompact({
 /**
  * Compact square emblem avatar with team initials
  */
-function TeamEmblem({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+function TeamEmblem({
+  name,
+  size = 'md',
+  isEliminated = false,
+}: {
+  name: string
+  size?: 'sm' | 'md' | 'lg'
+  isEliminated?: boolean
+}) {
   const initials = useMemo(() => {
     if (!name) return 'EK'
     const parts = name.trim().split(/\s+/)
@@ -985,7 +1216,11 @@ function TeamEmblem({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 
 
   return (
     <div
-      className={`flex ${dim} shrink-0 items-center justify-center border border-ink bg-surface font-display tracking-wider text-ink`}
+      className={`flex ${dim} shrink-0 items-center justify-center border font-display tracking-wider ${
+        isEliminated
+          ? 'border-brand-red bg-red-100 text-brand-red'
+          : 'border-ink bg-surface text-ink'
+      }`}
       title={name}
     >
       <span>{initials}</span>

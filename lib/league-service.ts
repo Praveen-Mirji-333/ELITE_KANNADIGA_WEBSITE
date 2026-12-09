@@ -4,6 +4,7 @@ import {
   supabase,
   fetchTournamentArchiveByTournamentId,
   fetchTournamentArchives,
+  fetchTournamentEliminations,
 } from './supabase'
 import type {
   LeagueMatchResult,
@@ -140,11 +141,18 @@ export async function fetchLeagueData(seasonId: string, tournamentId?: string): 
         return { success: false, error: 'This season belongs to a different tournament.' }
       }
 
+      const elimMap = await fetchTournamentEliminations(season.tournament_id)
+      const enrichedLiveTeams = liveTeams.map((team) => ({
+        ...team,
+        is_eliminated: Boolean(elimMap[team.registration_id]?.eliminated),
+        elimination_reason: elimMap[team.registration_id]?.reason,
+      }))
+
       return {
         success: true,
         data: {
           season,
-          teams: liveTeams,
+          teams: enrichedLiveTeams,
           pairings: (pairingsRes.data || []) as LeaguePairing[],
           results: (resultsRes.data || []) as LeagueMatchResult[],
         } as LeagueData,
@@ -166,11 +174,20 @@ export async function fetchLeagueData(seasonId: string, tournamentId?: string): 
       : null
 
     if (snap && snapSeason) {
+      const snapTourneyId = archive?.tournament_id || snapSeason.tournament_id || tournamentId || ''
+      const elimMap = snapTourneyId ? await fetchTournamentEliminations(snapTourneyId) : {}
+      const rawSnapTeams = (snap.teamsBySeason?.[seasonId] || []) as LeagueSeasonTeam[]
+      const enrichedSnapTeams = rawSnapTeams.map((team) => ({
+        ...team,
+        is_eliminated: Boolean(elimMap[team.registration_id]?.eliminated || team.is_eliminated),
+        elimination_reason: elimMap[team.registration_id]?.reason || team.elimination_reason,
+      }))
+
       return {
         success: true,
         data: {
           season: snapSeason as LeagueSeason,
-          teams: (snap.teamsBySeason?.[seasonId] || []) as LeagueSeasonTeam[],
+          teams: enrichedSnapTeams,
           pairings: (snap.pairingsBySeason?.[seasonId] || []) as LeaguePairing[],
           results: (snap.resultsBySeason?.[seasonId] || []) as LeagueMatchResult[],
         } as LeagueData,

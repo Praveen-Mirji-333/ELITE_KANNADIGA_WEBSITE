@@ -141,8 +141,12 @@ export default function TournamentsPage() {
   async function loadResults(t: Tournament) {
     setResultsTournament(t)
     const regs = await fetchTournamentRegistrationsForAdmin(t.id)
-    const verified = regs.filter((r) => r.result_verified || r.placement)
-    verified.sort((a, b) => (a.placement || 99) - (b.placement || 99))
+    const verified = regs.filter((r) => r.result_verified || r.placement || r.is_eliminated)
+    verified.sort((a, b) => {
+      const elimDiff = Number(Boolean(a.is_eliminated)) - Number(Boolean(b.is_eliminated))
+      if (elimDiff !== 0) return elimDiff
+      return (a.placement || 99) - (b.placement || 99)
+    })
     setResultsList(verified)
   }
 
@@ -202,7 +206,11 @@ export default function TournamentsPage() {
     }
 
     const regs = await fetchTournamentRegistrationsForAdmin(t.id)
-    regs.sort((a, b) => (a.placement || 99) - (b.placement || 99))
+    regs.sort((a, b) => {
+      const elimDiff = Number(Boolean(a.is_eliminated)) - Number(Boolean(b.is_eliminated))
+      if (elimDiff !== 0) return elimDiff
+      return (a.placement || 99) - (b.placement || 99)
+    })
     setViewResultsRegs(regs)
   }
 
@@ -540,46 +548,70 @@ export default function TournamentsPage() {
             </div>
           ) : (
             <div className="divide-y divide-rule border-b border-t-2 border-ink">
-              {resultsList.map((res, i) => {
-                const place = res.placement || i + 1
-                return (
-                  <div
-                    key={res.id}
-                    className="flex items-center justify-between gap-4 px-2 py-4 transition-colors hover:bg-surface sm:px-4"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
-                      <AntonBadge
-                        size="sm"
-                        variant={
-                          place === 1 ? 'red' : place === 2 ? 'cobalt' : place === 3 ? 'black' : 'surface'
-                        }
-                      >
-                        #{place}
-                      </AntonBadge>
-                      <UserAvatar
-                        src={
-                          avatarMap.get((res.captain_free_fire_uid || '').trim().toLowerCase()) ||
-                          avatarMap.get((res.captain_name || '').trim().toLowerCase())
-                        }
-                        name={res.captain_name}
-                        size="sm"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-base font-bold text-ink sm:text-lg">
-                          {res.team_name || res.captain_name || 'REGISTERED SQUAD'}
-                        </h3>
-                        <p className="truncate text-sm text-muted">Captain: {res.captain_name}</p>
+              {(() => {
+                let activePlace = 0
+                return resultsList.map((res) => {
+                  const isEliminated = Boolean(res.is_eliminated)
+                  const place = isEliminated ? 0 : ++activePlace
+                  return (
+                    <div
+                      key={res.id}
+                      className={`flex items-center justify-between gap-4 px-2 py-4 transition-colors sm:px-4 ${
+                        isEliminated
+                          ? 'border-l-4 border-l-brand-red bg-red-50/90'
+                          : 'hover:bg-surface'
+                      }`}
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-5">
+                        {isEliminated ? (
+                          <AntonBadge size="sm" variant="red">
+                            ELIM
+                          </AntonBadge>
+                        ) : (
+                          <AntonBadge
+                            size="sm"
+                            variant={
+                              place === 1 ? 'red' : place === 2 ? 'cobalt' : place === 3 ? 'black' : 'surface'
+                            }
+                          >
+                            #{place}
+                          </AntonBadge>
+                        )}
+                        <UserAvatar
+                          src={
+                            avatarMap.get((res.captain_free_fire_uid || '').trim().toLowerCase()) ||
+                            avatarMap.get((res.captain_name || '').trim().toLowerCase())
+                          }
+                          name={res.captain_name}
+                          size="sm"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <h3
+                            className={`truncate text-base font-bold sm:text-lg ${
+                              isEliminated ? 'text-brand-red line-through' : 'text-ink'
+                            }`}
+                          >
+                            {res.team_name || res.captain_name || 'REGISTERED SQUAD'}
+                          </h3>
+                          <p className="truncate text-sm text-muted">Captain: {res.captain_name}</p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <span className="font-mono text-sm font-bold text-ink sm:text-base">
+                          {res.kills} KILLS
+                        </span>
+                        {isEliminated ? (
+                          <span className="bg-brand-red px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                            Eliminated
+                          </span>
+                        ) : (
+                          <span className="hidden xs:inline-flex badge-cobalt">Verified</span>
+                        )}
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <span className="font-mono text-sm font-bold text-ink sm:text-base">
-                        {res.kills} KILLS
-                      </span>
-                      <span className="hidden xs:inline-flex badge-cobalt">Verified</span>
-                    </div>
-                  </div>
-                )
-              })}
+                  )
+                })
+              })()}
             </div>
           )}
         </section>
@@ -998,78 +1030,115 @@ export default function TournamentsPage() {
                   </div>
                 ) : (
                   <div className="max-h-80 divide-y divide-rule overflow-y-auto border border-ink bg-paper">
-                    {viewResultsRegs
-                      .filter((r) => {
-                        if (!resultsSearchQuery) return true
-                        const q = resultsSearchQuery.toLowerCase()
-                        return (
-                          (r.team_name && r.team_name.toLowerCase().includes(q)) ||
-                          (r.captain_name && r.captain_name.toLowerCase().includes(q)) ||
-                          (r.captain_free_fire_uid && r.captain_free_fire_uid.includes(q))
-                        )
-                      })
-                      .map((r, idx) => (
-                        <div key={r.id} className="flex flex-col justify-between gap-3 p-4 hover:bg-surface sm:flex-row sm:items-center">
-                          <div className="flex min-w-0 flex-1 items-start gap-3">
-                            <AntonBadge size="sm" variant="surface">
-                              #{r.placement || idx + 1}
-                            </AntonBadge>
-                            <div className="min-w-0 flex-1 space-y-2">
-                              <h5 className="truncate text-base font-bold text-ink">
-                                {r.team_name || r.captain_name}
-                              </h5>
-                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
-                                <div className="flex items-center gap-2 border border-rule bg-paper p-2 min-w-0">
-                                  <UserAvatar
-                                    src={
-                                      avatarMap.get((r.captain_free_fire_uid || '').trim().toLowerCase()) ||
-                                      avatarMap.get((r.captain_name || '').trim().toLowerCase())
-                                    }
-                                    name={r.captain_name}
-                                    size="xs"
-                                  />
-                                  <div className="min-w-0">
-                                    <span className="block truncate font-bold text-ink">
-                                      Leader: {r.captain_name}
-                                    </span>
-                                    <span className="block truncate font-mono text-muted">
-                                      UID: {r.captain_free_fire_uid || 'N/A'}
-                                    </span>
+                    {(() => {
+                      let activePlace = 0
+                      return viewResultsRegs
+                        .filter((r) => {
+                          if (!resultsSearchQuery) return true
+                          const q = resultsSearchQuery.toLowerCase()
+                          return (
+                            (r.team_name && r.team_name.toLowerCase().includes(q)) ||
+                            (r.captain_name && r.captain_name.toLowerCase().includes(q)) ||
+                            (r.captain_free_fire_uid && r.captain_free_fire_uid.includes(q))
+                          )
+                        })
+                        .map((r) => {
+                          const isEliminated = Boolean(r.is_eliminated)
+                          const displayPlace = isEliminated ? 0 : ++activePlace
+                          return (
+                            <div
+                              key={r.id}
+                              className={`flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center ${
+                                isEliminated
+                                  ? 'border-l-4 border-l-brand-red bg-red-50/90'
+                                  : 'hover:bg-surface'
+                              }`}
+                            >
+                              <div className="flex min-w-0 flex-1 items-start gap-3">
+                                {isEliminated ? (
+                                  <AntonBadge size="sm" variant="red">
+                                    ELIM
+                                  </AntonBadge>
+                                ) : (
+                                  <AntonBadge size="sm" variant="surface">
+                                    #{displayPlace}
+                                  </AntonBadge>
+                                )}
+                                <div className="min-w-0 flex-1 space-y-2">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h5
+                                      className={`truncate text-base font-bold ${
+                                        isEliminated ? 'text-brand-red line-through' : 'text-ink'
+                                      }`}
+                                    >
+                                      {r.team_name || r.captain_name}
+                                    </h5>
+                                    {isEliminated && (
+                                      <span className="bg-brand-red px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                                        Eliminated
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+                                    <div className="flex items-center gap-2 border border-rule bg-paper p-2 min-w-0">
+                                      <UserAvatar
+                                        src={
+                                          avatarMap.get((r.captain_free_fire_uid || '').trim().toLowerCase()) ||
+                                          avatarMap.get((r.captain_name || '').trim().toLowerCase())
+                                        }
+                                        name={r.captain_name}
+                                        size="xs"
+                                      />
+                                      <div className="min-w-0">
+                                        <span className="block truncate font-bold text-ink">
+                                          Leader: {r.captain_name}
+                                        </span>
+                                        <span className="block truncate font-mono text-muted">
+                                          UID: {r.captain_free_fire_uid || 'N/A'}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    {[0, 1, 2].map((pIdx) => (
+                                      <div key={pIdx} className="flex items-center gap-2 border border-rule bg-surface p-2 min-w-0">
+                                        <UserAvatar
+                                          src={
+                                            avatarMap.get((r.teammate_uids?.[pIdx] || '').trim().toLowerCase()) ||
+                                            avatarMap.get((r.teammate_names?.[pIdx] || '').trim().toLowerCase())
+                                          }
+                                          name={r.teammate_names?.[pIdx]}
+                                          size="xs"
+                                        />
+                                        <div className="min-w-0">
+                                          <span className="block truncate font-semibold text-ink">
+                                            {pIdx + 2}nd: {r.teammate_names?.[pIdx] || 'N/A'}
+                                          </span>
+                                          <span className="block truncate font-mono text-muted">
+                                            UID: {r.teammate_uids?.[pIdx] || 'N/A'}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    ))}
                                   </div>
                                 </div>
-                                {[0, 1, 2].map((pIdx) => (
-                                  <div key={pIdx} className="flex items-center gap-2 border border-rule bg-surface p-2 min-w-0">
-                                    <UserAvatar
-                                      src={
-                                        avatarMap.get((r.teammate_uids?.[pIdx] || '').trim().toLowerCase()) ||
-                                        avatarMap.get((r.teammate_names?.[pIdx] || '').trim().toLowerCase())
-                                      }
-                                      name={r.teammate_names?.[pIdx]}
-                                      size="xs"
-                                    />
-                                    <div className="min-w-0">
-                                      <span className="block truncate font-semibold text-ink">
-                                        {pIdx + 2}nd: {r.teammate_names?.[pIdx] || 'N/A'}
-                                      </span>
-                                      <span className="block truncate font-mono text-muted">
-                                        UID: {r.teammate_uids?.[pIdx] || 'N/A'}
-                                      </span>
-                                    </div>
-                                  </div>
-                                ))}
+                              </div>
+                              <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
+                                {r.kills && r.kills > 0 ? (
+                                  <span className="font-mono text-sm font-bold text-ink">
+                                    {r.kills} KILLS
+                                  </span>
+                                ) : null}
+                                {isEliminated ? (
+                                  <span className="bg-brand-red px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                                    Eliminated
+                                  </span>
+                                ) : (
+                                  <span className="badge-cobalt">Verified</span>
+                                )}
                               </div>
                             </div>
-                          </div>
-                          <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
-                            {r.kills && r.kills > 0 ? (
-                              <span className="font-mono text-sm font-bold text-ink">
-                                {r.kills} KILLS
-                              </span>
-                            ) : null}
-                            <span className="badge-cobalt">Verified</span>
-                          </div>
-                        </div>
-                      ))}
+                          )
+                        })
+                    })()}
                   </div>
                 )}
               </div>

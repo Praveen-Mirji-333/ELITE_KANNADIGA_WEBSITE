@@ -335,7 +335,7 @@ export function validatePairing(params: {
  * totals behind.
  */
 export function computeStandings(
-  teams: Pick<LeagueSeasonTeam, 'registration_id' | 'team_name'>[],
+  teams: Pick<LeagueSeasonTeam, 'registration_id' | 'team_name' | 'is_eliminated' | 'elimination_reason'>[],
   pairings: LeaguePairing[],
   results: LeagueMatchResult[],
   winPoints = 3
@@ -355,6 +355,8 @@ export function computeStandings(
       scoreAgainst: 0,
       diff: 0,
       rank: 0,
+      isEliminated: Boolean(team.is_eliminated),
+      eliminationReason: team.elimination_reason,
     })
   }
 
@@ -397,14 +399,11 @@ export function computeStandings(
   const standings = Array.from(table.values())
   for (const row of standings) row.diff = row.scoreFor - row.scoreAgainst
 
-  // Priority 1: Points (descending)
-  // Priority 2: Rounds Lost (ascending - team with MORE rounds lost stays at bottom)
-  // Priority 3: Goal/Score Diff (descending)
-  // Priority 4: Score For (descending)
-  // Priority 5: Total Wins (descending)
-  // Tie-break fallback: alphabetical by team name
+  // Eliminated teams drop below all active squads; remaining teams automatically
+  // re-arrange strictly by points -> fewer rounds lost -> diff -> score for -> wins -> name.
   standings.sort(
     (a, b) =>
+      Number(Boolean(a.isEliminated)) - Number(Boolean(b.isEliminated)) ||
       b.points - a.points ||
       a.roundsLost - b.roundsLost ||
       b.diff - a.diff ||
@@ -413,7 +412,11 @@ export function computeStandings(
       a.teamName.localeCompare(b.teamName)
   )
 
-  return standings.map((row, index) => ({ ...row, rank: index + 1 }))
+  let activeRank = 0
+  return standings.map((row) => ({
+    ...row,
+    rank: row.isEliminated ? 0 : ++activeRank,
+  }))
 }
 
 /** Round numbers that currently contain at least one pairing. */

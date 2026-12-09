@@ -41,6 +41,8 @@ import {
   RefreshCw,
   Swords,
   Archive,
+  Ban,
+  RotateCcw,
 } from 'lucide-react'
 import {
   HomeCard,
@@ -70,6 +72,7 @@ import {
   fetchTournamentRegistrationsForAdmin,
   registerTournamentTeam,
   deleteTournamentRegistration,
+  setTournamentTeamEliminated,
   saveMatchResults,
   updateTournamentTop3AndResults,
   fetchTournamentArchives,
@@ -1228,6 +1231,46 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
   const handleOpenEditReg = (reg: TournamentRegistration) => {
     setEditingReg(reg)
+  }
+
+  const handleToggleEliminateReg = async (reg: TournamentRegistration, fallbackTourneyId?: string) => {
+    const tourneyId = reg.tournament_id || fallbackTourneyId || selectedTourneyId || finishingTourney?.id || ''
+    if (!tourneyId) return
+    const teamLabel = reg.team_name || reg.captain_name || 'this team'
+    const nextElim = !reg.is_eliminated
+
+    if (
+      !confirm(
+        nextElim
+          ? `Eliminate "${teamLabel}" from the tournament for violating rules?\n\nThis team will be marked ELIMINATED in red across the website and remaining teams will automatically re-arrange in the points table.`
+          : `Restore "${teamLabel}" back to active competition?`
+      )
+    ) {
+      return
+    }
+
+    const res = await setTournamentTeamEliminated({
+      tournamentId: tourneyId,
+      registrationId: reg.id,
+      eliminated: nextElim,
+      reason: 'Rule violation',
+    })
+
+    if (res.success) {
+      showNotification(
+        nextElim
+          ? `"${teamLabel}" eliminated — remaining teams automatically re-arranged.`
+          : `"${teamLabel}" restored to active competition.`
+      )
+      const regs = await fetchTournamentRegistrationsForAdmin(tourneyId)
+      setSelectedTourneyRegs(regs)
+      if (finishingTourney?.id === tourneyId) {
+        setFinishRegs(regs)
+      }
+      loadAllAdminData()
+    } else {
+      showNotification(res.error || 'Failed to update elimination status.', 'error')
+    }
   }
 
   const handleEditedRegSaved = async (
@@ -4707,34 +4750,79 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           r.teammate_uids.some((u) => u && u.toLowerCase().includes(q)))
                       )
                     })
-                    .map(({ r, originalIdx: i }) => (
-                    <div key={r.id || i} className="space-y-3 border border-ink bg-paper p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-                        <span className="min-w-0 truncate font-sans text-base font-bold text-ink">
-                          #{i + 1} {r.team_name || r.captain_name}
-                        </span>
-                        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                          <span className="badge badge-brand">
-                            {r.registration_status || 'CONFIRMED'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditReg(r)}
-                            className="btn-secondary btn-sm !min-h-7 !px-2 !text-[10px]"
-                            title="Edit Team Name, Players & UIDs"
+                    .map(({ r, originalIdx: i }) => {
+                      const isElim = Boolean(r.is_eliminated)
+                      return (
+                        <div
+                          key={r.id || i}
+                          className={`space-y-3 border p-4 ${
+                            isElim
+                              ? 'border-2 border-brand-red bg-red-50/90'
+                              : 'border-ink bg-paper'
+                          }`}
+                        >
+                          <div
+                            className={`flex flex-wrap items-center justify-between gap-2 border-b pb-2 ${
+                              isElim ? 'border-brand-red/30' : 'border-rule'
+                            }`}
                           >
-                            <Edit2 size={11} /> Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteReg(r.id, r.tournament_id)}
-                            className="btn-danger btn-sm !min-h-7 !px-2 !text-[10px]"
-                            title="Delete Registered Team"
-                          >
-                            <Trash2 size={11} /> Delete
-                          </button>
-                        </div>
-                      </div>
+                            <span
+                              className={`min-w-0 truncate font-sans text-base font-bold ${
+                                isElim ? 'text-brand-red line-through' : 'text-ink'
+                              }`}
+                            >
+                              #{i + 1} {r.team_name || r.captain_name}
+                            </span>
+                            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                              {isElim ? (
+                                <span className="bg-brand-red px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
+                                  Eliminated
+                                </span>
+                              ) : (
+                                <span className="badge badge-brand">
+                                  {r.registration_status || 'CONFIRMED'}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleEliminateReg(r, selectedTourneyId)}
+                                className={`btn-sm !min-h-7 !px-2 !text-[10px] ${
+                                  isElim ? 'btn-secondary' : 'btn-danger'
+                                }`}
+                                title={
+                                  isElim
+                                    ? 'Restore team to active competition'
+                                    : 'Eliminate team for rule violation (re-arranges points table)'
+                                }
+                              >
+                                {isElim ? (
+                                  <>
+                                    <RotateCcw size={11} /> Restore
+                                  </>
+                                ) : (
+                                  <>
+                                    <Ban size={11} /> Eliminate
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditReg(r)}
+                                className="btn-secondary btn-sm !min-h-7 !px-2 !text-[10px]"
+                                title="Edit Team Name, Players & UIDs"
+                              >
+                                <Edit2 size={11} /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteReg(r.id, r.tournament_id)}
+                                className="btn-danger btn-sm !min-h-7 !px-2 !text-[10px]"
+                                title="Delete Registered Team"
+                              >
+                                <Trash2 size={11} /> Delete
+                              </button>
+                            </div>
+                          </div>
 
                       <div className="space-y-1.5 border border-rule bg-surface p-3 text-xs">
                         <div className="flex items-center justify-between text-xs">
@@ -4778,7 +4866,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         </div>
                       </div>
                     </div>
-                  ))}
+                  )
+                    })}
                 </div>
               )}
             </div>
