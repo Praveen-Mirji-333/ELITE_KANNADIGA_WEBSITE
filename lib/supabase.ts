@@ -15,11 +15,13 @@ import type {
   QnAQuestion,
   CommunityClip,
   HomeCard,
+  HomeBanner,
   LeaderboardSection,
   TopTeamDetail,
 } from './types'
 import type { PlayoffBracketData, PlayoffParticipant } from './playoff-types'
 import { canMemberChallengeTarget } from './guild-challenges'
+import { toSeasonSlug } from './utils'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseKey =
@@ -4997,6 +4999,475 @@ export async function adminClearForgottenCredentials(): Promise<{
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to clear forgotten credentials.' }
   }
+}
+
+// ==========================================
+// HOME BANNERS & 'banners' STORAGE BUCKET
+// ==========================================
+
+const HOME_BANNERS_BUCKET = 'banners'
+const HOME_BANNERS_SETTINGS_KEY = 'home_banners_data'
+const HOME_BANNERS_ENABLED_KEY = 'home_banners_enabled'
+const HOME_BANNERS_SHOW_MOBILE_KEY = 'home_banners_show_mobile'
+const HOME_BANNERS_SHOW_DESKTOP_KEY = 'home_banners_show_desktop'
+const HOME_BANNERS_INTERVAL_KEY = 'home_banners_interval_ms'
+
+let homeBannersTableAvailable: boolean | null = null
+
+function dispatchHomeBannersUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('home_banners_updated'))
+    window.dispatchEvent(new CustomEvent('site_settings_updated'))
+  }
+}
+
+async function hasHomeBannersTable(forceRefresh = false): Promise<boolean> {
+  if (!forceRefresh && homeBannersTableAvailable !== null) {
+    return homeBannersTableAvailable
+  }
+  try {
+    const { error } = await supabase
+      .from('home_banners')
+      .select('id', { head: true, count: 'exact' })
+
+    if (error && isMissingRelationError(error)) {
+      homeBannersTableAvailable = false
+      return false
+    }
+    homeBannersTableAvailable = !error
+    return !error
+  } catch {
+    homeBannersTableAvailable = false
+    return false
+  }
+}
+
+export async function checkHomeBannersSetup(): Promise<{
+  bucketReady: boolean
+  tableReady: boolean
+  bucketError?: string
+}> {
+  const tableReady = await hasHomeBannersTable(true)
+  let bucketReady = false
+  let bucketError: string | undefined
+
+  try {
+    const { error } = await supabase.storage.from(HOME_BANNERS_BUCKET).list('home', { limit: 1 })
+    if (!error) {
+      bucketReady = true
+    } else {
+      bucketError = error.message
+    }
+  } catch (err: any) {
+    bucketError = err?.message || 'Unable to reach banners storage bucket.'
+  }
+
+  return { bucketReady, tableReady, bucketError }
+}
+
+function extractBannersStoragePath(publicUrl?: string | null): string | null {
+  if (!publicUrl) return null
+  const marker = `/storage/v1/object/public/${HOME_BANNERS_BUCKET}/`
+  const idx = publicUrl.indexOf(marker)
+  if (idx === -1) return null
+  const rawPath = publicUrl.slice(idx + marker.length).split('?')[0]
+  return rawPath ? decodeURIComponent(rawPath) : null
+}
+
+export async function deleteHomeBannerStorageFile(publicUrl?: string | null): Promise<void> {
+  const storagePath = extractBannersStoragePath(publicUrl)
+  if (!storagePath) return
+  try {
+    await supabase.storage.from(HOME_BANNERS_BUCKET).remove([storagePath])
+  } catch {
+    // Non-fatal cleanup
+  }
+}
+
+export async function uploadHomeBannerImage(
+  file: File,
+  variant: 'desktop' | 'mobile' = 'desktop'
+): Promise<{
+  success: boolean
+  url?: string
+  needsSqlMigration?: boolean
+  error?: string
+}> {
+  try {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+    if (file.type && !allowedTypes.includes(file.type)) {
+      return {
+        success: false,
+        error: 'Unsupported format. Please upload a JPG, PNG, WebP, or AVIF image.',
+      }
+    }
+
+    const maxBytes = 10 * 1024 * 1024
+    if (file.size > maxBytes) {
+      return { success: false, error: 'Banner image must be under 10 MB.' }
+    }
+
+    const rawExt = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+    const cleanExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg'
+    const storagePath = `home/${variant}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${cleanExt}`
+
+    const { data, error } = await supabase.storage
+      .from(HOME_BANNERS_BUCKET)
+      .upload(storagePath, file, {
+        contentType: file.type || 'image/jpeg',
+        cacheControl: '3600',
+        upsert: true,
+      })
+
+    if (error) {
+      const msg = String(error.message || '')
+      const lower = msg.toLowerCase()
+      const missingBucket =
+        lower.includes('bucket not found') ||
+        lower.includes('not found') ||
+        lower.includes('does not exist')
+      return {
+        success: false,
+        needsSqlMigration: missingBucket,
+        error: missingBucket
+          ? "Supabase 'banners' storage bucket not found. Run supabase/home_banners_migration.sql in your Supabase SQL Editor first."
+          : msg || 'Failed to upload banner image.',
+      }
+    }
+
+    if (data) {
+      const { data: urlData } = supabase.storage
+        .from(HOME_BANNERS_BUCKET)
+        .getPublicUrl(storagePath)
+      if (urlData?.publicUrl) {
+        return { success: true, url: urlData.publicUrl }
+      }
+    }
+
+    return { success: false, error: 'Upload completed but public URL could not be resolved.' }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to upload banner image.' }
+  }
+}
+
+export async function fetchHomeBannersConfig(): Promise<{
+  enabled: boolean
+  showMobile: boolean
+  showDesktop: boolean
+  intervalMs: number
+}> {
+  try {
+    const [enabled, showMobile, showDesktop, intervalText] = await Promise.all([
+      fetchSiteSetting(HOME_BANNERS_ENABLED_KEY, 'true'),
+      fetchSiteSetting(HOME_BANNERS_SHOW_MOBILE_KEY, 'true'),
+      fetchSiteSetting(HOME_BANNERS_SHOW_DESKTOP_KEY, 'true'),
+      fetchSiteSettingText(HOME_BANNERS_INTERVAL_KEY, '2000'),
+    ])
+    const parsedInterval = Number(intervalText)
+    const intervalMs =
+      Number.isFinite(parsedInterval) && (parsedInterval === 0 || parsedInterval >= 2000)
+        ? parsedInterval
+        : 2000
+    return { enabled, showMobile, showDesktop, intervalMs }
+  } catch {
+    return { enabled: true, showMobile: true, showDesktop: true, intervalMs: 2000 }
+  }
+}
+
+export async function updateHomeBannersConfig(config: {
+  enabled?: boolean
+  showMobile?: boolean
+  showDesktop?: boolean
+  intervalMs?: number
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (typeof config.enabled === 'boolean') {
+      const res = await updateSiteSetting(HOME_BANNERS_ENABLED_KEY, config.enabled)
+      if (!res.success) return res
+    }
+    if (typeof config.showMobile === 'boolean') {
+      const res = await updateSiteSetting(HOME_BANNERS_SHOW_MOBILE_KEY, config.showMobile)
+      if (!res.success) return res
+    }
+    if (typeof config.showDesktop === 'boolean') {
+      const res = await updateSiteSetting(HOME_BANNERS_SHOW_DESKTOP_KEY, config.showDesktop)
+      if (!res.success) return res
+    }
+    if (typeof config.intervalMs === 'number') {
+      const res = await updateSiteSetting(HOME_BANNERS_INTERVAL_KEY, String(config.intervalMs))
+      if (!res.success) return res
+    }
+    dispatchHomeBannersUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update banner settings.' }
+  }
+}
+
+export async function fetchHomeBanners(includeInactive = false): Promise<HomeBanner[]> {
+  try {
+    if (await hasHomeBannersTable()) {
+      let query = supabase
+        .from('home_banners')
+        .select('*')
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: false })
+
+      if (!includeInactive) {
+        query = query.eq('is_active', true)
+      }
+
+      const { data, error } = await query
+      if (!error && Array.isArray(data)) {
+        return data as HomeBanner[]
+      }
+      if (error && isMissingRelationError(error)) {
+        homeBannersTableAvailable = false
+      }
+    }
+
+    const fallbackList = await fetchSiteSettingJson<HomeBanner[]>(HOME_BANNERS_SETTINGS_KEY, [])
+    const safeList = Array.isArray(fallbackList) ? fallbackList : []
+    const filtered = includeInactive ? safeList : safeList.filter((b) => b.is_active !== false)
+    return [...filtered].sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+  } catch {
+    return []
+  }
+}
+
+export async function upsertHomeBanner(
+  banner: Partial<HomeBanner>
+): Promise<{ success: boolean; data?: HomeBanner; usedFallback?: boolean; error?: string }> {
+  try {
+    const now = new Date().toISOString()
+    const cleanPayload = {
+      title: (banner.title || '').trim() || 'Home Banner',
+      subtitle: (banner.subtitle || '').trim(),
+      badge_text: (banner.badge_text || '').trim(),
+      image_url: (banner.image_url || '').trim(),
+      mobile_image_url: (banner.mobile_image_url || '').trim() || null,
+      image_width: banner.image_width ?? null,
+      image_height: banner.image_height ?? null,
+      link_url: (banner.link_url || '').trim(),
+      cta_label: (banner.cta_label || '').trim(),
+      show_caption_bar: Boolean(banner.show_caption_bar),
+      display_order: typeof banner.display_order === 'number' ? banner.display_order : 1,
+      is_active: banner.is_active !== false,
+      show_on_mobile: banner.show_on_mobile !== false,
+      show_on_desktop: banner.show_on_desktop !== false,
+      updated_at: now,
+    }
+
+    if (!cleanPayload.image_url) {
+      return { success: false, error: 'Banner image is required.' }
+    }
+
+    if (await hasHomeBannersTable()) {
+      if (banner.id) {
+        const { data, error } = await supabase
+          .from('home_banners')
+          .update(cleanPayload)
+          .eq('id', banner.id)
+          .select()
+          .single()
+
+        if (!error && data) {
+          dispatchHomeBannersUpdated()
+          return { success: true, data: data as HomeBanner }
+        }
+        if (error && !isMissingRelationError(error)) {
+          return { success: false, error: error.message }
+        }
+        homeBannersTableAvailable = false
+      } else {
+        const { data, error } = await supabase
+          .from('home_banners')
+          .insert([{ ...cleanPayload, created_at: now }])
+          .select()
+          .single()
+
+        if (!error && data) {
+          dispatchHomeBannersUpdated()
+          return { success: true, data: data as HomeBanner }
+        }
+        if (error && !isMissingRelationError(error)) {
+          return { success: false, error: error.message }
+        }
+        homeBannersTableAvailable = false
+      }
+    }
+
+    // Fallback to site_settings JSON store
+    const currentList = await fetchSiteSettingJson<HomeBanner[]>(HOME_BANNERS_SETTINGS_KEY, [])
+    const safeList = Array.isArray(currentList) ? [...currentList] : []
+
+    let savedRecord: HomeBanner
+    if (banner.id) {
+      const idx = safeList.findIndex((item) => item.id === banner.id)
+      savedRecord = {
+        ...(idx >= 0 ? safeList[idx] : { id: banner.id, created_at: now }),
+        ...cleanPayload,
+        id: banner.id,
+        mobile_image_url: cleanPayload.mobile_image_url || undefined,
+      }
+      if (idx >= 0) safeList[idx] = savedRecord
+      else safeList.push(savedRecord)
+    } else {
+      const generatedId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `banner_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+      savedRecord = {
+        ...cleanPayload,
+        id: generatedId,
+        mobile_image_url: cleanPayload.mobile_image_url || undefined,
+        created_at: now,
+      }
+      safeList.push(savedRecord)
+    }
+
+    const res = await updateSiteSettingJson(HOME_BANNERS_SETTINGS_KEY, safeList)
+    if (!res.success) return { success: false, error: res.error || 'Failed to save banner.' }
+
+    dispatchHomeBannersUpdated()
+    return { success: true, data: savedRecord, usedFallback: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save banner.' }
+  }
+}
+
+export async function deleteHomeBanner(
+  banner: HomeBanner
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (await hasHomeBannersTable()) {
+      const { error } = await supabase.from('home_banners').delete().eq('id', banner.id)
+      if (error && !isMissingRelationError(error)) {
+        return { success: false, error: error.message }
+      }
+      if (!error) {
+        await Promise.all([
+          deleteHomeBannerStorageFile(banner.image_url),
+          deleteHomeBannerStorageFile(banner.mobile_image_url),
+        ])
+        dispatchHomeBannersUpdated()
+        return { success: true }
+      }
+      homeBannersTableAvailable = false
+    }
+
+    const currentList = await fetchSiteSettingJson<HomeBanner[]>(HOME_BANNERS_SETTINGS_KEY, [])
+    const safeList = (Array.isArray(currentList) ? currentList : []).filter(
+      (b) => b.id !== banner.id
+    )
+    const res = await updateSiteSettingJson(HOME_BANNERS_SETTINGS_KEY, safeList)
+    if (!res.success) return { success: false, error: res.error || 'Failed to delete banner.' }
+
+    await Promise.all([
+      deleteHomeBannerStorageFile(banner.image_url),
+      deleteHomeBannerStorageFile(banner.mobile_image_url),
+    ])
+    dispatchHomeBannersUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to delete banner.' }
+  }
+}
+
+export async function reorderHomeBanners(
+  orderedBanners: HomeBanner[]
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const now = new Date().toISOString()
+    if (await hasHomeBannersTable()) {
+      for (let i = 0; i < orderedBanners.length; i++) {
+        const b = orderedBanners[i]
+        const { error } = await supabase
+          .from('home_banners')
+          .update({ display_order: i + 1, updated_at: now })
+          .eq('id', b.id)
+
+        if (error) {
+          if (isMissingRelationError(error)) {
+            homeBannersTableAvailable = false
+            break
+          }
+          return { success: false, error: error.message }
+        }
+      }
+      if (homeBannersTableAvailable !== false) {
+        dispatchHomeBannersUpdated()
+        return { success: true }
+      }
+    }
+
+    const updated = orderedBanners.map((b, idx) => ({
+      ...b,
+      display_order: idx + 1,
+      updated_at: now,
+    }))
+    const res = await updateSiteSettingJson(HOME_BANNERS_SETTINGS_KEY, updated)
+    if (!res.success) return { success: false, error: res.error || 'Failed to reorder banners.' }
+
+    dispatchHomeBannersUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to reorder banners.' }
+  }
+}
+
+export async function fetchCompletedSeasons(): Promise<Tournament[]> {
+  const tournaments = await fetchTournaments()
+  return tournaments.filter(
+    (t) => t.status === 'completed' || (Array.isArray(t.top_3_teams) && t.top_3_teams.length > 0)
+  )
+}
+
+export async function fetchSeasonWinnerBySlug(slugOrId: string): Promise<{
+  season: Tournament | null
+  linkedBanner: HomeBanner | null
+  allSeasons: Tournament[]
+}> {
+  const target = decodeURIComponent(slugOrId || '').trim().toLowerCase()
+  const [tournaments, banners] = await Promise.all([
+    fetchTournaments(),
+    fetchHomeBanners(false),
+  ])
+
+  const allSeasons = tournaments.filter(
+    (t) => t.status === 'completed' || (Array.isArray(t.top_3_teams) && t.top_3_teams.length > 0)
+  )
+
+  if (!target) {
+    return { season: null, linkedBanner: null, allSeasons }
+  }
+
+  const season =
+    tournaments.find((t) => {
+      const idMatch = t.id.toLowerCase() === target
+      const slugMatch = (t.slug || '').toLowerCase() === target
+      const titleSlug = toSeasonSlug(t.title || '')
+      const titleMatch = titleSlug === target
+      const slugPrefixMatch = Boolean(t.slug) && t.slug.toLowerCase().startsWith(`${target}-`)
+      return idMatch || slugMatch || titleMatch || slugPrefixMatch
+    }) || null
+
+  let linkedBanner: HomeBanner | null = null
+  if (season) {
+    const candidatePaths = new Set([
+      `/seasons/${target}`,
+      `/seasons/${toSeasonSlug(season.title || '')}`,
+      season.slug ? `/seasons/${season.slug.toLowerCase()}` : '',
+      `/seasons/${season.id.toLowerCase()}`,
+    ])
+    linkedBanner =
+      banners.find((b) => {
+        const link = (b.link_url || '').trim().toLowerCase().replace(/\/+$/, '')
+        return link && candidatePaths.has(link)
+      }) || null
+  }
+
+  return { season, linkedBanner, allSeasons }
 }
 
 

@@ -17,6 +17,7 @@ import { SitePage } from '../components/layout/SitePage'
 import { SectionHeader } from '../components/layout/SectionHeader'
 import { AntonBadge, CategoryMarker, ChapterRule } from '../components/ui/editorial'
 import { HeroShowcase, type HeroSlide } from '../components/home/HeroShowcase'
+import { HomeBannerCarousel } from '../components/home/HomeBannerCarousel'
 import {
   fetchEliteArmyGuild,
   fetchRankings,
@@ -329,6 +330,11 @@ export default function HomePage() {
   return (
     <SitePage>
       {/* ============================================================
+          TOP HOME BANNERS — CMS-managed 2:1 responsive carousel
+          ============================================================ */}
+      <HomeBannerCarousel />
+
+      {/* ============================================================
           HERO SECTION — Strict design.md typography + sculpted showcase frame
           ============================================================ */}
       <section className="pb-14 pt-2 sm:pb-20 sm:pt-6">
@@ -373,7 +379,7 @@ export default function HomePage() {
             </div>
 
             {/* Right column: Layered polygon-clipped parent container */}
-            <HeroShowcase slides={mascotSlides} intervalMs={3000} />
+            <HeroShowcase slides={mascotSlides} intervalMs={2000} />
           </div>
         </div>
       </section>
