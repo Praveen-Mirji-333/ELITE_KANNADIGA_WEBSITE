@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
@@ -20,30 +20,14 @@ import { HeroShowcase, type HeroSlide } from '../components/home/HeroShowcase'
 import { HomeBannerCarousel } from '../components/home/HomeBannerCarousel'
 import {
   fetchEliteArmyGuild,
+  fetchHeroShowcaseConfig,
+  fetchHeroShowcaseSlides,
   fetchRankings,
   fetchTournaments,
   LeaderboardPlayer,
   trackPageVisit,
 } from '../lib/supabase'
 import type { Guild, GuildMember, Tournament } from '../lib/types'
-
-const mascotSlides: HeroSlide[] = [
-  {
-    id: 1,
-    image: '/images/hero-slide-1.jpg',
-    title: 'ELITE ಕನ್ನಡಿಗ — Guild Showcase',
-  },
-  {
-    id: 2,
-    image: '/images/hero-slide-2.jpg',
-    title: 'ELITE ARMY — Official Guild Squad',
-  },
-  {
-    id: 3,
-    image: '/images/hero-slide-3.jpg',
-    title: 'ELITE ಕನ್ನಡಿಗ — Championship Arena',
-  },
-]
 
 type ArenaCardWatermark = 'crown' | 'trophy' | 'badge'
 
@@ -216,9 +200,34 @@ export default function HomePage() {
   })
   const [tournamentSearch, setTournamentSearch] = useState('')
   const [selectedFormat, setSelectedFormat] = useState('ALL')
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([])
+  const [heroIntervalMs, setHeroIntervalMs] = useState(2000)
+  const [heroSlidesLoaded, setHeroSlidesLoaded] = useState(false)
+
+  const loadHeroSlides = useCallback(async () => {
+    try {
+      const [slidesData, config] = await Promise.all([
+        fetchHeroShowcaseSlides(false),
+        fetchHeroShowcaseConfig(),
+      ])
+      setHeroSlides(
+        slidesData.map((s) => ({
+          id: s.id,
+          image: s.image_url,
+          title: s.title || 'ELITE ಕನ್ನಡಿಗ — Showcase',
+        }))
+      )
+      setHeroIntervalMs(config.intervalMs)
+    } catch {
+      // Keep empty slides on error (no hardcoded fallback)
+    } finally {
+      setHeroSlidesLoaded(true)
+    }
+  }, [])
 
   useEffect(() => {
     trackPageVisit(false)
+    loadHeroSlides()
     async function loadData() {
       try {
         const [fetchedTournaments, fetchedRankings, fetchedGuild] = await Promise.all([
@@ -239,7 +248,18 @@ export default function HomePage() {
       }
     }
     loadData()
-  }, [])
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('hero_showcase_updated', loadHeroSlides)
+      window.addEventListener('site_settings_updated', loadHeroSlides)
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('hero_showcase_updated', loadHeroSlides)
+        window.removeEventListener('site_settings_updated', loadHeroSlides)
+      }
+    }
+  }, [loadHeroSlides])
 
   const handleNavCardClick = (card: (typeof navCards)[0]) => {
     if (card.action === 'dashboard') {
@@ -379,7 +399,11 @@ export default function HomePage() {
             </div>
 
             {/* Right column: Layered polygon-clipped parent container */}
-            <HeroShowcase slides={mascotSlides} intervalMs={2000} />
+            <HeroShowcase
+              slides={heroSlides}
+              intervalMs={heroIntervalMs}
+              loading={!heroSlidesLoaded}
+            />
           </div>
         </div>
       </section>
