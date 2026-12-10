@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 
 export interface HeroSlide {
-  id: number
+  id: string | number
   image: string
   title: string
 }
@@ -11,16 +11,18 @@ export interface HeroSlide {
 interface HeroShowcaseProps {
   slides: HeroSlide[]
   intervalMs?: number
+  loading?: boolean
 }
 
 /**
- * Parent-masked sculpted showcase carousel for the Home Hero.
- * Clips the horizontal sliding track cleanly inside the slanted-left + stepped-bottom
- * SVG silhouette and loops continuously every 3 seconds.
+ * Rectangular 4:3 showcase carousel for the Home Hero.
+ * Clips the horizontal sliding track cleanly inside a sharp 4:3 frame
+ * and loops continuously across all admin-uploaded slides.
  */
 export function HeroShowcase({
   slides,
-  intervalMs = 3000,
+  intervalMs = 2000,
+  loading = false,
 }: HeroShowcaseProps) {
   const [trackIndex, setTrackIndex] = useState(0)
   const [isAnimating, setIsAnimating] = useState(true)
@@ -30,7 +32,11 @@ export function HeroShowcase({
   const activeSlideIndex = slideCount > 0 ? trackIndex % slideCount : 0
 
   useEffect(() => {
-    if (slideCount <= 1) return
+    setTrackIndex((prev) => (slideCount === 0 || prev >= slideCount ? 0 : prev))
+  }, [slideCount])
+
+  useEffect(() => {
+    if (slideCount <= 1 || intervalMs <= 0) return
 
     const timer = window.setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return
@@ -77,14 +83,30 @@ export function HeroShowcase({
 
   return (
     <div className="min-w-0">
-      <div className="hero-sculpted-shadow">
-        <div className="hero-sculpted-mask aspect-[4/3] w-full">
+      <div className="relative aspect-[4/3] w-full overflow-hidden border border-ink bg-ink">
+        {slideCount === 0 ? (
+          <div className="flex h-full w-full flex-col items-center justify-center bg-ink px-6 text-center text-paper">
+            {loading ? (
+              <div className="h-full w-full animate-pulse bg-ink/80" />
+            ) : (
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-red">
+                  ELITE ಕನ್ನಡಿಗ
+                </p>
+                <p className="text-sm font-bold text-paper/75">
+                  Upload showcase images in Admin → Home CMS
+                </p>
+              </div>
+            )}
+          </div>
+        ) : (
           <div
             onTransitionEnd={handleTransitionEnd}
-            className={`flex h-full w-full ${isAnimating
-              ? 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
-              : ''
-              }`}
+            className={`flex h-full w-full ${
+              isAnimating
+                ? 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                : ''
+            }`}
             style={{ transform: `translate3d(-${trackIndex * 100}%, 0, 0)` }}
           >
             {loopSlides.map((slide, index) => (
@@ -98,26 +120,29 @@ export function HeroShowcase({
               </div>
             ))}
           </div>
-        </div>
+        )}
       </div>
 
       {/* Centered passive carousel progress indicators */}
-      <div
-        className="mt-3 flex items-center justify-center gap-1.5"
-        aria-label="Hero showcase progress"
-      >
-        {slides.map((slide, index) => {
-          const isActive = activeSlideIndex === index
-          return (
-            <span
-              key={slide.id}
-              className={`h-[4px] rounded-full transition-all duration-300 ${isActive ? 'w-6 bg-brand-red' : 'w-3.5 bg-[#D4D4D8]'
+      {slideCount > 0 && (
+        <div
+          className="mt-3 flex flex-wrap items-center justify-center gap-1.5"
+          aria-label="Hero showcase progress"
+        >
+          {slides.map((slide, index) => {
+            const isActive = activeSlideIndex === index
+            return (
+              <span
+                key={slide.id}
+                className={`h-[4px] rounded-full transition-all duration-300 ${
+                  isActive ? 'w-6 bg-brand-red' : 'w-3.5 bg-[#D4D4D8]'
                 }`}
-              aria-hidden="true"
-            />
-          )
-        })}
-      </div>
+                aria-hidden="true"
+              />
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

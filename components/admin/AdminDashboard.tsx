@@ -131,6 +131,7 @@ import { UserAvatar } from '../ui/UserAvatar'
 import { AnnouncementsTab } from './announcements/AnnouncementsTab'
 import { EditRegistrationModal } from './EditRegistrationModal'
 import { HomeBannersManager } from './HomeBannersManager'
+import { HeroShowcaseManager } from './HeroShowcaseManager'
 
 interface AdminDashboardProps {
   isOpen: boolean
@@ -2120,7 +2121,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               {/* Section 1: Home Top Banners */}
               <HomeBannersManager onNotify={showNotification} />
 
-              {/* Section 2: Home Cards & Stats */}
+              {/* Section 2: Hero Showcase Carousel (Right-side sculpted frame) */}
+              <HeroShowcaseManager onNotify={showNotification} />
+
+              {/* Section 3: Home Cards & Stats */}
               <div className="space-y-6 border-t-2 border-ink pt-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-sans text-sm font-bold uppercase tracking-[0.12em] text-ink">

@@ -16,6 +16,7 @@ import type {
   CommunityClip,
   HomeCard,
   HomeBanner,
+  HeroShowcaseSlide,
   LeaderboardSection,
   TopTeamDetail,
 } from './types'
@@ -5469,6 +5470,397 @@ export async function fetchSeasonWinnerBySlug(slugOrId: string): Promise<{
 
   return { season, linkedBanner, allSeasons }
 }
+
+// ==========================================
+// HERO SHOWCASE CAROUSEL SLIDES & CONFIG
+// ==========================================
+
+const HERO_SHOWCASE_SETTINGS_KEY = 'hero_showcase_slides_data'
+const HERO_SHOWCASE_INTERVAL_KEY = 'hero_showcase_interval_ms'
+
+let heroShowcaseTableAvailable: boolean | null = null
+
+function dispatchHeroShowcaseUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('hero_showcase_updated'))
+    window.dispatchEvent(new CustomEvent('site_settings_updated'))
+  }
+}
+
+async function hasHeroShowcaseTable(forceRefresh = false): Promise<boolean> {
+  if (!forceRefresh && heroShowcaseTableAvailable !== null) {
+    return heroShowcaseTableAvailable
+  }
+  try {
+    const { error } = await supabase
+      .from('hero_showcase_slides')
+      .select('id', { head: true, count: 'exact' })
+
+    if (error && isMissingRelationError(error)) {
+      heroShowcaseTableAvailable = false
+      return false
+    }
+    heroShowcaseTableAvailable = !error
+    return !error
+  } catch {
+    heroShowcaseTableAvailable = false
+    return false
+  }
+}
+
+export async function checkHeroShowcaseSetup(): Promise<{
+  bucketReady: boolean
+  tableReady: boolean
+  bucketError?: string
+}> {
+  const tableReady = await hasHeroShowcaseTable(true)
+  let bucketReady = false
+  let bucketError: string | undefined
+
+  try {
+    const { error } = await supabase.storage
+      .from(HOME_BANNERS_BUCKET)
+      .list('hero-showcase', { limit: 1 })
+    if (!error) {
+      bucketReady = true
+    } else {
+      bucketError = error.message
+    }
+  } catch (err: any) {
+    bucketError = err?.message || 'Unable to reach banners storage bucket.'
+  }
+
+  return { bucketReady, tableReady, bucketError }
+}
+
+export async function uploadHeroShowcaseImage(file: File): Promise<{
+  success: boolean
+  url?: string
+  needsSqlMigration?: boolean
+  error?: string
+}> {
+  try {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+    if (file.type && !allowedTypes.includes(file.type)) {
+      return {
+        success: false,
+        error: 'Unsupported format. Please upload a JPG, PNG, WebP, or AVIF image.',
+      }
+    }
+
+    const maxBytes = 10 * 1024 * 1024
+    if (file.size > maxBytes) {
+      return { success: false, error: 'Slide image must be under 10 MB.' }
+    }
+
+    const rawExt = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+    const cleanExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg'
+    const storagePath = `hero-showcase/slide_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${cleanExt}`
+
+    const { data, error } = await supabase.storage
+      .from(HOME_BANNERS_BUCKET)
+      .upload(storagePath, file, {
+        contentType: file.type || 'image/jpeg',
+        cacheControl: '3600',
+        upsert: true,
+      })
+
+    if (error) {
+      const msg = String(error.message || '')
+      const lower = msg.toLowerCase()
+      const missingBucket =
+        lower.includes('bucket not found') ||
+        lower.includes('not found') ||
+        lower.includes('does not exist')
+      return {
+        success: false,
+        needsSqlMigration: missingBucket,
+        error: missingBucket
+          ? "Supabase 'banners' storage bucket not found. Run supabase/hero_showcase_migration.sql in your Supabase SQL Editor first."
+          : msg || 'Failed to upload slide image.',
+      }
+    }
+
+    if (data) {
+      const { data: urlData } = supabase.storage
+        .from(HOME_BANNERS_BUCKET)
+        .getPublicUrl(storagePath)
+      if (urlData?.publicUrl) {
+        return { success: true, url: urlData.publicUrl }
+      }
+    }
+
+    return { success: false, error: 'Upload completed but public URL could not be resolved.' }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to upload slide image.' }
+  }
+}
+
+export async function fetchHeroShowcaseConfig(): Promise<{
+  intervalMs: number
+}> {
+  try {
+    const intervalText = await fetchSiteSettingText(HERO_SHOWCASE_INTERVAL_KEY, '2000')
+    const parsedInterval = Number(intervalText)
+    const intervalMs =
+      Number.isFinite(parsedInterval) && (parsedInterval === 0 || parsedInterval >= 1500)
+        ? parsedInterval
+        : 2000
+    return { intervalMs }
+  } catch {
+    return { intervalMs: 2000 }
+  }
+}
+
+export async function updateHeroShowcaseConfig(config: {
+  intervalMs: number
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const res = await updateSiteSetting(HERO_SHOWCASE_INTERVAL_KEY, String(config.intervalMs))
+    if (!res.success) return res
+    dispatchHeroShowcaseUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update hero carousel timing.' }
+  }
+}
+
+export async function fetchHeroShowcaseSlides(
+  includeInactive = false
+): Promise<HeroShowcaseSlide[]> {
+  try {
+    if (await hasHeroShowcaseTable()) {
+      let query = supabase
+        .from('hero_showcase_slides')
+        .select('*')
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: true })
+
+      if (!includeInactive) {
+        query = query.eq('is_active', true)
+      }
+
+      const { data, error } = await query
+      if (!error && Array.isArray(data)) {
+        return data as HeroShowcaseSlide[]
+      }
+      if (error && isMissingRelationError(error)) {
+        heroShowcaseTableAvailable = false
+      }
+    }
+
+    const fallbackList = await fetchSiteSettingJson<HeroShowcaseSlide[]>(
+      HERO_SHOWCASE_SETTINGS_KEY,
+      []
+    )
+    const safeList = Array.isArray(fallbackList) ? fallbackList : []
+    const filtered = includeInactive ? safeList : safeList.filter((s) => s.is_active !== false)
+    return [...filtered].sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+  } catch {
+    return []
+  }
+}
+
+export async function addHeroShowcaseSlide(
+  slide: Pick<HeroShowcaseSlide, 'image_url'> &
+    Partial<Pick<HeroShowcaseSlide, 'title' | 'image_width' | 'image_height' | 'display_order' | 'is_active'>>
+): Promise<{ success: boolean; data?: HeroShowcaseSlide; usedFallback?: boolean; error?: string }> {
+  try {
+    const now = new Date().toISOString()
+    const cleanImageUrl = (slide.image_url || '').trim()
+    if (!cleanImageUrl) {
+      return { success: false, error: 'Slide image URL is required.' }
+    }
+
+    const existing = await fetchHeroShowcaseSlides(true)
+    const nextOrder =
+      typeof slide.display_order === 'number'
+        ? slide.display_order
+        : existing.reduce((max, item) => Math.max(max, item.display_order || 0), 0) + 1
+
+    const cleanPayload = {
+      title: (slide.title || '').trim() || `ELITE ಕನ್ನಡಿಗ — Showcase #${nextOrder}`,
+      image_url: cleanImageUrl,
+      image_width: slide.image_width ?? null,
+      image_height: slide.image_height ?? null,
+      display_order: nextOrder,
+      is_active: slide.is_active !== false,
+      updated_at: now,
+    }
+
+    if (await hasHeroShowcaseTable()) {
+      const { data, error } = await supabase
+        .from('hero_showcase_slides')
+        .insert([{ ...cleanPayload, created_at: now }])
+        .select()
+        .single()
+
+      if (!error && data) {
+        dispatchHeroShowcaseUpdated()
+        return { success: true, data: data as HeroShowcaseSlide }
+      }
+      if (error && !isMissingRelationError(error)) {
+        return { success: false, error: error.message }
+      }
+      heroShowcaseTableAvailable = false
+    }
+
+    const generatedId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `hero_slide_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    const newRecord: HeroShowcaseSlide = {
+      ...cleanPayload,
+      id: generatedId,
+      created_at: now,
+    }
+    const nextList = [...existing, newRecord]
+    const res = await updateSiteSettingJson(HERO_SHOWCASE_SETTINGS_KEY, nextList)
+    if (!res.success) return { success: false, error: res.error || 'Failed to save slide.' }
+
+    dispatchHeroShowcaseUpdated()
+    return { success: true, data: newRecord, usedFallback: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to add hero showcase slide.' }
+  }
+}
+
+export async function updateHeroShowcaseSlide(
+  slide: Partial<HeroShowcaseSlide> & { id: string }
+): Promise<{ success: boolean; data?: HeroShowcaseSlide; error?: string }> {
+  try {
+    const now = new Date().toISOString()
+    const cleanPatch: Record<string, any> = { updated_at: now }
+    if (typeof slide.title === 'string') {
+      cleanPatch.title = slide.title.trim() || 'ELITE ಕನ್ನಡಿಗ — Showcase'
+    }
+    if (typeof slide.image_url === 'string' && slide.image_url.trim()) {
+      cleanPatch.image_url = slide.image_url.trim()
+    }
+    if (slide.image_width !== undefined) cleanPatch.image_width = slide.image_width
+    if (slide.image_height !== undefined) cleanPatch.image_height = slide.image_height
+    if (typeof slide.display_order === 'number') cleanPatch.display_order = slide.display_order
+    if (typeof slide.is_active === 'boolean') cleanPatch.is_active = slide.is_active
+
+    if (await hasHeroShowcaseTable()) {
+      const { data, error } = await supabase
+        .from('hero_showcase_slides')
+        .update(cleanPatch)
+        .eq('id', slide.id)
+        .select()
+        .single()
+
+      if (!error && data) {
+        dispatchHeroShowcaseUpdated()
+        return { success: true, data: data as HeroShowcaseSlide }
+      }
+      if (error && !isMissingRelationError(error)) {
+        return { success: false, error: error.message }
+      }
+      heroShowcaseTableAvailable = false
+    }
+
+    const currentList = await fetchSiteSettingJson<HeroShowcaseSlide[]>(
+      HERO_SHOWCASE_SETTINGS_KEY,
+      []
+    )
+    const safeList = Array.isArray(currentList) ? [...currentList] : []
+    const idx = safeList.findIndex((item) => item.id === slide.id)
+    if (idx === -1) return { success: false, error: 'Slide not found.' }
+    const updatedRecord: HeroShowcaseSlide = { ...safeList[idx], ...cleanPatch }
+    safeList[idx] = updatedRecord
+
+    const res = await updateSiteSettingJson(HERO_SHOWCASE_SETTINGS_KEY, safeList)
+    if (!res.success) return { success: false, error: res.error || 'Failed to update slide.' }
+
+    dispatchHeroShowcaseUpdated()
+    return { success: true, data: updatedRecord }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update hero showcase slide.' }
+  }
+}
+
+export async function deleteHeroShowcaseSlide(
+  slide: HeroShowcaseSlide
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (await hasHeroShowcaseTable()) {
+      const { error } = await supabase
+        .from('hero_showcase_slides')
+        .delete()
+        .eq('id', slide.id)
+
+      if (error && !isMissingRelationError(error)) {
+        return { success: false, error: error.message }
+      }
+      if (!error) {
+        await deleteHomeBannerStorageFile(slide.image_url)
+        dispatchHeroShowcaseUpdated()
+        return { success: true }
+      }
+      heroShowcaseTableAvailable = false
+    }
+
+    const currentList = await fetchSiteSettingJson<HeroShowcaseSlide[]>(
+      HERO_SHOWCASE_SETTINGS_KEY,
+      []
+    )
+    const safeList = (Array.isArray(currentList) ? currentList : []).filter(
+      (s) => s.id !== slide.id
+    )
+    const res = await updateSiteSettingJson(HERO_SHOWCASE_SETTINGS_KEY, safeList)
+    if (!res.success) return { success: false, error: res.error || 'Failed to delete slide.' }
+
+    await deleteHomeBannerStorageFile(slide.image_url)
+    dispatchHeroShowcaseUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to delete hero showcase slide.' }
+  }
+}
+
+export async function reorderHeroShowcaseSlides(
+  orderedSlides: HeroShowcaseSlide[]
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const now = new Date().toISOString()
+    if (await hasHeroShowcaseTable()) {
+      for (let i = 0; i < orderedSlides.length; i++) {
+        const s = orderedSlides[i]
+        const { error } = await supabase
+          .from('hero_showcase_slides')
+          .update({ display_order: i + 1, updated_at: now })
+          .eq('id', s.id)
+
+        if (error) {
+          if (isMissingRelationError(error)) {
+            heroShowcaseTableAvailable = false
+            break
+          }
+          return { success: false, error: error.message }
+        }
+      }
+      if (heroShowcaseTableAvailable !== false) {
+        dispatchHeroShowcaseUpdated()
+        return { success: true }
+      }
+    }
+
+    const updated = orderedSlides.map((s, idx) => ({
+      ...s,
+      display_order: idx + 1,
+      updated_at: now,
+    }))
+    const res = await updateSiteSettingJson(HERO_SHOWCASE_SETTINGS_KEY, updated)
+    if (!res.success) return { success: false, error: res.error || 'Failed to reorder slides.' }
+
+    dispatchHeroShowcaseUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to reorder hero showcase slides.' }
+  }
+}
+
 
 
 
