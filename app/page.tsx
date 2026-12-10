@@ -557,27 +557,31 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Desktop/Tablet card (md+) preserved unchanged */}
-                  <div className="relative hidden h-full flex-col justify-between overflow-hidden border border-rule bg-paper p-5 transition-colors duration-[180ms] group-hover:border-ink sm:p-6 md:flex">
+                  {/* Desktop/Tablet card (md+) — Cream, Red & Black editorial tile */}
+                  <div className="relative hidden h-full flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-5 transition-colors duration-[180ms] group-hover:bg-[#FAF0EE] sm:p-6 md:flex">
                     <ArenaWatermark kind={card.watermark} />
 
                     <div className="relative z-10">
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center justify-between gap-3 border-b border-[#E5DADF] pb-3">
                         <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-ink">
                           {renderArenaCardIcon(card.icon, card.isLive)}
                           <span>{card.tag}</span>
                         </span>
-                        <span className="font-kannada text-xs font-bold text-muted">
+                        <span className="font-kannada text-xs font-bold text-ink/75">
                           {card.kannadaTitle}
                         </span>
                       </div>
 
-                      <h3 className="mt-2.5 text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[26px]">
+                      <h3 className="mt-3.5 text-[24px] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[26px]">
                         {card.title}
                       </h3>
+                      <span
+                        className="mt-2 block h-[3px] w-10 bg-brand-red"
+                        aria-hidden="true"
+                      />
 
                       <p
-                        className={`mt-2 text-[13.5px] leading-[1.5] text-muted sm:text-[14px] ${
+                        className={`mt-2.5 text-[13.5px] leading-[1.5] text-muted sm:text-[14px] ${
                           card.watermark ? 'max-w-[82%]' : ''
                         }`}
                       >
@@ -585,12 +589,14 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    <div className="relative z-10 mt-5 flex items-center justify-between border-t border-rule pt-3.5 text-sm font-bold text-ink">
-                      <span>{card.actionText}</span>
-                      <ArrowRight
-                        size={15}
-                        className="transition-transform duration-[180ms] group-hover:translate-x-1"
-                      />
+                    <div className="relative z-10 mt-5 flex items-center justify-between border-t border-[#E5DADF] pt-3.5">
+                      <span className="inline-flex items-center gap-2 border border-ink bg-ink px-3.5 py-1.5 text-xs font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red">
+                        <span>{card.actionText}</span>
+                        <ArrowRight
+                          size={14}
+                          className="transition-transform duration-[180ms] group-hover:translate-x-0.5"
+                        />
+                      </span>
                     </div>
                   </div>
                 </>
@@ -676,10 +682,10 @@ export default function HomePage() {
                 </span>
               </div>
 
-              <div className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-4 bg-[#FAF6F2] p-6 sm:flex-row sm:items-center">
                 <div>
                   <CategoryMarker accent="red">Custom Room · Finals</CategoryMarker>
-                  <h3 className="mt-2 text-[24px] font-bold leading-[30px] text-ink">
+                  <h3 className="mt-2 text-[24px] font-extrabold leading-[30px] text-ink">
                     Elite Guild War — Grand Finale
                   </h3>
                   <p className="mt-1 text-base text-muted">
@@ -699,9 +705,9 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right column: Solid red editorial callout + open telemetry list */}
+            {/* Right column: Solid red editorial callout + black-header cream telemetry */}
             <div className="flex flex-col justify-between gap-6" data-reveal>
-              <div className="bg-brand-red p-6 text-paper sm:p-8">
+              <div className="border border-ink bg-brand-red p-6 text-paper sm:p-8">
                 <p className="text-xs font-bold uppercase tracking-[0.08em] text-paper/90">
                   Active match feed
                 </p>
@@ -710,26 +716,32 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="border border-rule bg-paper p-6">
-                <p className="label border-b border-ink pb-3">Match telemetry</p>
-                <dl className="divide-y divide-rule">
-                  {[
-                    ['Channel', 'ELITE ಕನ್ನಡಿಗ'],
-                    ['Game mode', 'Free Fire Clash Squad'],
-                    ['Prize pool', '₹10,000 Pool'],
-                    ['Server', 'India / Karnataka'],
-                  ].map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between gap-4 py-3 text-base">
-                      <dt className="text-muted">{label}</dt>
-                      <dd className="font-bold text-ink">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
+              <div className="border border-ink bg-[#FAF6F2]">
+                <div className="border-b-[3px] border-brand-red bg-ink px-6 py-3.5">
+                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-paper">
+                    Match telemetry
+                  </p>
+                </div>
+                <div className="p-6">
+                  <dl className="divide-y divide-[#E5DADF]">
+                    {[
+                      ['Channel', 'ELITE ಕನ್ನಡಿಗ'],
+                      ['Game mode', 'Free Fire Clash Squad'],
+                      ['Prize pool', '₹10,000 Pool'],
+                      ['Server', 'India / Karnataka'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between gap-4 py-3 text-base">
+                        <dt className="text-muted">{label}</dt>
+                        <dd className="font-bold text-ink">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
 
-                <Link href="/live" className="btn-primary mt-5 w-full">
-                  <span>Enter live arena</span>
-                  <ArrowUpRight size={16} />
-                </Link>
+                  <Link href="/live" className="btn-primary mt-5 w-full">
+                    <span>Enter live arena</span>
+                    <ArrowUpRight size={16} />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -737,16 +749,16 @@ export default function HomePage() {
       </section>
 
       {/* ============================================================
-          UPCOMING TOURNAMENTS — Sharp filter bar + 3-column grid
+          UPCOMING TOURNAMENTS — Cream, Red & Black editorial grid
           ============================================================ */}
-      <section className="section border-t-2 border-ink">
+      <section className="section border-t-2 border-ink bg-[#FAF6F2]">
         <div className="site-container">
           <SectionHeader
             kicker="Cash tournaments"
-            accent="cobalt"
+            accent="red"
             title={
               <>
-                Upcoming <span className="text-cobalt">battles</span>
+                Upcoming <span className="text-brand-red">battles</span>
               </>
             }
             description="Compete with Karnataka's best squads. Verified brackets and published results."
@@ -759,7 +771,7 @@ export default function HomePage() {
           />
 
           {/* Search & Square Filter Chips */}
-          <div className="mb-8 flex flex-col gap-4 border border-rule bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mb-8 flex flex-col gap-4 border border-ink bg-paper p-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative w-full lg:max-w-md">
               <Search
                 size={16}
@@ -799,11 +811,22 @@ export default function HomePage() {
           </div>
 
           {filteredTournaments.length === 0 ? (
-            <div className="border border-rule bg-paper p-10 text-center">
-              <p className="text-[22px] font-bold text-ink">No tournaments scheduled yet</p>
-              <p className="mt-2 text-base text-muted">
-                Check back soon or explore completed events on the tournaments page.
-              </p>
+            <div className="flex flex-col items-start justify-between gap-6 border border-ink border-l-4 border-l-brand-red bg-paper p-8 sm:flex-row sm:items-center sm:p-10">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-brand-red">
+                  Schedule update
+                </p>
+                <p className="mt-2 text-[22px] font-extrabold text-ink">
+                  No tournaments scheduled yet
+                </p>
+                <p className="mt-1.5 text-base text-muted">
+                  Check back soon or explore completed events and past champions on the tournaments page.
+                </p>
+              </div>
+              <Link href="/tournaments" className="btn-primary shrink-0">
+                <span>Browse tournaments</span>
+                <ArrowRight size={16} />
+              </Link>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
@@ -812,66 +835,105 @@ export default function HomePage() {
                   tournament.max_slots > 0
                     ? Math.min(100, Math.round((tournament.slots_filled / tournament.max_slots) * 100))
                     : 0
+                const isOpen = tournament.entry_status === 'Registration open'
+                const isCompleted = tournament.entry_status === 'Completed'
 
                 return (
                   <article
                     key={tournament.id}
-                    className="flex flex-col justify-between border border-rule bg-paper p-6 transition-colors duration-[180ms] hover:border-ink"
+                    className="flex flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5]"
                     data-reveal
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 border-b border-rule pb-4">
-                        <CategoryMarker accent="red">{tournament.entry_status}</CategoryMarker>
-                        <span className="text-sm font-semibold text-muted" suppressHydrationWarning>
-                          {tournament.tournament_start
-                            ? new Date(tournament.tournament_start).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                timeZone: 'UTC',
-                              })
-                            : 'TBD'}
-                        </span>
-                      </div>
+                    {/* Dark high-contrast top band with red accent border */}
+                    <div
+                      className={`flex items-center justify-between gap-2 border-b-[3px] px-5 py-3.5 text-paper ${
+                        isOpen
+                          ? 'border-b-ink bg-brand-red'
+                          : 'border-b-brand-red bg-ink'
+                      }`}
+                    >
+                      <span
+                        className={`px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] ${
+                          isOpen
+                            ? 'bg-ink text-paper'
+                            : 'bg-brand-red text-paper'
+                        }`}
+                      >
+                        {tournament.entry_status}
+                      </span>
+                      <span className="text-xs font-bold uppercase tracking-[0.06em] text-paper/90" suppressHydrationWarning>
+                        {tournament.tournament_start
+                          ? new Date(tournament.tournament_start).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              timeZone: 'UTC',
+                            })
+                          : 'TBD'}
+                      </span>
+                    </div>
 
-                      <h3 className="mt-5 line-clamp-2 text-[24px] font-bold leading-[30px] text-ink">
-                        {tournament.title}
-                      </h3>
-
-                      <p className="mt-2 text-sm font-semibold uppercase tracking-[0.06em] text-cobalt">
-                        {tournament.game_mode} · {tournament.map}
-                      </p>
-
-                      <dl className="mt-5 divide-y divide-rule border-t border-rule text-base">
-                        <div className="flex items-center justify-between py-2.5">
-                          <dt className="text-muted">Prize pool</dt>
-                          <dd className="font-bold text-ink">{tournament.prize_pool}</dd>
-                        </div>
-                        <div className="flex items-center justify-between py-2.5">
-                          <dt className="text-muted">Slots filled</dt>
-                          <dd className="font-bold text-ink tabular-nums">
-                            {tournament.slots_filled} / {tournament.max_slots}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      {/* Sharp progress bar */}
-                      <div className="mt-3 h-2 w-full border border-ink bg-surface">
-                        <div
-                          className="h-full bg-ink"
-                          style={{ width: `${filledPercent}%` }}
+                    {/* Warm cream body with crisp white stat tiles */}
+                    <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                      <div>
+                        <h3 className="line-clamp-2 text-[24px] font-extrabold leading-[30px] text-ink">
+                          {tournament.title}
+                        </h3>
+                        <span
+                          className="mt-2 block h-[3px] w-12 bg-brand-red"
+                          aria-hidden="true"
                         />
+
+                        <p className="mt-2.5 text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                          {tournament.game_mode} · <span className="text-ink">{tournament.map}</span>
+                        </p>
+
+                        <div className="mt-5 grid grid-cols-2 gap-3">
+                          <div className="border border-ink/20 bg-paper p-3.5">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted">
+                              Prize pool
+                            </p>
+                            <p className="mt-1 truncate text-base font-extrabold text-brand-red">
+                              {tournament.prize_pool}
+                            </p>
+                          </div>
+                          <div className="border border-ink/20 bg-paper p-3.5">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted">
+                              Slots filled
+                            </p>
+                            <p className="mt-1 text-base font-extrabold text-ink tabular-nums">
+                              {tournament.slots_filled} / {tournament.max_slots}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 border border-ink/20 bg-paper p-3.5">
+                          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.06em]">
+                            <span className="text-muted">Slot occupancy</span>
+                            <span className="text-ink tabular-nums">{filledPercent}%</span>
+                          </div>
+                          <div className="mt-2 h-2.5 w-full border border-ink bg-[#FAF6F2]">
+                            <div
+                              className="h-full bg-brand-red transition-all duration-300"
+                              style={{ width: `${filledPercent}%` }}
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="mt-6 flex items-center justify-between gap-3 border-t border-rule pt-5">
+                    {/* Anchored crisp footer */}
+                    <div className="flex items-center justify-between gap-3 border-t border-ink bg-paper px-5 py-4 sm:px-6">
                       <Link
                         href="/tournaments"
-                        className="text-sm font-bold text-cobalt hover:underline"
+                        className="text-sm font-bold text-ink hover:text-brand-red hover:underline"
                       >
                         View rules
                       </Link>
-                      <Link href="/tournaments" className="btn-primary btn-sm">
-                        <span>Register</span>
+                      <Link
+                        href="/tournaments"
+                        className={`${isCompleted ? 'btn-primary' : 'btn-brand'} btn-sm`}
+                      >
+                        <span>{isCompleted ? 'View results' : 'Register'}</span>
                         <ArrowRight size={15} />
                       </Link>
                     </div>
@@ -886,7 +948,7 @@ export default function HomePage() {
       {/* ============================================================
           TOP COMPETITORS — Open editorial list with Anton rank squares
           ============================================================ */}
-      <section className="section border-t-2 border-ink">
+      <section className="section border-t-2 border-ink bg-paper">
         <div className="site-container">
           <SectionHeader
             kicker="State hall of fame"
@@ -904,7 +966,11 @@ export default function HomePage() {
                     key={tab}
                     type="button"
                     onClick={() => setActiveLeaderboardTab(tab)}
-                    className={`chip ${activeLeaderboardTab === tab ? 'chip-active' : ''}`}
+                    className={`chip ${
+                      activeLeaderboardTab === tab
+                        ? '!border-brand-red !bg-brand-red !text-paper'
+                        : ''
+                    }`}
                   >
                     {tab}
                   </button>
@@ -913,49 +979,70 @@ export default function HomePage() {
             }
           />
 
-          <div className="border-t-2 border-ink">
+          <div className="border border-ink bg-[#FAF6F2]">
+            <div className="flex items-center justify-between border-b-[3px] border-brand-red bg-ink px-4 py-3.5 text-xs font-bold uppercase tracking-[0.08em] text-paper sm:px-6">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 bg-brand-red" aria-hidden="true" />
+                Rank &amp; Competitor
+              </span>
+              <span>{activeLeaderboardTab} Score</span>
+            </div>
+
             {sortedTopPlayers.length === 0 ? (
-              <div className="border-b border-rule py-12 text-center text-base text-muted">
-                No ranked players yet. Register and compete in tournaments to appear here.
+              <div className="bg-[#FDF5F5] px-6 py-12 text-center">
+                <p className="text-base font-bold text-ink">No ranked players yet</p>
+                <p className="mt-1 text-sm text-muted">
+                  Register and compete in tournaments to climb the state leaderboard.
+                </p>
               </div>
             ) : (
-              <div className="divide-y divide-rule border-b border-ink">
+              <div className="divide-y divide-[#E5DADF]">
                 {sortedTopPlayers.map((player) => (
                   <div
                     key={`${player.rank}-${player.ign}`}
-                    className="flex items-center justify-between gap-4 py-5 transition-colors hover:bg-surface px-2 sm:px-4"
+                    className={`flex items-center justify-between gap-4 px-4 py-4 transition-colors sm:px-6 sm:py-5 ${
+                      player.rank === 1
+                        ? 'border-l-4 border-l-brand-red bg-[#FDF5F5]'
+                        : player.rank === 2
+                          ? 'border-l-4 border-l-ink bg-paper hover:bg-[#FDF5F5]/60'
+                          : player.rank === 3
+                            ? 'border-l-4 border-l-ink/40 bg-[#FAF6F2] hover:bg-[#FDF5F5]/60'
+                            : 'bg-paper hover:bg-[#FAF6F2]'
+                    }`}
                   >
-                    <div className="flex min-w-0 items-center gap-4 sm:gap-6">
+                    <div className="flex min-w-0 items-center gap-4 sm:gap-5">
                       <AntonBadge
                         size="sm"
                         variant={
                           player.rank === 1
                             ? 'red'
-                            : player.rank === 2
-                              ? 'cobalt'
-                              : player.rank === 3
-                                ? 'black'
-                                : 'surface'
+                            : player.rank <= 3
+                              ? 'black'
+                              : 'surface'
                         }
                       >
                         {String(player.rank).padStart(2, '0')}
                       </AntonBadge>
 
                       <div className="min-w-0">
-                        <p className="truncate text-[20px] font-bold leading-[26px] text-ink">
+                        <p className="truncate text-[18px] font-bold leading-[24px] text-ink sm:text-[20px]">
                           {player.ign}
                         </p>
-                        <p className="text-sm font-medium text-muted">
-                          Tier: {player.kd}
+                        <p className="text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                          Tier: <span className="text-ink">{player.kd}</span>
                         </p>
                       </div>
                     </div>
 
-                    <div className="shrink-0 text-right">
-                      <p className="text-[22px] font-extrabold leading-none text-ink tabular-nums">
+                    <div className="shrink-0 border border-ink/15 bg-paper px-3.5 py-2 text-right">
+                      <p
+                        className={`text-[20px] font-extrabold leading-none tabular-nums sm:text-[22px] ${
+                          player.rank === 1 ? 'text-brand-red' : 'text-ink'
+                        }`}
+                      >
                         {player.score}
                       </p>
-                      <p className="mt-1 text-xs font-bold uppercase tracking-[0.08em] text-cobalt">
+                      <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.08em] text-muted">
                         {player.label}
                       </p>
                     </div>
@@ -977,98 +1064,143 @@ export default function HomePage() {
       {/* ============================================================
           FEATURED GUILD & RECENT CHAMPIONS — Asymmetric 1.3fr : 1fr
           ============================================================ */}
-      <section className="section border-t-2 border-ink">
+      <section className="section border-t-2 border-ink bg-[#FAF6F2]">
         <div className="site-container">
-          <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-[50px]">
+          <SectionHeader
+            kicker="Squad & glory"
+            accent="red"
+            title={
+              <>
+                Elite Army &amp; <span className="text-brand-red">Champions</span>
+              </>
+            }
+            description="Karnataka's official Tier 1 guild roster alongside verified tournament winners."
+          />
+
+          <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:gap-10">
             {/* Featured Guild */}
-            <div className="flex flex-col justify-between border border-ink bg-paper p-6 sm:p-8" data-reveal>
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-5">
-                  <CategoryMarker accent="red">Official Unit · Tier 1 Pro</CategoryMarker>
-                  <span className="badge-ink">Verified Guild</span>
-                </div>
+            <div
+              className="flex flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5]"
+              data-reveal
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-brand-red bg-ink px-6 py-4 text-paper">
+                <span className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.08em] text-paper">
+                  <span className="h-2 w-2 bg-brand-red" aria-hidden="true" />
+                  Official Unit · Tier 1 Pro
+                </span>
+                <span className="bg-brand-red px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-paper">
+                  Verified Guild
+                </span>
+              </div>
 
-                <h3 className="mt-6 text-[32px] font-extrabold leading-[36px] tracking-[-0.025em] text-ink">
-                  ELITE ARMY GUILD
-                </h3>
+              <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
+                <div>
+                  <h3 className="text-[30px] font-extrabold leading-[34px] tracking-[-0.025em] text-ink sm:text-[32px]">
+                    ELITE ARMY <span className="text-brand-red">GUILD</span>
+                  </h3>
+                  <span
+                    className="mt-2.5 block h-[3.5px] w-14 bg-brand-red"
+                    aria-hidden="true"
+                  />
 
-                <p className="text-lead mt-4">
-                  The frontline competitive roster of ELITE ಕನ್ನಡಿಗ. Scrims, official state
-                  qualifiers, and clan tournaments across Karnataka.
-                </p>
+                  <p className="text-lead mt-4">
+                    The frontline competitive roster of ELITE ಕನ್ನಡಿಗ. Scrims, official state
+                    qualifiers, and clan tournaments across Karnataka.
+                  </p>
 
-                <div className="mt-6 border border-rule bg-surface p-5">
-                  <div className="flex items-center justify-between text-base font-bold text-ink">
-                    <span>Guild capacity</span>
-                    <span className="tabular-nums text-cobalt">
-                      {guildMemberCount} / {guildMaxMembers} Members
-                    </span>
+                  <div className="mt-6 border border-ink bg-paper p-5">
+                    <div className="flex items-center justify-between text-base font-bold text-ink">
+                      <span>Guild capacity</span>
+                      <span className="tabular-nums text-brand-red">
+                        {guildMemberCount} / {guildMaxMembers} Members
+                      </span>
+                    </div>
+                    <div className="mt-3 h-3 w-full border border-ink bg-[#FAF6F2]">
+                      <div
+                        className="h-full bg-brand-red"
+                        style={{ width: `${guildCapacityPercent}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="mt-3 h-3 w-full border border-ink bg-paper">
-                    <div
-                      className="h-full bg-ink"
-                      style={{ width: `${guildCapacityPercent}%` }}
-                    />
-                  </div>
-                </div>
 
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {['Free Fire Tier 1', 'Weekly Scrims', 'Official Roster', 'Verified'].map((tag) => (
-                    <span key={tag} className="badge">
-                      {tag}
-                    </span>
-                  ))}
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {['Free Fire Tier 1', 'Weekly Scrims', 'Official Roster', 'Verified'].map((tag, idx) => (
+                      <span
+                        key={tag}
+                        className={`badge ${idx === 0 ? '!border-ink !bg-ink !text-paper' : '!border-ink/25 !bg-paper'}`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              <Link href="/guilds" className="btn-secondary mt-8 w-full">
-                <span>View full guild roster &amp; apply</span>
-                <ArrowRight size={16} />
-              </Link>
+              <div className="border-t border-ink bg-paper px-6 py-4 sm:px-8">
+                <Link href="/guilds" className="btn-primary w-full">
+                  <span>View full guild roster &amp; apply</span>
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
             </div>
 
             {/* Recent Champions */}
-            <div className="flex flex-col justify-between border border-rule bg-paper p-6 sm:p-8" data-reveal>
-              <div>
-                <div className="flex items-center justify-between border-b border-ink pb-5">
-                  <CategoryMarker accent="cobalt">Hall of glory</CategoryMarker>
-                  <span className="badge-cobalt">Verified</span>
-                </div>
+            <div
+              className="flex flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5]"
+              data-reveal
+            >
+              <div className="flex items-center justify-between border-b-[3px] border-brand-red bg-ink px-6 py-4 text-paper">
+                <span className="inline-flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.08em] text-paper">
+                  <span className="h-2 w-2 bg-brand-red" aria-hidden="true" />
+                  Hall of glory
+                </span>
+                <span className="bg-paper px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ink">
+                  Verified
+                </span>
+              </div>
 
-                <h3 className="mt-6 text-[28px] font-bold leading-[32px] text-ink">
+              <div className="flex flex-1 flex-col p-6 sm:p-8">
+                <h3 className="text-[28px] font-extrabold leading-[32px] text-ink">
                   Recent champions
                 </h3>
+                <span
+                  className="mt-2.5 block h-[3.5px] w-12 bg-brand-red"
+                  aria-hidden="true"
+                />
 
-                <div className="mt-5 divide-y divide-rule border-t border-rule">
+                <div className="mt-5 space-y-3">
                   {recentWinners.length === 0 ? (
-                    <p className="py-8 text-center text-base text-muted">
-                      No completed tournament champions recorded yet.
-                    </p>
+                    <div className="border border-ink/20 bg-paper px-4 py-8 text-center">
+                      <Trophy size={22} className="mx-auto mb-2 text-brand-red" aria-hidden="true" />
+                      <p className="text-sm font-bold text-ink">
+                        No completed tournament champions recorded yet.
+                      </p>
+                    </div>
                   ) : (
-                    recentWinners.map((winner) => (
+                    recentWinners.map((winner, idx) => (
                       <div
                         key={`${winner.place}-${winner.name}-${winner.tournament}`}
-                        className="flex items-center justify-between gap-4 py-4"
+                        className="flex items-center justify-between gap-4 border border-ink/20 bg-paper p-3.5 transition-colors hover:border-ink"
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <AntonBadge size="sm" variant="red">
+                          <AntonBadge size="sm" variant={idx === 0 ? 'red' : 'black'}>
                             {winner.place}
                           </AntonBadge>
                           <div className="min-w-0">
                             <p className="truncate text-base font-bold text-ink">
                               {winner.name}
                             </p>
-                            <p className="truncate text-sm text-muted">
+                            <p className="truncate text-xs font-medium text-muted">
                               {winner.tournament}
                             </p>
                           </div>
                         </div>
 
                         <div className="shrink-0 text-right">
-                          <span className="text-sm font-bold text-cobalt">
+                          <span className="text-sm font-extrabold text-brand-red">
                             {winner.points}
                           </span>
-                          <p className="text-xs text-muted">{winner.date}</p>
+                          <p className="text-[11px] text-muted">{winner.date}</p>
                         </div>
                       </div>
                     ))
@@ -1076,10 +1208,12 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <Link href="/tournaments" className="btn-primary mt-8 w-full">
-                <span>Past tournament results</span>
-                <ArrowUpRight size={16} />
-              </Link>
+              <div className="border-t border-ink bg-paper px-6 py-4 sm:px-8">
+                <Link href="/tournaments" className="btn-brand w-full">
+                  <span>Past tournament results</span>
+                  <ArrowUpRight size={16} />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -1088,26 +1222,36 @@ export default function HomePage() {
       {/* ============================================================
           BOTTOM ARENA CTA — High-contrast editorial section
           ============================================================ */}
-      <section className="section border-t-2 border-ink">
+      <section className="section border-t-2 border-ink bg-paper">
         <div className="site-container">
-          <div className="flex flex-col items-start justify-between gap-8 border border-ink bg-surface p-6 sm:p-10 lg:flex-row lg:items-center lg:p-14">
+          <div className="flex flex-col items-start justify-between gap-8 border border-ink border-l-[6px] border-l-brand-red bg-ink p-7 text-paper sm:p-10 lg:flex-row lg:items-center lg:p-14">
             <div className="max-w-[640px]">
-              <CategoryMarker accent="cobalt">Arena registrations open</CategoryMarker>
+              <span className="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.08em] text-paper/85">
+                <span className="h-2.5 w-2.5 bg-brand-red" aria-hidden="true" />
+                <span>Arena registrations open</span>
+              </span>
 
-              <h2 className="display-section mt-4 text-ink">
-                Step into the <span className="text-cobalt">arena.</span>
+              <h2 className="display-section mt-4 text-paper">
+                Step into the <span className="text-brand-red">arena.</span>
               </h2>
 
-              <p className="text-lead mt-5">
+              <p className="mt-5 max-w-[560px] text-[18px] leading-[28px] text-paper/75">
                 Get your squad registered for the next weekend tournament. Cash
                 prizes, live casting, and verified rankings await.
               </p>
             </div>
 
-            <div className="w-full shrink-0 sm:w-auto">
-              <Link href="/tournaments" className="btn-primary btn-lg w-full sm:w-auto">
+            <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
+              <Link href="/tournaments" className="btn-brand btn-lg w-full sm:w-auto">
                 <span>Enter tournament</span>
                 <ArrowRight size={18} />
+              </Link>
+              <Link
+                href="/leaderboard"
+                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 border border-paper/40 bg-transparent px-7 py-3 text-[18px] font-bold text-paper transition-colors duration-[180ms] hover:border-paper hover:bg-paper hover:text-ink sm:w-auto"
+              >
+                <span>Rankings</span>
+                <ArrowUpRight size={18} />
               </Link>
             </div>
           </div>
