@@ -43,6 +43,7 @@ import {
   Archive,
   Ban,
   RotateCcw,
+  Dices,
 } from 'lucide-react'
 import {
   HomeCard,
@@ -132,6 +133,7 @@ import { AnnouncementsTab } from './announcements/AnnouncementsTab'
 import { EditRegistrationModal } from './EditRegistrationModal'
 import { HomeBannersManager } from './HomeBannersManager'
 import { HeroShowcaseManager } from './HeroShowcaseManager'
+import { GuildTestManager } from './GuildTestManager'
 
 interface AdminDashboardProps {
   isOpen: boolean
@@ -142,6 +144,7 @@ type TabType = 'HOME_CMS' | 'TOURNAMENTS' | 'PLAYERS' | 'LEADERBOARD' | 'GUILD' 
 
 export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<TabType>('HOME_CMS')
+  const [guildAdminView, setGuildAdminView] = useState<'ROSTER' | 'GUILD_TEST'>('ROSTER')
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
 
@@ -3637,6 +3640,38 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
           {/* ============================================================ */}
           {activeTab === 'GUILD' && (
             <div className="space-y-6">
+              {/* Sub-tab Switcher: Guilds & Roster vs Guild Test & Spin Wheel */}
+              <div className="flex flex-wrap items-center gap-2 border border-ink bg-paper p-2">
+                <button
+                  type="button"
+                  onClick={() => setGuildAdminView('ROSTER')}
+                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
+                    guildAdminView === 'ROSTER'
+                      ? 'bg-ink text-paper'
+                      : 'bg-surface text-ink hover:bg-[#FDF5F5]'
+                  }`}
+                >
+                  <ShieldCheck size={15} />
+                  <span>Guilds &amp; Roster</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGuildAdminView('GUILD_TEST')}
+                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
+                    guildAdminView === 'GUILD_TEST'
+                      ? 'bg-brand-red text-paper'
+                      : 'bg-surface text-ink hover:bg-[#FDF5F5]'
+                  }`}
+                >
+                  <Dices size={15} />
+                  <span>Guild Test &amp; Spin Wheel</span>
+                </button>
+              </div>
+
+              {guildAdminView === 'GUILD_TEST' ? (
+                <GuildTestManager guilds={allGuilds} onNotify={showNotification} />
+              ) : (
+                <>
               {/* 1. DIRECT INLINE FORM: CREATE A NEW GUILD */}
               <div className="space-y-4 border border-ink bg-surface p-5">
                 <div className="flex flex-col justify-between gap-3 border-b border-rule pb-3 sm:flex-row sm:items-center">
@@ -4447,6 +4482,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   </div>
                 )}
               </div>
+                </>
+              )}
             </div>
           )}
 

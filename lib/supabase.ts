@@ -10,6 +10,9 @@ import type {
   GuildMember,
   GuildChallenge,
   GuildChallengeStatus,
+  GuildTest,
+  GuildTestRegistration,
+  GuildTestRegistrationStatus,
   XPTransaction,
   Achievement,
   QnAQuestion,
@@ -5470,6 +5473,250 @@ export async function fetchSeasonWinnerBySlug(slugOrId: string): Promise<{
 
   return { season, linkedBanner, allSeasons }
 }
+
+// ==========================================
+// GUILD TESTS & SPIN WHEEL REGISTRATIONS
+// ==========================================
+
+function dispatchGuildTestsUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('guild_tests_updated'))
+    window.dispatchEvent(new CustomEvent('site_settings_updated'))
+  }
+}
+
+export async function fetchGuildTests(includeInactive = false): Promise<GuildTest[]> {
+  try {
+    let query = supabase
+      .from('guild_tests')
+      .select('*')
+      .order('test_date', { ascending: false })
+      .order('created_at', { ascending: false })
+
+    if (!includeInactive) {
+      query = query.eq('is_active', true)
+    }
+
+    const { data, error } = await query
+    if (error || !Array.isArray(data)) return []
+    return data as GuildTest[]
+  } catch {
+    return []
+  }
+}
+
+export async function upsertGuildTest(
+  test: Partial<GuildTest> & {
+    test_date: string
+    weekday: string
+    time_slot: string
+  }
+): Promise<{ success: boolean; data?: GuildTest; error?: string }> {
+  try {
+    const now = new Date().toISOString()
+    const payload = {
+      title: (test.title || '').trim() || 'Official Guild Trial Test',
+      test_date: test.test_date,
+      weekday: test.weekday.trim(),
+      time_slot: test.time_slot.trim(),
+      guild_id: test.guild_id || null,
+      notes: (test.notes || '').trim(),
+      is_registration_open: test.is_registration_open !== false,
+      is_active: test.is_active !== false,
+      updated_at: now,
+    }
+
+    if (!payload.test_date || !payload.weekday || !payload.time_slot) {
+      return { success: false, error: 'Date, weekday, and timings are required.' }
+    }
+
+    if (test.id) {
+      const { data, error } = await supabase
+        .from('guild_tests')
+        .update(payload)
+        .eq('id', test.id)
+        .select()
+        .single()
+
+      if (error) return { success: false, error: error.message }
+      dispatchGuildTestsUpdated()
+      return { success: true, data: data as GuildTest }
+    }
+
+    const { data, error } = await supabase
+      .from('guild_tests')
+      .insert([{ ...payload, created_at: now }])
+      .select()
+      .single()
+
+    if (error) return { success: false, error: error.message }
+    dispatchGuildTestsUpdated()
+    return { success: true, data: data as GuildTest }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save guild test.' }
+  }
+}
+
+export async function deleteGuildTest(
+  testId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.from('guild_tests').delete().eq('id', testId)
+    if (error) return { success: false, error: error.message }
+    dispatchGuildTestsUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to delete guild test.' }
+  }
+}
+
+/**
+ * Fetches ALL registrations for a guild test using range pagination
+ * so 1,000+ (or 5,000+) registered candidates load cleanly without hitting PostgREST's 1000-row cap.
+ */
+export async function fetchGuildTestRegistrations(
+  guildTestId: string
+): Promise<GuildTestRegistration[]> {
+  if (!guildTestId) return []
+  try {
+    const pageSize = 1000
+    let from = 0
+    const allRows: GuildTestRegistration[] = []
+
+    while (true) {
+      const { data, error } = await supabase
+        .from('guild_test_registrations')
+        .select('*')
+        .eq('guild_test_id', guildTestId)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + pageSize - 1)
+
+      if (error || !Array.isArray(data) || data.length === 0) break
+      allRows.push(...(data as GuildTestRegistration[]))
+      if (data.length < pageSize) break
+      from += pageSize
+    }
+
+    return allRows
+  } catch {
+    return []
+  }
+}
+
+export async function registerForGuildTest(input: {
+  guildTestId: string
+  playerName: string
+  freeFireUid: string
+  userId?: string | null
+}): Promise<{ success: boolean; data?: GuildTestRegistration; error?: string }> {
+  try {
+    const cleanName = (input.playerName || '').trim()
+    const cleanUid = (input.freeFireUid || '').trim()
+
+    if (!input.guildTestId) {
+      return { success: false, error: 'No active guild test selected.' }
+    }
+    if (!cleanName) {
+      return { success: false, error: 'Please enter your Name / IGN.' }
+    }
+    if (!cleanUid) {
+      return { success: false, error: 'Please enter your Free Fire UID.' }
+    }
+    if (!/^\d{5,15}$/.test(cleanUid)) {
+      return {
+        success: false,
+        error: 'Free Fire UID must contain 5 to 15 digits (numbers only).',
+      }
+    }
+
+    let resolvedUserId = input.userId ?? null
+    if (!resolvedUserId) {
+      const { data: userData } = await supabase.auth.getUser()
+      resolvedUserId = userData?.user?.id ?? null
+    }
+
+    const { data, error } = await supabase
+      .from('guild_test_registrations')
+      .insert([
+        {
+          guild_test_id: input.guildTestId,
+          user_id: resolvedUserId,
+          player_name: cleanName,
+          free_fire_uid: cleanUid,
+          status: 'registered',
+        },
+      ])
+      .select()
+      .single()
+
+    if (error) {
+      const msg = String(error.message || '').toLowerCase()
+      if (error.code === '23505' || msg.includes('duplicate') || msg.includes('uq_guild_test_uid')) {
+        return {
+          success: false,
+          error: `UID ${cleanUid} is already registered for this Guild Test.`,
+        }
+      }
+      return { success: false, error: error.message }
+    }
+
+    dispatchGuildTestsUpdated()
+    return { success: true, data: data as GuildTestRegistration }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to register for guild test.' }
+  }
+}
+
+export async function updateGuildTestRegistrationStatus(
+  registrationId: string,
+  status: GuildTestRegistrationStatus,
+  selectionOrder?: number | null
+): Promise<{ success: boolean; data?: GuildTestRegistration; error?: string }> {
+  try {
+    const patch: Record<string, any> = { status }
+    if (status === 'selected') {
+      patch.selected_at = new Date().toISOString()
+      if (typeof selectionOrder === 'number') {
+        patch.selection_order = selectionOrder
+      }
+    } else if (status === 'registered') {
+      patch.selected_at = null
+      patch.selection_order = null
+    }
+
+    const { data, error } = await supabase
+      .from('guild_test_registrations')
+      .update(patch)
+      .eq('id', registrationId)
+      .select()
+      .single()
+
+    if (error) return { success: false, error: error.message }
+    dispatchGuildTestsUpdated()
+    return { success: true, data: data as GuildTestRegistration }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update registration status.' }
+  }
+}
+
+export async function deleteGuildTestRegistration(
+  registrationId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase
+      .from('guild_test_registrations')
+      .delete()
+      .eq('id', registrationId)
+
+    if (error) return { success: false, error: error.message }
+    dispatchGuildTestsUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to delete registration.' }
+  }
+}
+
 
 // ==========================================
 // HERO SHOWCASE CAROUSEL SLIDES & CONFIG

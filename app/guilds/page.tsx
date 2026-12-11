@@ -24,6 +24,7 @@ import {
   Volume2,
   VolumeX,
   Video,
+  Dices,
 } from 'lucide-react'
 import {
   fetchAllGuilds,
@@ -40,10 +41,12 @@ import {
   submitGuildChallenge,
   resolveGuildChallenge,
   deleteGuildChallenge,
+  fetchGuildTests,
   GUILD_ROLES,
   normalizeGuildRole,
 } from '../../lib/supabase'
 import { UserAvatar } from '../../components/ui/UserAvatar'
+import { GuildTestSection } from '../../components/guilds/GuildTestSection'
 import { Profile, Guild, GuildMember, GuildChallenge, GuildChallengeStatus } from '../../lib/types'
 import {
   MIN_CHALLENGE_GLORY,
@@ -184,6 +187,8 @@ export default function GuildsPage() {
   const [currentUserProfile, setCurrentUserProfile] = useState<Profile | null>(null)
   const [registeredPlayers, setRegisteredPlayers] = useState<Profile[]>([])
   const [challenges, setChallenges] = useState<GuildChallenge[]>([])
+  const [guildPageTab, setGuildPageTab] = useState<'ROSTER' | 'TEST'>('ROSTER')
+  const [hasOpenGuildTest, setHasOpenGuildTest] = useState(false)
 
   // Admin Modals & Controls State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
@@ -298,17 +303,19 @@ export default function GuildsPage() {
 
   async function load() {
     try {
-      const [isVisible, prof, guildsList, players] = await Promise.all([
+      const [isVisible, prof, guildsList, players, guildTests] = await Promise.all([
         fetchSiteSetting('show_guild_section', 'true'),
         getUserProfile(),
         fetchAllGuilds(),
         fetchRegisteredPlayers(),
+        fetchGuildTests(false),
       ])
       setShowGuildSection(isVisible)
       setCurrentUserProfile(prof)
       setIsAdmin(prof?.role === 'admin')
       setAllGuilds(guildsList)
       setRegisteredPlayers(players || [])
+      setHasOpenGuildTest((guildTests || []).some((t) => t.is_registration_open))
 
       const activeGId = selectedGuildId && guildsList.some((g) => g.id === selectedGuildId)
         ? selectedGuildId
@@ -742,6 +749,67 @@ export default function GuildsPage() {
           />
         </div>
 
+        {/* Guild Section Tab Switcher: Official Roster vs Guild Test Registration */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-ink bg-[#FAF6F2] p-2 sm:mb-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGuildPageTab('ROSTER')}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
+                guildPageTab === 'ROSTER'
+                  ? 'bg-ink text-paper'
+                  : 'bg-paper text-ink hover:bg-[#FDF5F5]'
+              }`}
+            >
+              <Shield size={14} />
+              <span>Guild Roster</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuildPageTab('TEST')}
+              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
+                guildPageTab === 'TEST'
+                  ? 'bg-brand-red text-paper'
+                  : 'bg-paper text-ink hover:bg-[#FDF5F5]'
+              }`}
+            >
+              <Dices size={14} />
+              <span>Guild Test Registration</span>
+              {hasOpenGuildTest && (
+                <span
+                  className={`px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.08em] ${
+                    guildPageTab === 'TEST'
+                      ? 'bg-ink text-paper'
+                      : 'bg-brand-red text-paper'
+                  }`}
+                >
+                  Open
+                </span>
+              )}
+            </button>
+          </div>
+
+          {guildPageTab === 'ROSTER' && hasOpenGuildTest && (
+            <button
+              type="button"
+              onClick={() => setGuildPageTab('TEST')}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-brand-red hover:underline"
+            >
+              <span className="h-2 w-2 animate-pulse bg-brand-red" aria-hidden="true" />
+              Guild test registration is open — Register now →
+            </button>
+          )}
+        </div>
+
+        {guildPageTab === 'TEST' ? (
+          <GuildTestSection
+            currentUserProfile={currentUserProfile}
+            guilds={allGuilds}
+            onNotify={showNotification}
+            onTestAvailabilityChange={setHasOpenGuildTest}
+          />
+        ) : (
+          <>
         {/* Multi-Guild Selector Dropdown */}
         <div className="mb-6 hidden sm:block">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e3e7ef] bg-white px-4 py-3 shadow-xs">
@@ -1364,6 +1432,8 @@ export default function GuildsPage() {
             )}
           </div>
         </div>
+          </>
+        )}
       </div>
 
       {/* Admin: Add Guild Member Modal */}

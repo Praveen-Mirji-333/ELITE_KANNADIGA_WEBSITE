@@ -304,6 +304,38 @@ export interface GuildChallenge {
   updated_at?: string
 }
 
+export interface GuildTest {
+  id: string
+  title: string
+  test_date: string
+  weekday: string
+  time_slot: string
+  guild_id?: string | null
+  notes?: string
+  is_registration_open: boolean
+  is_active: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+export type GuildTestRegistrationStatus =
+  | 'registered'
+  | 'selected'
+  | 'tested'
+  | 'rejected'
+
+export interface GuildTestRegistration {
+  id: string
+  guild_test_id: string
+  user_id?: string | null
+  player_name: string
+  free_fire_uid: string
+  status: GuildTestRegistrationStatus
+  selected_at?: string | null
+  selection_order?: number | null
+  created_at: string
+}
+
 export interface XPTransaction {
   id: string
   user_id: string
