@@ -387,6 +387,28 @@ export function GuildTestSection({
                   </p>
                 </div>
               ) : selectedTest.is_registration_open ? (
+                !currentUserProfile ? (
+                  <div className="space-y-3 border border-ink bg-paper p-5">
+                    <h3 className="text-sm font-extrabold uppercase tracking-[0.08em] text-ink">
+                      Sign In Required to Register
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Please sign in or create your player account first so your Name &amp; UID are verified and added to the Admin Spin Wheel.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof window !== 'undefined') {
+                          window.dispatchEvent(new CustomEvent('open_auth_modal'))
+                        }
+                      }}
+                      className="btn-brand w-full"
+                    >
+                      <Dices size={16} />
+                      <span>Sign in / Register to Join Guild Test</span>
+                    </button>
+                  </div>
+                ) : (
                 <form
                   onSubmit={handleSubmit}
                   className="space-y-4 border border-ink bg-paper p-5"
@@ -442,6 +464,7 @@ export function GuildTestSection({
                     </span>
                   </button>
                 </form>
+                )
               ) : (
                 <div className="border border-ink bg-paper p-5 text-center">
                   <p className="text-sm font-bold text-ink">

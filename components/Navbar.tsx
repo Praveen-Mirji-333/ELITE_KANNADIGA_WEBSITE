@@ -70,10 +70,15 @@ export function Navbar() {
 
     init()
 
-    const handleOpenDashboard = (event: Event) => {
+    const handleOpenDashboard = async (event: Event) => {
       const role = (event as CustomEvent<{ role?: string }>).detail?.role
-      loadUser()
-      if (role === 'admin') {
+      const prof = await loadUser()
+      if (!prof) {
+        setAuthModalOpen(true)
+        return
+      }
+      const effectiveRole = role || prof.role
+      if (effectiveRole === 'admin') {
         setAdminOpen(true)
         setDashboardOpen(false)
       } else {
@@ -82,8 +87,13 @@ export function Navbar() {
       }
     }
 
+    const handleOpenAuthModal = () => {
+      setAuthModalOpen(true)
+    }
+
     if (typeof window !== 'undefined') {
       window.addEventListener('open_player_dashboard', handleOpenDashboard)
+      window.addEventListener('open_auth_modal', handleOpenAuthModal)
     }
 
     const {
@@ -101,6 +111,7 @@ export function Navbar() {
       subscription.unsubscribe()
       if (typeof window !== 'undefined') {
         window.removeEventListener('open_player_dashboard', handleOpenDashboard)
+        window.removeEventListener('open_auth_modal', handleOpenAuthModal)
       }
     }
   }, [])

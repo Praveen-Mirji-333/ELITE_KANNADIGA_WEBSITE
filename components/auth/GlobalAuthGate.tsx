@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   Gamepad,
@@ -80,17 +81,6 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
       subscription.unsubscribe()
     }
   }, [])
-
-  useEffect(() => {
-    if (!authChecking && !userProfile && pathname && pathname !== '/login') {
-      try {
-        if (pathname !== '/logout') {
-          window.sessionStorage.setItem('post_login_redirect', pathname)
-        }
-      } catch {}
-      router.replace('/login')
-    }
-  }, [authChecking, userProfile, pathname, router])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -196,7 +186,13 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
     }
   }
 
-  if (authChecking || (!userProfile && pathname !== '/login')) {
+  // Only render the standalone auth gate screen on /login; all other routes
+  // (including Home '/') render directly for every visitor.
+  if (pathname !== '/login') {
+    return <>{children}</>
+  }
+
+  if (authChecking) {
     return (
       <div className="fixed inset-0 z-[115] flex flex-col items-center justify-center bg-paper px-4 text-ink">
         <div className="h-14 w-14 border border-ink bg-paper p-1">
@@ -208,7 +204,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
         </div>
         <div className="mt-5 flex items-center gap-2.5 text-sm font-bold uppercase tracking-[0.1em] text-ink">
           <Loader2 size={16} className="animate-spin text-ink" />
-          <span>{authChecking ? 'Verifying arena access...' : 'Redirecting to login...'}</span>
+          <span>Checking your session...</span>
         </div>
       </div>
     )
@@ -452,7 +448,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                 </button>
               </form>
 
-              <div className="mt-6 border-t border-rule pt-4 text-center">
+              <div className="mt-6 flex flex-col items-center gap-2 border-t border-rule pt-4 text-center">
                 {authMode === 'register' ? (
                   <button
                     type="button"
@@ -484,6 +480,13 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
                     </span>
                   </button>
                 )}
+
+                <Link
+                  href="/"
+                  className="text-xs font-bold uppercase tracking-[0.08em] text-ink underline hover:text-brand-red"
+                >
+                  ← Back to Home
+                </Link>
               </div>
             </div>
 

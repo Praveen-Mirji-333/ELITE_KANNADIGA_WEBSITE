@@ -48,9 +48,14 @@ export default function AdminPage() {
           <p className="mt-2 text-sm text-muted">
             You must be logged in as an authorized Admin to view the Admin Control Center.
           </p>
-          <Link href="/" className="btn-primary mt-6">
-            Return to arena home
-          </Link>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link href="/login" className="btn-primary">
+              Sign in as Admin
+            </Link>
+            <Link href="/" className="btn-secondary">
+              Return to arena home
+            </Link>
+          </div>
         </div>
       </div>
     )
