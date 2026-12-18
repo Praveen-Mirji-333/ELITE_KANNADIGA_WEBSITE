@@ -171,6 +171,24 @@ export function getGuildTierTheme(roleRank: number, assignedPosition?: number): 
   return DEFAULT_GUILD_TIER_THEME
 }
 
+export function getOrderedGuildMembers(members: GuildMember[]): GuildMember[] {
+  return [...(members || [])].sort((a, b) => {
+    const rankA = typeof a.ranking === 'number' ? a.ranking : 9999
+    const rankB = typeof b.ranking === 'number' ? b.ranking : 9999
+    if (rankA !== rankB) return rankA - rankB
+    return (b.glory_contributed ?? 0) - (a.glory_contributed ?? 0)
+  })
+}
+
+export function getMemberPositionMap(members: GuildMember[]): Map<string, number> {
+  const ordered = getOrderedGuildMembers(members)
+  const map = new Map<string, number>()
+  ordered.forEach((m, idx) => {
+    map.set(m.id, idx + 1)
+  })
+  return map
+}
+
 export function getHighestGloryMember(members: GuildMember[]): GuildMember | null {
   const onlyMembers = (members || []).filter((m) => getGuildRoleRank(m.guild_role) === 8)
   if (onlyMembers.length === 0) return null
@@ -205,44 +223,18 @@ export function canMemberChallengeTarget(params: {
     return { allowed: false, reason: 'You cannot challenge yourself.' }
   }
 
-  const challengerGlory = challenger.glory_contributed ?? 0
-  if (challengerGlory < MIN_CHALLENGE_GLORY) {
+  const positionMap = getMemberPositionMap(allMembers)
+  const challengerPos = positionMap.get(challenger.id) ?? challenger.ranking ?? 0
+  const targetPos = positionMap.get(target.id) ?? target.ranking ?? 0
+
+  if (challengerPos <= 1) {
+    return { allowed: false, reason: 'Position #1 is already at the top of the guild.' }
+  }
+
+  if (targetPos !== challengerPos - 1) {
     return {
       allowed: false,
-      reason: `Minimum ${MIN_CHALLENGE_GLORY.toLocaleString()} Glory Points required to challenge (you have ${challengerGlory.toLocaleString()} GP).`,
-    }
-  }
-
-  const challengerTier = getGuildRoleRank(challenger.guild_role)
-  const targetTier = getGuildRoleRank(target.guild_role)
-
-  if (challengerTier === 1) {
-    return { allowed: false, reason: 'Leader is already at the highest guild rank.' }
-  }
-
-  if (targetTier !== challengerTier - 1) {
-    const expectedLabel = getRankLabelByTier(challengerTier - 1)
-    if (challengerTier === 2) {
-      return {
-        allowed: false,
-        reason: 'A Co-Leader can only challenge the Leader.',
-      }
-    }
-    return {
-      allowed: false,
-      reason: `${getRankLabelByTier(challengerTier)} can only challenge 1 rank above (${expectedLabel}).`,
-    }
-  }
-
-  if (challengerTier === 8 && targetTier === 7) {
-    const topMember = getHighestGloryMember(allMembers)
-    if (!topMember || topMember.id !== challenger.id) {
-      const topName = topMember?.player_name || topMember?.profiles?.ign || 'the top-glory Member'
-      const topGlory = (topMember?.glory_contributed ?? 0).toLocaleString()
-      return {
-        allowed: false,
-        reason: `Only the highest-glory Member (${topName} · ${topGlory} GP) can challenge an Elder.`,
-      }
+      reason: `Rank #${challengerPos} can only challenge 1 position above (#${challengerPos - 1}).`,
     }
   }
 
@@ -268,46 +260,38 @@ export function getMemberChallengeSummary(params: {
   existingChallenges?: GuildChallenge[]
 }) {
   const { member, allMembers } = params
+  const ordered = getOrderedGuildMembers(allMembers)
+  const positionMap = new Map<string, number>()
+  ordered.forEach((m, idx) => positionMap.set(m.id, idx + 1))
+
+  const myPosition = positionMap.get(member.id) ?? member.ranking ?? ordered.length
   const myTier = getGuildRoleRank(member.guild_role)
   const myRoleLabel = getRankLabelByTier(myTier)
   const myGlory = member.glory_contributed ?? 0
-  const hasEnoughGlory = myGlory >= MIN_CHALLENGE_GLORY
-  const targetTier = myTier > 1 ? myTier - 1 : null
+  const targetPosition = myPosition > 1 ? myPosition - 1 : null
+  const targetMember = targetPosition ? ordered[targetPosition - 1] || null : null
+  const targetTier = targetMember ? getGuildRoleRank(targetMember.guild_role) : null
   const targetRoleLabel = targetTier ? getRankLabelByTier(targetTier) : null
   const highestGloryMember = getHighestGloryMember(allMembers)
-  const isHighestGloryMember =
-    myTier === 8 && !!highestGloryMember && highestGloryMember.id === member.id
 
-  const eligibleTargets = targetTier
-    ? allMembers.filter((m) => getGuildRoleRank(m.guild_role) === targetTier)
-    : []
-
-  let canIssueChallenge = hasEnoughGlory && targetTier !== null
-  let blockReason = ''
-
-  if (myTier === 1) {
-    canIssueChallenge = false
-    blockReason = 'You hold the top Leader rank — only a Co-Leader with 1,000+ GP can challenge you.'
-  } else if (!hasEnoughGlory) {
-    canIssueChallenge = false
-    blockReason = `Complete ${(MIN_CHALLENGE_GLORY - myGlory).toLocaleString()} more GP to reach ${MIN_CHALLENGE_GLORY.toLocaleString()} GP and unlock challenges.`
-  } else if (myTier === 8 && !isHighestGloryMember) {
-    canIssueChallenge = false
-    const topName =
-      highestGloryMember?.player_name || highestGloryMember?.profiles?.ign || 'another Member'
-    const topGp = (highestGloryMember?.glory_contributed ?? 0).toLocaleString()
-    blockReason = `Only the highest-glory Member (${topName} · ${topGp} GP) can challenge an Elder.`
-  }
+  const eligibleTargets = targetMember ? [targetMember] : []
+  const canIssueChallenge = targetPosition !== null && Boolean(targetMember)
+  const blockReason =
+    myPosition <= 1
+      ? 'You hold position #1 — only rank #2 can challenge you.'
+      : ''
 
   return {
+    myPosition,
+    targetPosition,
     myTier,
     myRoleLabel,
     myGlory,
-    hasEnoughGlory,
+    hasEnoughGlory: true,
     targetTier,
     targetRoleLabel,
     highestGloryMember,
-    isHighestGloryMember,
+    isHighestGloryMember: true,
     eligibleTargets,
     canIssueChallenge,
     blockReason,

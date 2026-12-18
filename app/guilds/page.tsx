@@ -49,13 +49,11 @@ import { UserAvatar } from '../../components/ui/UserAvatar'
 import { GuildTestSection } from '../../components/guilds/GuildTestSection'
 import { Profile, Guild, GuildMember, GuildChallenge, GuildChallengeStatus } from '../../lib/types'
 import {
-  MIN_CHALLENGE_GLORY,
   GUILD_RANK_TIERS,
   getGuildRoleRank,
   getGuildTierTheme,
-  getHighestGloryMember,
+  getMemberPositionMap,
   canMemberChallengeTarget,
-  getMemberChallengeSummary,
 } from '../../lib/guild-challenges'
 
 function GuildRankEmblem({ rank }: { rank: number }) {
@@ -547,14 +545,18 @@ export default function GuildsPage() {
 
   const handleResolveChallenge = async (challengeId: string, nextStatus: GuildChallengeStatus) => {
     if (
-      nextStatus === 'challenger_won' &&
-      !confirm('Confirm challenger won this duel? This will swap the ranks of challenger and defender.')
+      (nextStatus === 'challenger_won' || nextStatus === 'defender_won') &&
+      !confirm(
+        nextStatus === 'challenger_won'
+          ? 'Confirm challenger won this duel? Both players’ positions, rankings, and roles will be swapped automatically.'
+          : 'Confirm defender won this duel? Both players’ positions, rankings, and roles will be updated automatically.'
+      )
     ) {
       return
     }
     setResolvingChallengeId(challengeId)
     const res = await resolveGuildChallenge(challengeId, nextStatus, {
-      swapRanksOnWin: nextStatus === 'challenger_won',
+      swapRanksOnWin: true,
     })
     setResolvingChallengeId(null)
 
@@ -564,8 +566,10 @@ export default function GuildsPage() {
       }
       showNotification(
         nextStatus === 'challenger_won'
-          ? 'Challenge resolved — ranks swapped successfully!'
-          : `Challenge marked as ${nextStatus.replace('_', ' ')}.`
+          ? 'Challenger won — positions, rankings & roles swapped!'
+          : nextStatus === 'defender_won'
+            ? 'Defender won — positions, rankings & roles updated!'
+            : `Challenge marked as ${nextStatus.replace('_', ' ')}.`
       )
       load()
     } else {
@@ -641,15 +645,9 @@ export default function GuildsPage() {
 
   const challengeEligibleRoster = rankedMembers
 
-  const highestGloryMember = getHighestGloryMember(rankedMembers)
+  const memberPositions = getMemberPositionMap(rankedMembers)
 
-  const myChallengeSummary = myGuildMember
-    ? getMemberChallengeSummary({
-        member: myGuildMember,
-        allMembers: challengeEligibleRoster,
-        existingChallenges: challenges,
-      })
-    : null
+  const myPosition = myGuildMember ? (memberPositions.get(myGuildMember.id) ?? null) : null
 
   const rosterLeaderCheck =
     myGuildMember && rosterLeader
@@ -903,7 +901,7 @@ export default function GuildsPage() {
                     )}
                   </p>
 
-                  {rosterLeader && myGuildMember && myChallengeSummary?.myTier === 2 && (
+                  {rosterLeader && myGuildMember && myPosition === 2 && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       {challenges.some(
                         (c) =>
@@ -927,11 +925,7 @@ export default function GuildsPage() {
                           <Swords size={13} />
                           Challenge Leader
                         </button>
-                      ) : (
-                        <span title={rosterLeaderCheck?.reason} className="badge">
-                          Need {MIN_CHALLENGE_GLORY.toLocaleString()} GP to challenge Leader
-                        </span>
-                      )}
+                      ) : null}
                     </div>
                   )}
                 </div>
@@ -1103,31 +1097,31 @@ export default function GuildsPage() {
             ) : (
               <div className="space-y-1.5">
                 {rankedMembers.map((m, index) => {
-                  const assignedRank = m.ranking ?? index + 1
+                  const targetPosition = memberPositions.get(m.id) ?? (m.ranking ?? index + 1)
+                  const assignedRank = targetPosition
                   const roleRank = getGuildRoleRank(m.guild_role)
                   const role =
                     normalizeGuildRole(m.guild_role)
                       .replace(/[^\p{L}\-\s]/gu, '')
                       .trim() || 'Member'
                   const cardStyle = getRosterCardStyle(roleRank, assignedRank)
-                  const isTopMember = Boolean(highestGloryMember && highestGloryMember.id === m.id)
 
-                  const isTargetNextTier =
-                    Boolean(myGuildMember && myChallengeSummary) &&
-                    roleRank === (myChallengeSummary?.myTier ?? 99) - 1
+                  const isTargetNextPosition =
+                    Boolean(myGuildMember && myPosition && myPosition > 1) &&
+                    targetPosition === (myPosition ?? 0) - 1
 
                   const hasPendingVsTarget = Boolean(
                     myGuildMember &&
                       challenges.some(
                         (c) =>
-                          c.status === 'pending' &&
+                          (c.status === 'pending' || c.status === 'accepted') &&
                           c.challenger_member_id === myGuildMember.id &&
                           c.defender_member_id === m.id
                       )
                   )
 
                   const targetEligibility =
-                    myGuildMember && isTargetNextTier
+                    myGuildMember && isTargetNextPosition
                       ? canMemberChallengeTarget({
                           challenger: myGuildMember,
                           target: m,
@@ -1137,13 +1131,7 @@ export default function GuildsPage() {
                       : null
 
                   const blockedTag =
-                    targetEligibility && !targetEligibility.allowed
-                      ? (myGuildMember?.glory_contributed ?? 0) < MIN_CHALLENGE_GLORY
-                        ? `Need ${MIN_CHALLENGE_GLORY} GP`
-                        : myChallengeSummary?.myTier === 8 && !myChallengeSummary.isHighestGloryMember
-                          ? 'Top Member only'
-                          : 'Unavailable'
-                      : null
+                    targetEligibility && !targetEligibility.allowed ? 'Unavailable' : null
 
                   return (
                     <div
@@ -1178,15 +1166,6 @@ export default function GuildsPage() {
                             >
                               {role}
                             </span>
-                            {isTopMember && (
-                              <span
-                                title="Top Member"
-                                className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#dc2626] px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none text-white whitespace-nowrap shadow-xs sm:gap-1 sm:px-2.5 sm:py-[3px] sm:text-[10px]"
-                              >
-                                <Star size={9} className="fill-current" />
-                                <span className="hidden sm:inline">Top Member</span>
-                              </span>
-                            )}
                           </div>
                           <p className="mt-0.5 truncate text-[10px] leading-tight text-neutral-500 sm:text-[11px]">
                             <span className="hidden sm:inline">ID {m.profiles?.player_id || 'N/A'} · </span>
@@ -1222,7 +1201,7 @@ export default function GuildsPage() {
                           </div>
                         </div>
 
-                        {isTargetNextTier && (
+                        {isTargetNextPosition && (
                           <div className="flex items-center sm:border-l sm:border-neutral-200 sm:pl-2.5">
                             {hasPendingVsTarget ? (
                               <span className="inline-flex items-center gap-1 rounded-full border border-brand-red/30 bg-red-50 px-2 py-1 text-[10px] font-bold uppercase text-brand-red">
@@ -1288,10 +1267,10 @@ export default function GuildsPage() {
         </div>
 
         {/* Active & Recent Rank Challenges Feed */}
-        <div className="mt-10 hidden sm:block">
+        <div className="mt-8 sm:mt-10">
           <SectionHeader
             kicker="Rank duels"
-            accent="cobalt"
+            accent="red"
             title="Active & recent challenges"
             action={
               <span className="badge badge-ink">
@@ -1308,7 +1287,7 @@ export default function GuildsPage() {
                   No rank challenges issued yet
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Eligible members with {MIN_CHALLENGE_GLORY.toLocaleString()}+ GP can challenge 1 rank tier above.
+                  Every guild member can challenge the player 1 position above them (#2→#1, #21→#20, #48→#47) regardless of role or GP.
                 </p>
               </div>
             ) : (
@@ -1317,6 +1296,14 @@ export default function GuildsPage() {
                 const canRespond = c.status === 'pending' && (isCurrentUserDefender(c) || isAdmin)
                 const canFinalize =
                   isAdmin && (c.status === 'pending' || c.status === 'accepted')
+                const cPos = memberPositions.get(c.challenger_member_id)
+                const dPos = memberPositions.get(c.defender_member_id)
+                const canSwitchOutcome =
+                  isAdmin &&
+                  (c.status === 'challenger_won' || c.status === 'defender_won') &&
+                  typeof cPos === 'number' &&
+                  typeof dPos === 'number' &&
+                  Math.abs(cPos - dPos) === 1
 
                 const statusLabel =
                   c.status === 'challenger_won'
@@ -1368,7 +1355,7 @@ export default function GuildsPage() {
                       )}
                     </div>
 
-                    {(canRespond || canFinalize || isAdmin) && (
+                    {(canRespond || canFinalize || canSwitchOutcome || isAdmin) && (
                       <div className="flex flex-wrap items-center gap-2">
                         {canRespond && (
                           <>
@@ -1410,6 +1397,24 @@ export default function GuildsPage() {
                               Defender won
                             </button>
                           </>
+                        )}
+
+                        {canSwitchOutcome && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              handleResolveChallenge(
+                                c.id,
+                                c.status === 'challenger_won' ? 'defender_won' : 'challenger_won'
+                              )
+                            }
+                            className="btn-secondary btn-sm"
+                          >
+                            {c.status === 'challenger_won'
+                              ? 'Switch → Defender won'
+                              : 'Switch → Challenger won'}
+                          </button>
                         )}
 
                         {isAdmin && (
@@ -1782,8 +1787,10 @@ export default function GuildsPage() {
                   Challenge {challengeTarget.player_name || challengeTarget.profiles?.ign || 'Player'}
                 </h3>
                 <p className="text-xs text-muted">
-                  1-Rank-Above Duel · {normalizeGuildRole(myGuildMember.guild_role)} →{' '}
-                  {normalizeGuildRole(challengeTarget.guild_role)}
+                  1-Position-Above Duel · #{myPosition ?? myGuildMember.ranking ?? '?'} (
+                  {normalizeGuildRole(myGuildMember.guild_role)}) → #
+                  {memberPositions.get(challengeTarget.id) ?? challengeTarget.ranking ?? '?'} (
+                  {normalizeGuildRole(challengeTarget.guild_role)})
                 </p>
               </div>
             </div>

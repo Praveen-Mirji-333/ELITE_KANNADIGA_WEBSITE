@@ -24,7 +24,7 @@ import type {
   TopTeamDetail,
 } from './types'
 import type { PlayoffBracketData, PlayoffParticipant } from './playoff-types'
-import { canMemberChallengeTarget } from './guild-challenges'
+import { canMemberChallengeTarget, getMemberPositionMap } from './guild-challenges'
 import { toSeasonSlug } from './utils'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
@@ -4351,34 +4351,111 @@ export async function resolveGuildChallenge(
       }
     }
 
-    // 2. If Challenger Won and role swap requested, swap roles & roster rankings
-    if (nextStatus === 'challenger_won' && options?.swapRanksOnWin !== false && targetChallenge) {
+    // 2. Atomically sync positions, rankings, and roles for BOTH challenger_won & defender_won
+    if (
+      (nextStatus === 'challenger_won' || nextStatus === 'defender_won') &&
+      options?.swapRanksOnWin !== false &&
+      targetChallenge
+    ) {
       const guildRes = await fetchGuildWithMembers(targetChallenge.guild_id)
-      const challenger = guildRes.members.find(
-        (m) => m.id === targetChallenge!.challenger_member_id
+      const members = guildRes.members || []
+      const positionMap = getMemberPositionMap(members)
+
+      const challenger = members.find(
+        (m) =>
+          m.id === targetChallenge!.challenger_member_id ||
+          (targetChallenge!.challenger_user_id && m.user_id === targetChallenge!.challenger_user_id)
       )
-      const defender = guildRes.members.find(
-        (m) => m.id === targetChallenge!.defender_member_id
+      const defender = members.find(
+        (m) =>
+          m.id === targetChallenge!.defender_member_id ||
+          (targetChallenge!.defender_user_id && m.user_id === targetChallenge!.defender_user_id)
       )
 
-      if (challenger && defender) {
-        const challengerRole = normalizeGuildRole(challenger.guild_role)
-        const defenderRole = normalizeGuildRole(defender.guild_role)
-        const challengerRank = challenger.ranking
-        const defenderRank = defender.ranking
+      if (challenger && defender && challenger.id !== defender.id) {
+        const challengerPos = positionMap.get(challenger.id) ?? challenger.ranking ?? 1
+        const defenderPos = positionMap.get(defender.id) ?? defender.ranking ?? 1
 
-        await Promise.all([
-          updateGuildMemberDetails(challenger.id, {
-            role: defenderRole,
-            ranking: defenderRank,
-            userId: challenger.user_id,
-          }),
-          updateGuildMemberDetails(defender.id, {
-            role: challengerRole,
-            ranking: challengerRank,
-            userId: defender.user_id,
-          }),
-        ])
+        const higherPos = Math.min(challengerPos, defenderPos)
+        const lowerPos = Math.max(challengerPos, defenderPos)
+
+        const higherRole =
+          higherPos <= 8
+            ? getGuildRoleForPosition(higherPos)
+            : normalizeGuildRole(
+                higherPos === defenderPos ? defender.guild_role : challenger.guild_role
+              )
+        const lowerRole =
+          lowerPos <= 8
+            ? getGuildRoleForPosition(lowerPos)
+            : normalizeGuildRole(
+                lowerPos === challengerPos ? challenger.guild_role : defender.guild_role
+              )
+
+        const winner = nextStatus === 'challenger_won' ? challenger : defender
+        const loser = nextStatus === 'challenger_won' ? defender : challenger
+
+        // Atomic read-modify-write on guild_member_meta (prevents parallel overwrite race)
+        const rawMeta = await fetchSiteSettingJson<Record<string, GuildMemberMetaRecord>>(
+          'guild_member_meta',
+          {}
+        )
+        const memberMeta: Record<string, GuildMemberMetaRecord> =
+          rawMeta && typeof rawMeta === 'object' && !Array.isArray(rawMeta) ? { ...rawMeta } : {}
+
+        const winnerExisting =
+          memberMeta[winner.id] || (winner.user_id ? memberMeta[winner.user_id] : {}) || {}
+        const loserExisting =
+          memberMeta[loser.id] || (loser.user_id ? memberMeta[loser.user_id] : {}) || {}
+
+        const winnerMeta: GuildMemberMetaRecord = {
+          ...winnerExisting,
+          ranking: higherPos,
+          guild_role: higherRole,
+          kills: typeof winner.kills === 'number' ? winner.kills : (winnerExisting.kills ?? 0),
+          ...(winner.player_name ? { player_name: winner.player_name } : {}),
+          ...(winner.free_fire_uid ? { free_fire_uid: winner.free_fire_uid } : {}),
+        }
+        const loserMeta: GuildMemberMetaRecord = {
+          ...loserExisting,
+          ranking: lowerPos,
+          guild_role: lowerRole,
+          kills: typeof loser.kills === 'number' ? loser.kills : (loserExisting.kills ?? 0),
+          ...(loser.player_name ? { player_name: loser.player_name } : {}),
+          ...(loser.free_fire_uid ? { free_fire_uid: loser.free_fire_uid } : {}),
+        }
+
+        memberMeta[winner.id] = winnerMeta
+        if (winner.user_id) {
+          memberMeta[winner.user_id] = winnerMeta
+        }
+        memberMeta[loser.id] = loserMeta
+        if (loser.user_id) {
+          memberMeta[loser.user_id] = loserMeta
+        }
+
+        const dbUpdates: PromiseLike<any>[] = [
+          updateSiteSettingJson('guild_member_meta', memberMeta),
+          supabase
+            .from('guild_members')
+            .update({ guild_role: mapToDbGuildRole(higherRole) })
+            .eq('id', winner.id),
+          supabase
+            .from('guild_members')
+            .update({ guild_role: mapToDbGuildRole(lowerRole) })
+            .eq('id', loser.id),
+        ]
+
+        if (higherPos === 1 && winner.user_id) {
+          dbUpdates.push(
+            supabase
+              .from('guilds')
+              .update({ leader_id: winner.user_id })
+              .eq('id', targetChallenge.guild_id)
+          )
+        }
+
+        await Promise.allSettled(dbUpdates)
       }
     }
 

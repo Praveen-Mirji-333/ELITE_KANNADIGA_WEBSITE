@@ -126,7 +126,7 @@ import {
   fetchSiteSettingJson,
   updateSiteSettingJson,
 } from '../../lib/supabase'
-import { MIN_CHALLENGE_GLORY, GUILD_RANK_TIERS } from '../../lib/guild-challenges'
+import { GUILD_RANK_TIERS, getMemberPositionMap } from '../../lib/guild-challenges'
 import { getGuildRoleRank, getGuildTierTheme } from '../../lib/guild-challenges'
 import { UserAvatar } from '../ui/UserAvatar'
 import { AnnouncementsTab } from './announcements/AnnouncementsTab'
@@ -1833,14 +1833,18 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
   const handleResolveGuildChallenge = async (challengeId: string, nextStatus: GuildChallengeStatus) => {
     if (
-      nextStatus === 'challenger_won' &&
-      !confirm('Confirm challenger won this duel? This will swap the ranks of challenger and defender.')
+      (nextStatus === 'challenger_won' || nextStatus === 'defender_won') &&
+      !confirm(
+        nextStatus === 'challenger_won'
+          ? 'Confirm challenger won this duel? Both players’ positions, rankings, and roles will swap automatically.'
+          : 'Confirm defender won this duel? Both players’ positions, rankings, and roles will be updated automatically.'
+      )
     ) {
       return
     }
     setResolvingChallengeId(challengeId)
     const res = await resolveGuildChallenge(challengeId, nextStatus, {
-      swapRanksOnWin: nextStatus === 'challenger_won',
+      swapRanksOnWin: true,
     })
     setResolvingChallengeId(null)
 
@@ -1850,8 +1854,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
       }
       showNotification(
         nextStatus === 'challenger_won'
-          ? 'Challenge resolved & player ranks swapped!'
-          : `Challenge marked as ${nextStatus.replace('_', ' ')}.`
+          ? 'Challenger won — positions, rankings & roles swapped!'
+          : nextStatus === 'defender_won'
+            ? 'Defender won — positions, rankings & roles updated!'
+            : `Challenge marked as ${nextStatus.replace('_', ' ')}.`
       )
       if (guildInfo?.id) await handleSelectGuild(guildInfo.id)
     } else {
@@ -4067,19 +4073,19 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                   <div className="flex items-start gap-1.5">
                     <span className="font-bold text-brand-red">1.</span>
                     <span>
-                      <strong className="text-ink">1-Rank-Above:</strong> Players can only challenge members strictly 1 tier above them.
+                      <strong className="text-ink">Open to Everyone:</strong> Any member (#2 to last) can challenge the player 1 position above them (#21→#20, #48→#47).
                     </span>
                   </div>
                   <div className="flex items-start gap-1.5">
                     <span className="font-bold text-cobalt">2.</span>
                     <span>
-                      <strong className="text-ink">1,000 GP Minimum:</strong> Must possess at least 1,000 Glory Points to challenge any superior rank.
+                      <strong className="text-ink">Role &amp; GP Independent:</strong> All members can challenge regardless of their guild role or Glory Points.
                     </span>
                   </div>
                   <div className="flex items-start gap-1.5">
                     <span className="font-bold text-ink">3.</span>
                     <span>
-                      <strong className="text-ink">#1 Glory Member Rule:</strong> Only the single highest-glory Member is eligible to challenge an Elder.
+                      <strong className="text-ink">Automatic Swap:</strong> When Admin updates Challenger won or Defender won, positions, rankings &amp; roles update automatically.
                     </span>
                   </div>
                 </div>
@@ -4367,7 +4373,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       <Swords size={14} className="text-brand-red" /> Guild rank challenges ({guildChallenges.length})
                     </h4>
                     <p className="mt-1 text-xs text-muted">
-                      1-rank-above challenges ({MIN_CHALLENGE_GLORY.toLocaleString()}+ GP min, #1 Glory Member → Elder). Resolving as &ldquo;Challenger Won&rdquo; swaps roles &amp; roster rankings.
+                      1-position-above challenges open to all guild members (#2→#1, #21→#20, #48→#47). Updating either winner automatically updates both players&apos; positions, rankings &amp; roles.
                     </p>
                   </div>
                   <span className="badge badge-brand">
@@ -4385,6 +4391,16 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       const isBusy = resolvingChallengeId === c.id
                       const canAcceptOrDecline = c.status === 'pending'
                       const canResolve = c.status === 'pending' || c.status === 'accepted'
+                      const posMap = getMemberPositionMap(guildMembers)
+                      const cPos = posMap.get(c.challenger_member_id)
+                      const dPos = posMap.get(c.defender_member_id)
+                      const isAdjacentNow =
+                        typeof cPos === 'number' &&
+                        typeof dPos === 'number' &&
+                        Math.abs(cPos - dPos) === 1
+                      const canSwitchOutcome =
+                        (c.status === 'challenger_won' || c.status === 'defender_won') &&
+                        isAdjacentNow
 
                       return (
                         <div
@@ -4465,6 +4481,26 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                                   Defender won
                                 </button>
                               </>
+                            )}
+                            {canSwitchOutcome && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleResolveGuildChallenge(
+                                    c.id,
+                                    c.status === 'challenger_won'
+                                      ? 'defender_won'
+                                      : 'challenger_won'
+                                  )
+                                }
+                                className="btn-secondary btn-sm"
+                                title="Switch match winner and automatically update both players' positions, rankings, and roles"
+                              >
+                                {c.status === 'challenger_won'
+                                  ? 'Switch → Defender won'
+                                  : 'Switch → Challenger won'}
+                              </button>
                             )}
                             <button
                               type="button"
