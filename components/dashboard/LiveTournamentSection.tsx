@@ -22,7 +22,7 @@ import { fetchTournaments, fetchTournamentRegistrationsForAdmin, fetchSiteSettin
 import { fetchLeagueSeasons, fetchLeagueData, type LeagueData } from '../../lib/league-service'
 import { computeStandings } from '../../lib/league'
 import { TournamentRegisterModal } from '../tournaments/TournamentRegisterModal'
-import { fetchPlayoffData } from '../../lib/playoff-service'
+import { fetchPlayoffData, isTop10Bracket } from '../../lib/playoff-service'
 import type { PlayoffBracketData } from '../../lib/playoff-types'
 import { PlayoffBracketGraph } from '../admin/announcements/PlayoffBracketGraph'
 
@@ -48,7 +48,7 @@ export function LiveTournamentSection({
   const [refreshing, setRefreshing] = useState(false)
   const [registerModalOpen, setRegisterModalOpen] = useState(false)
 
-  // 1. Load tournaments and respect live_tournament_id from site_settings
+  // 1. Load tournaments and respect URL ?tournament= or live_tournament_id from site_settings
   const loadTournaments = useCallback(async () => {
     try {
       const [list, featuredId] = await Promise.all([
@@ -57,7 +57,11 @@ export function LiveTournamentSection({
       ])
       setTournaments(list)
       if (list.length > 0) {
-        if (featuredId && list.some((t) => t.id === featuredId)) {
+        const urlTourneyId =
+          typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tournament') : null
+        if (urlTourneyId && list.some((t) => t.id === urlTourneyId)) {
+          setSelectedTourneyId(urlTourneyId)
+        } else if (featuredId && list.some((t) => t.id === featuredId)) {
           setSelectedTourneyId(featuredId)
         } else {
           // Priority to tournament with registration_open or live, otherwise the latest
@@ -75,6 +79,20 @@ export function LiveTournamentSection({
   useEffect(() => {
     loadTournaments()
   }, [loadTournaments])
+
+  // Support direct deep links like /live?view=playoffs&tournament=<id>
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const viewParam = params.get('view')
+    const tParam = params.get('tournament')
+    if (viewParam === 'playoffs') {
+      setViewMode('playoffs')
+    }
+    if (tParam) {
+      setSelectedTourneyId(tParam)
+    }
+  }, [])
 
   // Listen for admin changes to live_tournament_id in real-time
   useEffect(() => {
@@ -159,7 +177,7 @@ export function LiveTournamentSection({
     }
   }, [selectedSeasonId, selectedTourneyId, loadSeasonLeagueData])
 
-  // Refresh live registrations, points table & Top 6 playoffs when admin edits a tournament/team
+  // Refresh live registrations, points table & Playoffs when admin edits a tournament/team
   useEffect(() => {
     if (typeof window === 'undefined') return
     const handleUpdated = () => {
@@ -441,7 +459,7 @@ export function LiveTournamentSection({
                 : 'text-muted hover:text-ink'
             }`}
           >
-            <Trophy size={13} /> IPL Playoff Tree (Top 6)
+            <Trophy size={13} /> IPL Playoffs ({isTop10Bracket(playoffData) ? 'Top 10' : 'Top 6'})
             {playoffData.champion && (
               <span className="border border-paper/40 bg-brand-red px-1.5 py-0.5 text-[10px] font-bold uppercase text-paper">
                 Won
@@ -552,6 +570,21 @@ export function LiveTournamentSection({
                                 {isEliminated && (
                                   <span className="shrink-0 bg-brand-red px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
                                     Eliminated
+                                  </span>
+                                )}
+                                {!isEliminated && row.rank > 0 && row.rank <= 2 && (
+                                  <span className="shrink-0 border border-ink bg-[#FFF8DC] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#8C6900]">
+                                    Top 2 • QF
+                                  </span>
+                                )}
+                                {!isEliminated && row.rank > 2 && row.rank <= 6 && (
+                                  <span className="shrink-0 bg-ink px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-paper">
+                                    Direct QF
+                                  </span>
+                                )}
+                                {!isEliminated && row.rank > 6 && row.rank <= 10 && (
+                                  <span className="shrink-0 border border-ink bg-surface px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ink">
+                                    Prelim
                                   </span>
                                 )}
                                 {isUserTeam && (

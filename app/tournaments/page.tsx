@@ -29,6 +29,12 @@ import {
 } from '../../lib/supabase'
 import { Tournament, TournamentRegistration, Profile } from '../../lib/types'
 import { UserAvatar } from '../../components/ui/UserAvatar'
+import { PlayoffBracketGraph } from '../../components/admin/announcements/PlayoffBracketGraph'
+import { fetchLeagueSeasons, fetchLeagueData } from '../../lib/league-service'
+import { fetchPlayoffData, isTop10Bracket } from '../../lib/playoff-service'
+import { computeStandings } from '../../lib/league'
+import type { PlayoffBracketData } from '../../lib/playoff-types'
+import type { LeagueStanding } from '../../lib/types'
 
 const formatOptions = ['ALL', 'CS SQUAD BATTLE', 'BR SQUAD BATTLE', 'BR SOLO', 'GUILD']
 
@@ -51,6 +57,9 @@ export default function TournamentsPage() {
 
   const [resultsTournament, setResultsTournament] = useState<Tournament | null>(null)
   const [resultsList, setResultsList] = useState<TournamentRegistration[]>([])
+  const [playoffBracket, setPlayoffBracket] = useState<PlayoffBracketData | null>(null)
+  const [playoffSeasonName, setPlayoffSeasonName] = useState<string>('')
+  const [playoffStandings, setPlayoffStandings] = useState<LeagueStanding[]>([])
 
   const [viewResultsModalTourney, setViewResultsModalTourney] = useState<Tournament | null>(null)
   const [viewResultsRegs, setViewResultsRegs] = useState<TournamentRegistration[]>([])
@@ -110,6 +119,20 @@ export default function TournamentsPage() {
     }
   }, [])
 
+  // Keep the displayed playoff bracket fresh whenever admin updates results
+  useEffect(() => {
+    if (!resultsTournament || typeof window === 'undefined') return
+    const handlePlayoffRefresh = () => {
+      loadPlayoffsForTournament(resultsTournament)
+    }
+    window.addEventListener('site_settings_updated', handlePlayoffRefresh)
+    window.addEventListener('tournaments_updated', handlePlayoffRefresh)
+    return () => {
+      window.removeEventListener('site_settings_updated', handlePlayoffRefresh)
+      window.removeEventListener('tournaments_updated', handlePlayoffRefresh)
+    }
+  }, [resultsTournament?.id])
+
   const modalOpen = Boolean(
     registerModalOpen ||
       showRegTournament ||
@@ -138,8 +161,60 @@ export default function TournamentsPage() {
     return () => window.removeEventListener('keydown', handleKey)
   }, [rulesTournament, viewResultsModalTourney, resultsAudio])
 
+  async function loadPlayoffsForTournament(t: Tournament) {
+    try {
+      const { seasons } = await fetchLeagueSeasons(t.id)
+      if (!seasons || seasons.length === 0) {
+        setPlayoffBracket(null)
+        setPlayoffSeasonName('')
+        setPlayoffStandings([])
+        return
+      }
+      // Prefer latest season that has a finalized playoff bracket
+      for (let i = seasons.length - 1; i >= 0; i--) {
+        const s = seasons[i]
+        const bracket = await fetchPlayoffData(s.id, t.id)
+        if (bracket) {
+          setPlayoffBracket(bracket)
+          setPlayoffSeasonName(s.name || 'Playoffs')
+          const leagueRes = await fetchLeagueData(s.id, t.id)
+          if (leagueRes.success && leagueRes.data) {
+            const ld = leagueRes.data
+            const completedTeamIds = new Set<string>()
+            for (const p of ld.pairings || []) {
+              if (p.status !== 'completed') continue
+              completedTeamIds.add(p.team_a_id)
+              completedTeamIds.add(p.team_b_id)
+            }
+            const rankedTeams = (ld.teams || []).filter(
+              (tm: any) => tm.status === 'active' || tm.is_eliminated || completedTeamIds.has(tm.registration_id)
+            )
+            const st = computeStandings(
+              rankedTeams,
+              ld.pairings || [],
+              ld.results || [],
+              ld.season?.win_points || 3
+            )
+            setPlayoffStandings(st)
+          } else {
+            setPlayoffStandings([])
+          }
+          return
+        }
+      }
+      setPlayoffBracket(null)
+      setPlayoffSeasonName('')
+      setPlayoffStandings([])
+    } catch {
+      setPlayoffBracket(null)
+      setPlayoffSeasonName('')
+      setPlayoffStandings([])
+    }
+  }
+
   async function loadResults(t: Tournament) {
     setResultsTournament(t)
+    loadPlayoffsForTournament(t)
     const regs = await fetchTournamentRegistrationsForAdmin(t.id)
     const verified = regs.filter((r) => r.result_verified || r.placement || r.is_eliminated)
     verified.sort((a, b) => {
@@ -615,6 +690,28 @@ export default function TournamentsPage() {
             </div>
           )}
         </section>
+
+        {/* Playoffs Section (automatically shown when selected tournament has a finalized bracket) */}
+        {playoffBracket && (
+          <section id="playoffs" className="mt-16 border-t-2 border-ink pt-12 sm:mt-20 sm:pt-16">
+            <SectionHeader
+              kicker={isTop10Bracket(playoffBracket) ? 'Top 10 IPL-style playoffs' : 'IPL-style playoffs'}
+              accent="red"
+              title={
+                <>
+                  Tournament <span className="text-brand-red">playoffs</span>
+                </>
+              }
+              description="Qualified teams, live bracket progression, match schedule, and championship results synchronized with the admin dashboard."
+            />
+            <PlayoffBracketGraph
+              bracket={playoffBracket}
+              standings={playoffStandings}
+              seasonName={playoffSeasonName || resultsTournament?.title || 'Playoffs'}
+              isReadOnly={true}
+            />
+          </section>
+        )}
       </div>
 
       {/* Registration Modal */}

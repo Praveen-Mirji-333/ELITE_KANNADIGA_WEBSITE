@@ -17,22 +17,18 @@ interface WheelProps {
   isFullscreen?: boolean
 }
 
-const PALETTE = [
-  '#ED1C24',
-  '#000000',
-  '#2B59FF',
-  '#4E4E4E',
-  '#B7141B',
-  '#1C3FB8',
-  '#242424',
-  '#ED1C24',
-  '#000000',
-  '#2B59FF',
-  '#4E4E4E',
-  '#000000',
+const PALETTE: Array<{ fill: string; text: string }> = [
+  { fill: '#ED1C24', text: '#FFFFFF' }, // Brand Red
+  { fill: '#2563EB', text: '#FFFFFF' }, // Cobalt Blue
+  { fill: '#F5C518', text: '#0B0B10' }, // Championship Gold
+  { fill: '#18181B', text: '#FFFFFF' }, // Obsidian
+  { fill: '#DC2626', text: '#FFFFFF' }, // Crimson
+  { fill: '#1D4ED8', text: '#FFFFFF' }, // Royal Blue
+  { fill: '#D97706', text: '#FFFFFF' }, // Amber
+  { fill: '#16A34A', text: '#FFFFFF' }, // Emerald
 ]
 
-const SIZE = 360
+const SIZE = 380
 const CENTER = SIZE / 2
 const RADIUS = 166
 
@@ -56,7 +52,7 @@ export function Wheel({
   targetIndex,
   spinning,
   onSpinEnd,
-  accent = '#ED1C24',
+  accent = '#F5C518',
   className,
   isFullscreen = false,
 }: WheelProps) {
@@ -77,8 +73,6 @@ export function Wheel({
     if (!spinning || targetIndex === null || targetIndex < 0 || segments.length === 0) return
 
     const slice = 360 / segments.length
-    // Segment i starts at -90deg (top) and runs clockwise. Rotating the wheel
-    // by -(i + 0.5) * slice brings that segment's centre under the pointer.
     const targetMod = ((360 - (targetIndex + 0.5) * slice) % 360 + 360) % 360
     const currentMod = ((rotationRef.current % 360) + 360) % 360
     const delta = (targetMod - currentMod + 360) % 360
@@ -96,7 +90,8 @@ export function Wheel({
 
   const count = segments.length
   const slice = count > 0 ? 360 / count : 360
-  const showLabels = count > 0 && count <= 16
+  const showLabels = count > 0 && count <= 14
+  const pegCount = Math.max(count, 16)
 
   const containerClasses =
     className ||
@@ -107,20 +102,41 @@ export function Wheel({
   return (
     <div className={containerClasses}>
       {/* Pointer */}
-      <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1.5 sm:-translate-y-2">
+      <div className="absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-1">
         <div
-          className={`h-0 w-0 border-x-transparent transition-all ${
+          className={`h-0 w-0 border-x-transparent drop-shadow-[0_4px_10px_rgba(245,197,24,0.65)] transition-all ${
             isFullscreen
-              ? 'border-x-[14px] sm:border-x-[18px] border-t-[26px] sm:border-t-[32px]'
-              : 'border-x-[11px] sm:border-x-[13px] border-t-[20px] sm:border-t-[24px]'
+              ? 'border-x-[16px] sm:border-x-[20px] border-t-[30px] sm:border-t-[36px]'
+              : 'border-x-[13px] sm:border-x-[15px] border-t-[24px] sm:border-t-[28px]'
           }`}
           style={{ borderTopColor: accent }}
         />
       </div>
 
       <div className="relative aspect-square w-full">
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-full w-full" role="img" aria-label="Pairing draw wheel">
-          <circle cx={CENTER} cy={CENTER} r={RADIUS + 6} fill="#FFFFFF" stroke="#000000" strokeWidth="3" />
+        <svg
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          className="h-full w-full drop-shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
+          role="img"
+          aria-label="Pairing draw wheel"
+        >
+          {/* Outer metallic dark/gold rim */}
+          <circle cx={CENTER} cy={CENTER} r={RADIUS + 14} fill="#0B0B10" stroke="#F5C518" strokeWidth="4" />
+          <circle cx={CENTER} cy={CENTER} r={RADIUS + 4} fill="#18181B" stroke="#FFFFFF" strokeWidth="1.5" />
+
+          {/* Rim indicator dots */}
+          {Array.from({ length: pegCount }, (_, i) => {
+            const p = pointOnCircle(-90 + (i * 360) / pegCount, RADIUS + 9)
+            return (
+              <circle
+                key={i}
+                cx={p.x}
+                cy={p.y}
+                r={i % 2 === 0 ? 3.2 : 2.2}
+                fill={i % 2 === 0 ? '#F5C518' : '#FFFFFF'}
+              />
+            )
+          })}
 
           <g
             style={{
@@ -134,9 +150,10 @@ export function Wheel({
                 cx={CENTER}
                 cy={CENTER}
                 r={RADIUS}
-                fill="#F8F8F8"
-                stroke="#000000"
-                strokeDasharray="6 6"
+                fill="#18181B"
+                stroke="#F5C518"
+                strokeDasharray="8 6"
+                strokeWidth="2"
               />
             )}
 
@@ -145,11 +162,11 @@ export function Wheel({
               const end = start + slice
               const center = start + slice / 2
               const isTarget = !spinning && targetIndex === index
-              const color = PALETTE[index % PALETTE.length]
-              const labelPoint = pointOnCircle(center, RADIUS * 0.58)
+              const swatch = PALETTE[index % PALETTE.length]
+              const labelPoint = pointOnCircle(center, RADIUS * 0.57)
               const numberPoint = pointOnCircle(center, RADIUS * 0.84)
               const flip = center > 90 && center < 270
-              const maxLabel = count > 8 ? 12 : 18
+              const maxLabel = count > 8 ? 11 : 17
               const labelText =
                 segment.label.length > maxLabel
                   ? `${segment.label.slice(0, maxLabel - 1)}…`
@@ -162,27 +179,27 @@ export function Wheel({
                       cx={CENTER}
                       cy={CENTER}
                       r={RADIUS}
-                      fill={color}
-                      fillOpacity={isTarget ? 1 : 0.9}
+                      fill={swatch.fill}
+                      fillOpacity={isTarget ? 1 : 0.96}
                       stroke="#FFFFFF"
                       strokeWidth="2"
                     />
                   ) : (
                     <path
                       d={slicePath(start, end, RADIUS)}
-                      fill={color}
-                      fillOpacity={isTarget ? 1 : 0.9}
-                      stroke="#FFFFFF"
-                      strokeWidth="2"
+                      fill={swatch.fill}
+                      fillOpacity={isTarget ? 1 : 0.94}
+                      stroke={isTarget ? '#FDE047' : '#FFFFFF'}
+                      strokeWidth={isTarget ? 3.5 : 2}
                     />
                   )}
                   {showLabels && (
                     <text
                       x={labelPoint.x}
                       y={labelPoint.y}
-                      fill="#ffffff"
-                      fontSize="11"
-                      fontWeight="700"
+                      fill={swatch.text}
+                      fontSize="10.5"
+                      fontWeight="800"
                       textAnchor="middle"
                       dominantBaseline="middle"
                       transform={`rotate(${flip ? center + 180 : center} ${labelPoint.x} ${labelPoint.y})`}
@@ -194,12 +211,11 @@ export function Wheel({
                   <text
                     x={numberPoint.x}
                     y={numberPoint.y}
-                    fill="#ffffff"
-                    fontSize="12"
-                    fontWeight="700"
+                    fill={swatch.text}
+                    fontSize="12.5"
+                    fontWeight="800"
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    opacity="0.95"
                     style={{ pointerEvents: 'none' }}
                   >
                     {index + 1}
@@ -209,20 +225,29 @@ export function Wheel({
             })}
           </g>
 
-          {/* Hub */}
-          <circle cx={CENTER} cy={CENTER} r="40" fill="#000000" stroke="#FFFFFF" strokeWidth="3" />
+          {/* Center Hub */}
+          <circle cx={CENTER} cy={CENTER} r="44" fill="#0B0B10" stroke="#F5C518" strokeWidth="4" />
+          <circle cx={CENTER} cy={CENTER} r="36" fill="#18181B" stroke="#ED1C24" strokeWidth="1.5" />
           <text
             x={CENTER}
-            y={CENTER - 3}
+            y={CENTER - 4}
             textAnchor="middle"
-            fill="#ffffff"
-            fontSize="11"
-            fontWeight="700"
-            letterSpacing="1.5"
+            fill="#FFFFFF"
+            fontSize="12"
+            fontWeight="800"
+            letterSpacing="2"
           >
             ELITE
           </text>
-          <text x={CENTER} y={CENTER + 12} textAnchor="middle" fill={accent} fontSize="9" fontWeight="700" letterSpacing="1">
+          <text
+            x={CENTER}
+            y={CENTER + 13}
+            textAnchor="middle"
+            fill="#F5C518"
+            fontSize="9.5"
+            fontWeight="800"
+            letterSpacing="1.6"
+          >
             DRAW
           </text>
         </svg>

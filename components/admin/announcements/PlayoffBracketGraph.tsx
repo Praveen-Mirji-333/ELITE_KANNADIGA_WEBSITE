@@ -32,8 +32,10 @@ import {
   updatePlayoffMatchResult,
   resetPlayoffMatchResult,
   savePlayoffData,
-  initPlayoffBracketFromStandings,
+  isTop10Bracket,
+  getNormalizedMatchStatus,
 } from '../../../lib/playoff-service'
+import { Top10PlayoffView } from './Top10PlayoffView'
 import type { LeagueStanding } from '../../../lib/types'
 
 interface PlayoffBracketGraphProps {
@@ -47,7 +49,14 @@ interface PlayoffBracketGraphProps {
   onEliminateTeam?: (registrationId: string, currentlyEliminated?: boolean) => void
 }
 
-export function PlayoffBracketGraph({
+export function PlayoffBracketGraph(props: PlayoffBracketGraphProps) {
+  if (isTop10Bracket(props.bracket)) {
+    return <Top10PlayoffView {...props} />
+  }
+  return <LegacyTop6PlayoffView {...props} />
+}
+
+function LegacyTop6PlayoffView({
   bracket,
   standings,
   seasonName,
@@ -101,7 +110,7 @@ export function PlayoffBracketGraph({
   // Calculation of stats
   const totalMatches = 6
   const completedCount = useMemo(
-    () => Object.values(matches).filter((m) => m.status === 'completed').length,
+    () => Object.values(matches).filter((m) => getNormalizedMatchStatus(m.status) === 'COMPLETED').length,
     [matches]
   )
   const remainingCount = totalMatches - completedCount
@@ -284,9 +293,27 @@ export function PlayoffBracketGraph({
     const sB = scoreB === '' ? 0 : parseInt(scoreB, 10)
 
     try {
+      const isAlreadyDone = getNormalizedMatchStatus(match.status) === 'COMPLETED'
+      let reason: string | undefined
+      if (isAlreadyDone) {
+        const entered = window.prompt(
+          `${match.stageName} is already completed. Enter a reason to overwrite this result:`
+        )
+        if (!entered || !entered.trim()) {
+          safeNotify('Correction cancelled — a reason is required to overwrite completed matches.', 'error')
+          return
+        }
+        reason = entered.trim()
+      }
+
       setSaving(true)
-      const nextBracket = updatePlayoffMatchResult(bracket, activeEditingMatch, sA, sB, selectedWinnerId)
-      const res = await savePlayoffData(bracket.seasonId, nextBracket)
+      const nextBracket = updatePlayoffMatchResult(bracket, activeEditingMatch, sA, sB, selectedWinnerId, {
+        allowOverwrite: isAlreadyDone,
+        reason,
+      })
+      const res = await savePlayoffData(bracket.seasonId, nextBracket, {
+        expectedVersion: bracket.version ?? null,
+      })
       setSaving(false)
 
       if (!res.success) {
@@ -294,7 +321,7 @@ export function PlayoffBracketGraph({
         return
       }
 
-      safeUpdate(nextBracket)
+      safeUpdate(res.data || nextBracket)
       setActiveEditingMatch(null)
       safeNotify(`${match.stageName} result saved! Teams advanced dynamically.`)
     } catch (err: any) {

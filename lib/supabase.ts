@@ -1253,6 +1253,14 @@ function patchPlayoffBracketTeamName(
       })
     : bracket.top6Teams
 
+  const nextTop10 = Array.isArray(bracket.top10Teams)
+    ? bracket.top10Teams.map((p) => {
+        const res = patchPlayoffParticipantName(p, registrationId, nextName)
+        if (res.changed) changed = true
+        return res.value as PlayoffParticipant
+      })
+    : bracket.top10Teams
+
   const nextMatches: PlayoffBracketData['matches'] = { ...(bracket.matches || {}) } as any
   if (bracket.matches) {
     for (const [key, match] of Object.entries(bracket.matches)) {
@@ -1280,6 +1288,7 @@ function patchPlayoffBracketTeamName(
     bracket: {
       ...bracket,
       top6Teams: nextTop6,
+      ...(Array.isArray(nextTop10) ? { top10Teams: nextTop10 } : {}),
       matches: nextMatches,
       champion: champRes.value ?? null,
       runnerUp: runnerRes.value ?? null,

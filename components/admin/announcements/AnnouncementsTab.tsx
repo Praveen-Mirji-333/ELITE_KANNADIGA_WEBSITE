@@ -38,7 +38,7 @@ import { PairingsList } from './PairingsList'
 import { ResultsPanel } from './ResultsPanel'
 import { PlayoffBracketGraph } from './PlayoffBracketGraph'
 import type { PlayoffBracketData } from '../../../lib/playoff-types'
-import { fetchPlayoffData } from '../../../lib/playoff-service'
+import { fetchPlayoffData, isTop10Bracket } from '../../../lib/playoff-service'
 import { computeStandings } from '../../../lib/league'
 
 interface AnnouncementsTabProps {
@@ -508,41 +508,47 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
       )}
 
       {season && (
-        <div className="flex gap-1 border border-ink bg-paper p-1">
+        <div className="flex gap-1.5 border-2 border-ink bg-[#0B0B10] p-1.5 shadow-[4px_4px_0_0_#000000]">
           <button
             type="button"
             onClick={() => setSubTab('WHEEL')}
-            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors sm:px-4 sm:py-3 ${
-              subTab === 'WHEEL' ? 'bg-ink text-paper' : 'text-muted hover:bg-surface hover:text-ink'
+            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider transition-all sm:px-4 sm:py-3 ${
+              subTab === 'WHEEL'
+                ? 'bg-gradient-to-r from-[#F5C518] to-[#EAB308] text-black'
+                : 'text-zinc-300 hover:bg-white/10 hover:text-white'
             }`}
           >
-            <Dices size={14} className="shrink-0" /> <span className="truncate">Spin Wheel</span>
+            <Dices size={15} className="shrink-0" /> <span className="truncate">Spin Wheel</span>
           </button>
           <button
             type="button"
             onClick={() => setSubTab('RESULTS')}
-            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors sm:px-4 sm:py-3 ${
-              subTab === 'RESULTS' ? 'bg-brand-red text-paper' : 'text-muted hover:bg-surface hover:text-ink'
+            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider transition-all sm:px-4 sm:py-3 ${
+              subTab === 'RESULTS'
+                ? 'bg-gradient-to-r from-[#ED1C24] to-[#B91C1C] text-white'
+                : 'text-zinc-300 hover:bg-white/10 hover:text-white'
             }`}
           >
-            <BarChart3 size={14} className="shrink-0" />{' '}
+            <BarChart3 size={15} className="shrink-0" />{' '}
             <span className="sm:hidden">Standings</span>
             <span className="hidden sm:inline">Results &amp; Standings</span>
           </button>
           <button
             type="button"
             onClick={() => setSubTab('PLAYOFFS')}
-            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors sm:px-4 sm:py-3 ${
+            className={`flex flex-1 items-center justify-center gap-1.5 truncate px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider transition-all sm:px-4 sm:py-3 ${
               subTab === 'PLAYOFFS'
-                ? 'bg-cobalt text-paper'
-                : 'text-muted hover:bg-surface hover:text-ink'
+                ? 'bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] text-white'
+                : 'text-zinc-300 hover:bg-white/10 hover:text-white'
             }`}
           >
-            <Trophy size={14} className="shrink-0" />{' '}
+            <Trophy size={15} className="shrink-0" />{' '}
             <span className="sm:hidden">Playoffs</span>
-            <span className="hidden sm:inline">IPL Playoffs (Top 6)</span>
+            <span className="hidden sm:inline">
+              IPL Playoffs ({playoffData && !isTop10Bracket(playoffData) ? 'Top 6' : 'Top 10'})
+            </span>
             {playoffData?.champion && (
-              <span className="ml-1 hidden border border-paper/40 bg-brand-red px-1.5 py-0.5 text-[10px] font-bold uppercase text-paper sm:inline">
+              <span className="ml-1 hidden bg-[#F5C518] px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-black sm:inline">
                 Won
               </span>
             )}
@@ -601,6 +607,7 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
                 season={season}
                 teams={data.teams}
                 pairings={data.pairings}
+                results={data.results}
                 busy={busy || loading}
                 onRefresh={refresh}
                 notify={notify}
@@ -655,8 +662,8 @@ export function AnnouncementsTab({ showNotification }: AnnouncementsTabProps) {
                 <p className="max-w-md text-xs leading-relaxed text-muted">
                   Once all tournament wheel spins and round matches are complete, go to the{' '}
                   <strong className="text-ink">Results &amp; Standings</strong> tab and click the{' '}
-                  <strong className="text-brand-red">Finalize</strong> button below the Points Table to select and lock
-                  in the Top 6 teams.
+                  <strong className="text-brand-red">Finalize Top 10</strong> button below the Points Table to select and lock
+                  in the Top 10 teams.
                 </p>
                 <button
                   type="button"

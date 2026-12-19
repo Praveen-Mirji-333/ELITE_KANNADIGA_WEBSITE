@@ -88,7 +88,7 @@ export function EditRegistrationModal({
     }
 
     notify(
-      `Updated "${res.data.team_name || res.data.captain_name}" across registrations, points table & Top 6!`
+      `Updated "${res.data.team_name || res.data.captain_name}" across registrations, points table & playoffs!`
     )
     await onSaved(res.data, oldHints)
   }
