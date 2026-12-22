@@ -58,8 +58,7 @@ import {
   AdminPlayerRecord,
   Guild,
   GuildMember,
-  GuildChallenge,
-  GuildChallengeStatus,
+  GuildHallOfFameEntry,
   PRESET_CHAMPION_IMAGES,
   PRESET_BGMS,
 } from '../../lib/types'
@@ -99,9 +98,7 @@ import {
   addOrRegisterGuildMember,
   updateGuildMemberDetails,
   deleteGuildMember,
-  fetchGuildChallenges,
-  resolveGuildChallenge,
-  deleteGuildChallenge,
+  fetchGuildHallOfFame,
   GUILD_ROLES,
   normalizeGuildRole,
   fetchAchievements,
@@ -134,6 +131,7 @@ import { EditRegistrationModal } from './EditRegistrationModal'
 import { HomeBannersManager } from './HomeBannersManager'
 import { HeroShowcaseManager } from './HeroShowcaseManager'
 import { GuildTestManager } from './GuildTestManager'
+import { GuildHallOfFameManager } from './GuildHallOfFameManager'
 
 interface AdminDashboardProps {
   isOpen: boolean
@@ -313,8 +311,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [newMemberRank, setNewMemberRank] = useState('👤 Member')
   const [addingGuildMember, setAddingGuildMember] = useState(false)
   const [editingMember, setEditingMember] = useState<any | null>(null)
-  const [guildChallenges, setGuildChallenges] = useState<GuildChallenge[]>([])
-  const [resolvingChallengeId, setResolvingChallengeId] = useState<string | null>(null)
+  const [guildHallOfFame, setGuildHallOfFame] = useState<GuildHallOfFameEntry[]>([])
 
   // Guild Visibility Toggle State
   const [showGuildSection, setShowGuildSection] = useState<boolean>(true)
@@ -700,8 +697,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     setLeaderVideoFileName('')
     setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
 
-    const challengeList = await fetchGuildChallenges(guildRes.guild?.id || activeGId)
-    setGuildChallenges(challengeList)
+    const hofList = await fetchGuildHallOfFame(guildRes.guild?.id || activeGId)
+    setGuildHallOfFame(hofList)
 
     // Load Registered Players
     const regPlayers = await fetchRegisteredPlayers()
@@ -1572,8 +1569,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     setLeaderVideoUrlInput(guildRes.guild?.leader_video_url || '')
     setLeaderVideoFileName('')
     setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
-    const challengeList = await fetchGuildChallenges(targetGuildId)
-    setGuildChallenges(challengeList)
+    const hofList = await fetchGuildHallOfFame(targetGuildId)
+    setGuildHallOfFame(hofList)
   }
 
   const handleUploadLeaderVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1828,57 +1825,6 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
       }
     } else {
       showNotification(res.error || 'Failed to remove player', 'error')
-    }
-  }
-
-  const handleResolveGuildChallenge = async (challengeId: string, nextStatus: GuildChallengeStatus) => {
-    if (
-      (nextStatus === 'challenger_won' || nextStatus === 'defender_won') &&
-      !confirm(
-        nextStatus === 'challenger_won'
-          ? 'Confirm challenger won this duel? Both players’ positions, rankings, and roles will swap automatically.'
-          : 'Confirm defender won this duel? Both players’ positions, rankings, and roles will be updated automatically.'
-      )
-    ) {
-      return
-    }
-    setResolvingChallengeId(challengeId)
-    const res = await resolveGuildChallenge(challengeId, nextStatus, {
-      swapRanksOnWin: true,
-    })
-    setResolvingChallengeId(null)
-
-    if (res.success) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('site_settings_updated'))
-      }
-      showNotification(
-        nextStatus === 'challenger_won'
-          ? 'Challenger won — positions, rankings & roles swapped!'
-          : nextStatus === 'defender_won'
-            ? 'Defender won — positions, rankings & roles updated!'
-            : `Challenge marked as ${nextStatus.replace('_', ' ')}.`
-      )
-      if (guildInfo?.id) await handleSelectGuild(guildInfo.id)
-    } else {
-      showNotification(res.error || 'Failed to resolve challenge', 'error')
-    }
-  }
-
-  const handleDeleteGuildChallengeRecord = async (challengeId: string) => {
-    if (!confirm('Delete this rank challenge record?')) return
-    setResolvingChallengeId(challengeId)
-    const res = await deleteGuildChallenge(challengeId)
-    setResolvingChallengeId(null)
-
-    if (res.success) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('site_settings_updated'))
-      }
-      showNotification('Challenge record deleted.')
-      if (guildInfo?.id) await handleSelectGuild(guildInfo.id)
-    } else {
-      showNotification(res.error || 'Failed to delete challenge', 'error')
     }
   }
 
@@ -3782,7 +3728,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         Active squad management
                       </h4>
                       <p className="truncate text-xs font-bold uppercase tracking-[0.1em] text-cobalt">
-                        Manage roster &amp; challenges ({allGuilds.length} guilds)
+                        Manage Hall of Fame &amp; roster ({allGuilds.length} guilds)
                       </p>
                     </div>
                   </div>
@@ -4067,28 +4013,6 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     </div>
                   ))}
                 </div>
-
-                {/* Strict Duel & Priority Rules */}
-                <div className="grid grid-cols-1 gap-2 border-t border-rule pt-3 text-[11px] text-muted md:grid-cols-3">
-                  <div className="flex items-start gap-1.5">
-                    <span className="font-bold text-brand-red">1.</span>
-                    <span>
-                      <strong className="text-ink">Open to Everyone:</strong> Any member (#2 to last) can challenge the player 1 position above them (#21→#20, #48→#47).
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-1.5">
-                    <span className="font-bold text-cobalt">2.</span>
-                    <span>
-                      <strong className="text-ink">Role &amp; GP Independent:</strong> All members can challenge regardless of their guild role or Glory Points.
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-1.5">
-                    <span className="font-bold text-ink">3.</span>
-                    <span>
-                      <strong className="text-ink">Automatic Swap:</strong> When Admin updates Challenger won or Defender won, positions, rankings &amp; roles update automatically.
-                    </span>
-                  </div>
-                </div>
               </div>
 
               {/* Add Guild Member to Selected Guild */}
@@ -4365,159 +4289,21 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 </div>
               </div>
 
-              {/* Guild Rank Challenges Management */}
-              <div className="border border-ink bg-paper p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
-                      <Swords size={14} className="text-brand-red" /> Guild rank challenges ({guildChallenges.length})
-                    </h4>
-                    <p className="mt-1 text-xs text-muted">
-                      1-position-above challenges open to all guild members (#2→#1, #21→#20, #48→#47). Updating either winner automatically updates both players&apos; positions, rankings &amp; roles.
-                    </p>
-                  </div>
-                  <span className="badge badge-brand">
-                    {guildChallenges.filter((c) => c.status === 'pending' || c.status === 'accepted').length} Active
-                  </span>
-                </div>
-
-                {guildChallenges.length === 0 ? (
-                  <p className="border border-rule bg-surface py-8 text-center text-xs font-bold uppercase text-muted">
-                    No rank challenges issued yet.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-rule border border-rule">
-                    {guildChallenges.map((c) => {
-                      const isBusy = resolvingChallengeId === c.id
-                      const canAcceptOrDecline = c.status === 'pending'
-                      const canResolve = c.status === 'pending' || c.status === 'accepted'
-                      const posMap = getMemberPositionMap(guildMembers)
-                      const cPos = posMap.get(c.challenger_member_id)
-                      const dPos = posMap.get(c.defender_member_id)
-                      const isAdjacentNow =
-                        typeof cPos === 'number' &&
-                        typeof dPos === 'number' &&
-                        Math.abs(cPos - dPos) === 1
-                      const canSwitchOutcome =
-                        (c.status === 'challenger_won' || c.status === 'defender_won') &&
-                        isAdjacentNow
-
-                      return (
-                        <div
-                          key={c.id}
-                          className="flex flex-col gap-3 bg-paper p-4 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={`badge ${
-                                  c.status === 'pending' || c.status === 'accepted'
-                                    ? 'badge-brand'
-                                    : 'badge-ink'
-                                }`}
-                              >
-                                {c.status.replace('_', ' ')}
-                              </span>
-                              <span className="text-xs font-semibold text-muted">
-                                {new Date(c.created_at).toLocaleString()}
-                              </span>
-                            </div>
-
-                            <p className="mt-2 text-sm font-bold text-ink">
-                              {c.challenger_name}{' '}
-                              <span className="text-xs font-semibold text-muted">
-                                ({c.challenger_role} · {c.challenger_glory.toLocaleString()} GP)
-                              </span>{' '}
-                              <span className="text-brand-red">→</span> {c.defender_name}{' '}
-                              <span className="text-xs font-semibold text-muted">
-                                ({c.defender_role})
-                              </span>
-                            </p>
-
-                            {c.note && (
-                              <p className="mt-1 text-xs italic text-muted">
-                                &ldquo;{c.note}&rdquo;
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex shrink-0 flex-wrap items-center gap-2">
-                            {canAcceptOrDecline && (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => handleResolveGuildChallenge(c.id, 'accepted')}
-                                  className="btn-secondary btn-sm"
-                                >
-                                  Accept
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => handleResolveGuildChallenge(c.id, 'declined')}
-                                  className="btn-secondary btn-sm"
-                                >
-                                  Decline
-                                </button>
-                              </>
-                            )}
-                            {canResolve && (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => handleResolveGuildChallenge(c.id, 'challenger_won')}
-                                  className="btn-primary btn-sm"
-                                >
-                                  Challenger won · Swap
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => handleResolveGuildChallenge(c.id, 'defender_won')}
-                                  className="btn-secondary btn-sm"
-                                >
-                                  Defender won
-                                </button>
-                              </>
-                            )}
-                            {canSwitchOutcome && (
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() =>
-                                  handleResolveGuildChallenge(
-                                    c.id,
-                                    c.status === 'challenger_won'
-                                      ? 'defender_won'
-                                      : 'challenger_won'
-                                  )
-                                }
-                                className="btn-secondary btn-sm"
-                                title="Switch match winner and automatically update both players' positions, rankings, and roles"
-                              >
-                                {c.status === 'challenger_won'
-                                  ? 'Switch → Defender won'
-                                  : 'Switch → Challenger won'}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => handleDeleteGuildChallengeRecord(c.id)}
-                              className="btn-danger btn-icon !h-9 !w-9"
-                              title="Delete Challenge Record"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
+              {/* ELITE HALL OF FAME Management */}
+              {guildInfo && (
+                <GuildHallOfFameManager
+                  variant="inline"
+                  guildId={guildInfo.id}
+                  guildName={guildInfo.name}
+                  members={guildMembers}
+                  entries={guildHallOfFame}
+                  onUpdated={async () => {
+                    const list = await fetchGuildHallOfFame(guildInfo.id)
+                    setGuildHallOfFame(list)
+                  }}
+                  notify={showNotification}
+                />
+              )}
                 </>
               )}
             </div>

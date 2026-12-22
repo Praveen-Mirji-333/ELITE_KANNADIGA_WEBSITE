@@ -304,6 +304,20 @@ export interface GuildChallenge {
   updated_at?: string
 }
 
+export interface GuildHallOfFameEntry {
+  id: string
+  guild_id: string
+  member_id?: string | null
+  user_id?: string | null
+  ign: string
+  tag: string
+  image_url?: string | null
+  free_fire_uid?: string | null
+  display_order: number
+  created_at?: string
+  updated_at?: string
+}
+
 export interface GuildTest {
   id: string
   title: string

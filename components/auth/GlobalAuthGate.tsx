@@ -251,7 +251,7 @@ export function GlobalAuthGate({ children }: GlobalAuthGateProps) {
               {[
                 'Verified tournament brackets and match results',
                 'One Free Fire UID permanently bound to your account',
-                'Direct access to squad leaderboards and guild challenges',
+                'Direct access to squad leaderboards and Hall of Fame',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3 text-base font-medium text-ink">
                   <span className="mt-2 h-2 w-2 shrink-0 bg-cobalt" aria-hidden="true" />

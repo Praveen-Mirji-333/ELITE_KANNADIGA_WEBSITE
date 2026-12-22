@@ -1,0 +1,536 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Award,
+  Check,
+  Crown,
+  Edit2,
+  Image as ImageIcon,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react'
+import type { GuildHallOfFameEntry, GuildMember } from '../../lib/types'
+import {
+  deleteGuildHallOfFameEntry,
+  reorderGuildHallOfFameEntries,
+  uploadHallOfFameImage,
+  upsertGuildHallOfFameEntry,
+} from '../../lib/supabase'
+
+const PRESET_TAGS = [
+  'OG MEMBER',
+  'LEGEND',
+  'VETERAN',
+  'LOYAL',
+  'FOUNDER',
+  'MVP',
+  'ELITE ICON',
+]
+
+interface GuildHallOfFameManagerProps {
+  guildId: string
+  guildName: string
+  members: GuildMember[]
+  entries: GuildHallOfFameEntry[]
+  onUpdated: () => Promise<void> | void
+  notify: (text: string, type?: 'success' | 'error') => void
+  onClose?: () => void
+  variant?: 'inline' | 'modal'
+}
+
+export function GuildHallOfFameManager({
+  guildId,
+  guildName,
+  members,
+  entries,
+  onUpdated,
+  notify,
+  onClose,
+  variant = 'inline',
+}: GuildHallOfFameManagerProps) {
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [selectedMemberId, setSelectedMemberId] = useState('')
+  const [ign, setIgn] = useState('')
+  const [tag, setTag] = useState('OG MEMBER')
+  const [freeFireUid, setFreeFireUid] = useState('')
+  const [userId, setUserId] = useState<string | null>(null)
+  const [imageUrl, setImageUrl] = useState('')
+  const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const resetForm = () => {
+    setEditingId(null)
+    setSelectedMemberId('')
+    setIgn('')
+    setTag('OG MEMBER')
+    setFreeFireUid('')
+    setUserId(null)
+    setImageUrl('')
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  const handleSelectMember = (memberId: string) => {
+    setSelectedMemberId(memberId)
+    if (!memberId) return
+    const found = members.find((m) => m.id === memberId)
+    if (!found) return
+    setIgn(found.player_name || found.profiles?.ign || '')
+    setFreeFireUid(found.free_fire_uid || found.profiles?.free_fire_uid || '')
+    setUserId(found.user_id || null)
+    if (!imageUrl && found.profiles?.avatar_url) {
+      setImageUrl(found.profiles.avatar_url)
+    }
+  }
+
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploading(true)
+    const res = await uploadHallOfFameImage(file)
+    setUploading(false)
+
+    if (!res.success || !res.url) {
+      notify(res.error || 'Failed to upload image.', 'error')
+      return
+    }
+
+    setImageUrl(res.url)
+    notify('Custom player image uploaded!')
+  }
+
+  const handleStartEdit = (entry: GuildHallOfFameEntry) => {
+    setEditingId(entry.id)
+    setSelectedMemberId(entry.member_id || '')
+    setIgn(entry.ign)
+    setTag(entry.tag)
+    setFreeFireUid(entry.free_fire_uid || '')
+    setUserId(entry.user_id || null)
+    setImageUrl(entry.image_url || '')
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!guildId) {
+      notify('Select a guild first.', 'error')
+      return
+    }
+    if (!ign.trim()) {
+      notify('Please select a guild player or enter their IGN.', 'error')
+      return
+    }
+    if (!tag.trim()) {
+      notify('Please enter a custom tag/title (e.g. OG MEMBER, LEGEND).', 'error')
+      return
+    }
+
+    setSaving(true)
+    const res = await upsertGuildHallOfFameEntry({
+      id: editingId || undefined,
+      guild_id: guildId,
+      member_id: selectedMemberId || null,
+      user_id: userId,
+      ign: ign.trim(),
+      tag: tag.trim().toUpperCase(),
+      image_url: imageUrl.trim() || null,
+      free_fire_uid: freeFireUid.trim() || null,
+    })
+    setSaving(false)
+
+    if (!res.success) {
+      notify(res.error || 'Failed to save Hall of Fame player.', 'error')
+      return
+    }
+
+    notify(editingId ? `"${ign.trim()}" updated in Hall of Fame!` : `"${ign.trim()}" added to ELITE Hall of Fame!`)
+    resetForm()
+    await onUpdated()
+  }
+
+  const handleRemove = async (entry: GuildHallOfFameEntry) => {
+    if (!confirm(`Remove "${entry.ign}" from the ELITE Hall of Fame?`)) return
+    setBusyId(entry.id)
+    const res = await deleteGuildHallOfFameEntry(entry.id)
+    setBusyId(null)
+    if (!res.success) {
+      notify(res.error || 'Failed to remove player.', 'error')
+      return
+    }
+    if (editingId === entry.id) resetForm()
+    notify(`"${entry.ign}" removed from Hall of Fame.`)
+    await onUpdated()
+  }
+
+  const handleMove = async (index: number, direction: -1 | 1) => {
+    const target = index + direction
+    if (target < 0 || target >= entries.length) return
+    const nextOrder = [...entries]
+    const tmp = nextOrder[index]
+    nextOrder[index] = nextOrder[target]
+    nextOrder[target] = tmp
+
+    setBusyId(entries[index].id)
+    const res = await reorderGuildHallOfFameEntries(
+      guildId,
+      nextOrder.map((e) => e.id)
+    )
+    setBusyId(null)
+    if (!res.success) {
+      notify(res.error || 'Failed to reorder Hall of Fame.', 'error')
+      return
+    }
+    await onUpdated()
+  }
+
+  const content = (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-ink bg-[#0B0B10] px-5 py-4 text-white">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center bg-[#ED1C24] text-white">
+            <Crown size={20} />
+          </span>
+          <div>
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#ED1C24]">
+              Permanent Feature · {guildName}
+            </p>
+            <h4 className="font-sans text-lg font-extrabold uppercase tracking-tight text-white">
+              ELITE Hall of Fame Manager
+            </h4>
+            <p className="text-xs text-zinc-400">
+              Only players selected here appear at the top of the Guild page.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-black">
+            {entries.length} Featured
+          </span>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="grid h-9 w-9 place-items-center border border-white/25 bg-white/10 text-white hover:bg-[#ED1C24] hover:border-[#ED1C24]"
+              aria-label="Close Hall of Fame Manager"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Add / Edit Form */}
+      <form onSubmit={handleSubmit} className="space-y-4 border-2 border-ink bg-white p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 border-b border-rule pb-2.5">
+          <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-ink">
+            {editingId ? <Edit2 size={14} className="text-[#ED1C24]" /> : <Plus size={14} className="text-[#ED1C24]" />}
+            {editingId ? 'Edit Featured Player' : 'Add Guild Player to Hall of Fame'}
+          </span>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="text-xs font-bold uppercase tracking-wider text-muted hover:text-ink"
+            >
+              Cancel Edit
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_180px]">
+          <div className="space-y-3.5">
+            {/* Step 1: Select Guild Player */}
+            <div>
+              <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
+                1. Select Existing Guild Player
+              </label>
+              <select
+                value={selectedMemberId}
+                onChange={(e) => handleSelectMember(e.target.value)}
+                className="field !border-ink text-xs font-bold"
+              >
+                <option value="">-- Choose from {guildName} Roster ({members.length}) --</option>
+                {members.map((m) => {
+                  const name = m.player_name || m.profiles?.ign || 'Player'
+                  const uid = m.free_fire_uid || m.profiles?.free_fire_uid || 'N/A'
+                  return (
+                    <option key={m.id} value={m.id}>
+                      #{m.ranking ?? '-'} {name} (UID: {uid})
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
+
+            {/* Step 2: IGN & Custom Tag */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
+                  2. Display IGN *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={ign}
+                  onChange={(e) => setIgn(e.target.value)}
+                  placeholder="Player IGN"
+                  className="field !border-ink text-xs font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
+                  3. Custom Tag / Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={28}
+                  value={tag}
+                  onChange={(e) => setTag(e.target.value.toUpperCase())}
+                  placeholder="e.g. OG MEMBER"
+                  className="field !border-ink text-xs font-extrabold uppercase text-[#ED1C24]"
+                />
+              </div>
+            </div>
+
+            {/* Quick Tag Presets */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Presets:</span>
+              {PRESET_TAGS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setTag(preset)}
+                  className={`px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
+                    tag === preset
+                      ? 'bg-[#ED1C24] text-white'
+                      : 'border border-zinc-300 bg-surface text-ink hover:border-ink'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            {/* Step 3: Upload Custom Image */}
+            <div className="space-y-2 border-t border-rule pt-3">
+              <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
+                4. Custom Player Image (Upload or URL)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  onChange={handleFileSelected}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="inline-flex items-center gap-2 bg-[#0B0B10] px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#ED1C24] disabled:opacity-50"
+                >
+                  {uploading ? <RefreshCw size={13} className="animate-spin" /> : <Upload size={13} />}
+                  {uploading ? 'Uploading…' : 'Upload Custom Image'}
+                </button>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageUrl('')
+                      if (fileInputRef.current) fileInputRef.current.value = ''
+                    }}
+                    className="border border-red-300 bg-red-50 px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626] hover:bg-[#DC2626] hover:text-white"
+                  >
+                    Remove Image
+                  </button>
+                )}
+              </div>
+              <input
+                type="url"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="Or paste direct image URL (https://...)"
+                className="field text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Live Mini Card Preview */}
+          <div className="flex flex-col">
+            <span className="mb-1 text-[10px] font-extrabold uppercase tracking-widest text-muted">
+              Card Preview
+            </span>
+            <div className="relative flex aspect-[4/5] w-full flex-col justify-end overflow-hidden border-2 border-[#ED1C24] bg-[#0B0B10] text-white">
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt={ign || 'Preview'}
+                  className="absolute inset-0 h-full w-full object-cover object-top"
+                />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-zinc-900 to-black text-zinc-600">
+                  <ImageIcon size={28} />
+                  <span className="mt-1 text-[9px] font-bold uppercase tracking-widest">No Image</span>
+                </div>
+              )}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black via-black/75 to-transparent" />
+              <div className="relative z-10 p-3">
+                <span className="inline-block bg-[#ED1C24] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.12em] text-white">
+                  {tag || 'TAG'}
+                </span>
+                <p className="mt-1 truncate font-sans text-sm font-extrabold uppercase text-white">
+                  {ign || 'PLAYER IGN'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 border-t border-rule pt-3">
+          {editingId && (
+            <button type="button" onClick={resetForm} className="btn-secondary btn-sm">
+              Cancel
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={saving || uploading}
+            className="inline-flex items-center gap-2 bg-[#ED1C24] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition-colors hover:bg-[#B91C1C] disabled:opacity-45"
+          >
+            <Check size={14} />
+            {saving ? 'Saving…' : editingId ? 'Save Changes' : 'Add to Hall of Fame'}
+          </button>
+        </div>
+      </form>
+
+      {/* Featured Players Management List */}
+      <div className="border-2 border-ink bg-white">
+        <div className="flex items-center justify-between border-b border-ink bg-surface px-4 py-3">
+          <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em] text-ink">
+            <Award size={14} className="text-[#ED1C24]" /> Current Hall of Fame ({entries.length})
+          </span>
+        </div>
+
+        {entries.length === 0 ? (
+          <p className="px-4 py-8 text-center text-xs font-semibold text-muted">
+            No players added to the Hall of Fame yet. Select a guild player above to feature them.
+          </p>
+        ) : (
+          <div className="divide-y divide-rule">
+            {entries.map((entry, idx) => {
+              const isBusy = busyId === entry.id
+              return (
+                <div
+                  key={entry.id}
+                  className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center bg-[#0B0B10] font-mono text-xs font-extrabold text-white">
+                      {idx + 1}
+                    </span>
+                    <div className="h-12 w-10 shrink-0 overflow-hidden border border-ink bg-[#0B0B10]">
+                      {entry.image_url ? (
+                        <img
+                          src={entry.image_url}
+                          alt={entry.ign}
+                          className="h-full w-full object-cover object-top"
+                        />
+                      ) : (
+                        <div className="grid h-full w-full place-items-center text-[#ED1C24]">
+                          <Crown size={16} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-extrabold uppercase text-ink">
+                          {entry.ign}
+                        </span>
+                        <span className="bg-[#ED1C24] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest text-white">
+                          {entry.tag}
+                        </span>
+                      </div>
+                      {entry.free_fire_uid && (
+                        <p className="mt-0.5 font-mono text-[11px] text-muted">UID {entry.free_fire_uid}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isBusy || idx === 0}
+                      onClick={() => handleMove(idx, -1)}
+                      className="grid h-8 w-8 place-items-center border border-zinc-300 bg-white text-ink hover:border-ink disabled:opacity-30"
+                      title="Move up"
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy || idx === entries.length - 1}
+                      onClick={() => handleMove(idx, 1)}
+                      className="grid h-8 w-8 place-items-center border border-zinc-300 bg-white text-ink hover:border-ink disabled:opacity-30"
+                      title="Move down"
+                    >
+                      <ArrowDown size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleStartEdit(entry)}
+                      className="inline-flex h-8 items-center gap-1 border border-ink bg-white px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-ink hover:bg-ink hover:text-white"
+                    >
+                      <Edit2 size={11} /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => handleRemove(entry)}
+                      className="grid h-8 w-8 place-items-center border border-red-300 bg-white text-[#DC2626] hover:bg-[#DC2626] hover:text-white"
+                      title="Remove from Hall of Fame"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
+  if (variant === 'modal') {
+    return (
+      <div
+        className="modal-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Manage ELITE Hall of Fame"
+        onMouseDown={(e) => {
+          if (e.currentTarget === e.target && onClose) onClose()
+        }}
+      >
+        <div className="relative my-auto max-h-[92vh] w-full max-w-4xl overflow-y-auto border-2 border-ink bg-surface p-0 shadow-[8px_8px_0_0_#ED1C24]">
+          {content}
+        </div>
+      </div>
+    )
+  }
+
+  return content
+}

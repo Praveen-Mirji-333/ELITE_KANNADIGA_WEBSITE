@@ -37,7 +37,7 @@ const searchLinks = [
   { label: 'Tournaments', description: 'Browse brackets, rules, and register your squad', href: '/tournaments' },
   { label: 'Live standings', description: 'Points table, match results, and broadcasts', href: '/live' },
   { label: 'Leaderboard', description: 'Login streaks, Gun Gods, and Movement Gods', href: '/leaderboard' },
-  { label: 'Elite Army Guild', description: 'Squad hierarchy, roster, and rank challenges', href: '/guilds' },
+  { label: 'Elite Army Guild', description: 'Hall of Fame, squad hierarchy, and roster', href: '/guilds' },
   { label: 'Achievements', description: 'Unlocked hall of fame badges and XP rewards', href: '/achievements' },
   { label: 'Contact support', description: 'Email support and community Discord channels', href: '/contact' },
 ]

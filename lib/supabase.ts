@@ -10,6 +10,7 @@ import type {
   GuildMember,
   GuildChallenge,
   GuildChallengeStatus,
+  GuildHallOfFameEntry,
   GuildTest,
   GuildTestRegistration,
   GuildTestRegistrationStatus,
@@ -6191,6 +6192,215 @@ export async function reorderHeroShowcaseSlides(
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to reorder hero showcase slides.' }
+  }
+}
+
+// ============================================================================
+// ELITE HALL OF FAME (Admin-curated permanent guild showcase)
+// Stored in site_settings (`guild_hall_of_fame`) for zero-migration, instant
+// public readability and admin-only writes with real-time sync.
+// ============================================================================
+
+const GUILD_HALL_OF_FAME_KEY = 'guild_hall_of_fame'
+
+function dispatchHallOfFameUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('guild_hall_of_fame_updated'))
+    window.dispatchEvent(new CustomEvent('site_settings_updated'))
+  }
+}
+
+export async function fetchGuildHallOfFame(guildId?: string): Promise<GuildHallOfFameEntry[]> {
+  try {
+    const raw = await fetchSiteSettingJson<GuildHallOfFameEntry[]>(GUILD_HALL_OF_FAME_KEY, [])
+    const list = Array.isArray(raw) ? raw : []
+    const filtered = guildId ? list.filter((e) => !e.guild_id || e.guild_id === guildId) : list
+    return [...filtered].sort((a, b) => (a.display_order ?? 999) - (b.display_order ?? 999))
+  } catch {
+    return []
+  }
+}
+
+export async function saveGuildHallOfFame(
+  entries: GuildHallOfFameEntry[]
+): Promise<{ success: boolean; error?: string }> {
+  const res = await updateSiteSettingJson(GUILD_HALL_OF_FAME_KEY, entries)
+  if (res.success) {
+    dispatchHallOfFameUpdated()
+  }
+  return res
+}
+
+export async function upsertGuildHallOfFameEntry(input: {
+  id?: string
+  guild_id: string
+  member_id?: string | null
+  user_id?: string | null
+  ign: string
+  tag: string
+  image_url?: string | null
+  free_fire_uid?: string | null
+  display_order?: number
+}): Promise<{ success: boolean; entry?: GuildHallOfFameEntry; error?: string }> {
+  try {
+    const cleanIgn = input.ign.trim()
+    const cleanTag = input.tag.trim()
+    if (!cleanIgn) return { success: false, error: 'Player IGN is required.' }
+    if (!cleanTag) return { success: false, error: 'Custom tag/title is required.' }
+
+    const current = await fetchGuildHallOfFame()
+    const now = new Date().toISOString()
+
+    if (input.id) {
+      const idx = current.findIndex((e) => e.id === input.id)
+      if (idx === -1) return { success: false, error: 'Hall of Fame entry not found.' }
+      const updated: GuildHallOfFameEntry = {
+        ...current[idx],
+        guild_id: input.guild_id,
+        member_id: input.member_id ?? current[idx].member_id ?? null,
+        user_id: input.user_id ?? current[idx].user_id ?? null,
+        ign: cleanIgn,
+        tag: cleanTag.toUpperCase(),
+        image_url: input.image_url !== undefined ? input.image_url : current[idx].image_url,
+        free_fire_uid: input.free_fire_uid !== undefined ? input.free_fire_uid : current[idx].free_fire_uid,
+        display_order: input.display_order ?? current[idx].display_order,
+        updated_at: now,
+      }
+      const next = [...current]
+      next[idx] = updated
+      const res = await saveGuildHallOfFame(next)
+      if (!res.success) return { success: false, error: res.error }
+      return { success: true, entry: updated }
+    }
+
+    const newId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `hof_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+
+    const sameGuild = current.filter((e) => e.guild_id === input.guild_id)
+    const maxOrder = sameGuild.reduce((max, e) => Math.max(max, e.display_order ?? 0), 0)
+
+    const created: GuildHallOfFameEntry = {
+      id: newId,
+      guild_id: input.guild_id,
+      member_id: input.member_id ?? null,
+      user_id: input.user_id ?? null,
+      ign: cleanIgn,
+      tag: cleanTag.toUpperCase(),
+      image_url: input.image_url ?? null,
+      free_fire_uid: input.free_fire_uid ?? null,
+      display_order: input.display_order ?? maxOrder + 1,
+      created_at: now,
+      updated_at: now,
+    }
+
+    const res = await saveGuildHallOfFame([...current, created])
+    if (!res.success) return { success: false, error: res.error }
+    return { success: true, entry: created }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save Hall of Fame player.' }
+  }
+}
+
+export async function deleteGuildHallOfFameEntry(
+  id: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const current = await fetchGuildHallOfFame()
+    const next = current.filter((e) => e.id !== id)
+    return await saveGuildHallOfFame(next)
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to remove Hall of Fame player.' }
+  }
+}
+
+export async function reorderGuildHallOfFameEntries(
+  guildId: string,
+  orderedIds: string[]
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const current = await fetchGuildHallOfFame()
+    const now = new Date().toISOString()
+    const orderMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]))
+    const next = current.map((entry) => {
+      if (entry.guild_id === guildId && orderMap.has(entry.id)) {
+        return { ...entry, display_order: orderMap.get(entry.id)!, updated_at: now }
+      }
+      return entry
+    })
+    return await saveGuildHallOfFame(next)
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to reorder Hall of Fame players.' }
+  }
+}
+
+export async function uploadHallOfFameImage(file: File): Promise<{
+  success: boolean
+  url?: string
+  error?: string
+}> {
+  try {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+    if (file.type && !allowedTypes.includes(file.type)) {
+      return {
+        success: false,
+        error: 'Unsupported format. Please upload a JPG, PNG, WebP, or AVIF image.',
+      }
+    }
+
+    const maxBytes = 10 * 1024 * 1024
+    if (file.size > maxBytes) {
+      return { success: false, error: 'Image must be under 10 MB.' }
+    }
+
+    const rawExt = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+    const cleanExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg'
+    const fileName = `hof_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${cleanExt}`
+
+    // Try Supabase Storage buckets first (production-safe persistent URLs)
+    const buckets: Array<{ bucket: string; path: string }> = [
+      { bucket: HOME_BANNERS_BUCKET, path: `hall-of-fame/${fileName}` },
+      { bucket: 'avatars', path: `hall-of-fame/${fileName}` },
+    ]
+
+    for (const target of buckets) {
+      try {
+        const { data, error } = await supabase.storage
+          .from(target.bucket)
+          .upload(target.path, file, {
+            contentType: file.type || 'image/jpeg',
+            cacheControl: '3600',
+            upsert: true,
+          })
+        if (!error && data) {
+          const { data: urlData } = supabase.storage.from(target.bucket).getPublicUrl(target.path)
+          if (urlData?.publicUrl) {
+            return { success: true, url: urlData.publicUrl }
+          }
+        }
+      } catch {
+        // Try next bucket
+      }
+    }
+
+    // Fallback to local upload API route (for local dev environments without bucket)
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('type', 'image')
+      const res = await fetch('/api/upload', { method: 'POST', body: formData })
+      const json = await res.json()
+      if (json?.success && json?.url) {
+        return { success: true, url: json.url }
+      }
+    } catch {
+      // Fall through to error
+    }
+
+    return { success: false, error: 'Failed to upload image. Please check storage permissions or paste a direct image URL.' }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to upload player image.' }
   }
 }
 
