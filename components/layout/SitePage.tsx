@@ -18,7 +18,7 @@ export function SitePage({ children, className = '' }: SitePageProps) {
         Skip to content
       </a>
       <Navbar />
-      <main id="main-content" className="pt-[88px] lg:pt-[104px]">
+      <main id="main-content" className="pt-16 lg:pt-[66px]">
         {children}
       </main>
       <Footer />

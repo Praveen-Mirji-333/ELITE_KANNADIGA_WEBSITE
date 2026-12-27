@@ -6404,6 +6404,48 @@ export async function uploadHallOfFameImage(file: File): Promise<{
   }
 }
 
+// ==========================================
+// FEATURED ARENA MATCH SLIDER (16:9)
+// Stored in site_settings (`featured_arena_slides`)
+// ==========================================
+
+export interface FeaturedArenaSlide {
+  id: string
+  image_url: string
+  caption?: string
+  created_at?: string
+}
+
+const FEATURED_ARENA_SETTINGS_KEY = 'featured_arena_slides'
+
+export async function fetchFeaturedArenaSlides(): Promise<FeaturedArenaSlide[]> {
+  try {
+    const list = await fetchSiteSettingJson<FeaturedArenaSlide[]>(FEATURED_ARENA_SETTINGS_KEY, [])
+    return Array.isArray(list) ? list.filter((item) => Boolean(item?.image_url)) : []
+  } catch {
+    return []
+  }
+}
+
+export async function saveFeaturedArenaSlides(
+  slides: FeaturedArenaSlide[]
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const res = await updateSiteSettingJson(FEATURED_ARENA_SETTINGS_KEY, slides)
+    if (!res.success) {
+      return { success: false, error: res.error || 'Failed to save Featured Arena slides.' }
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('featured_arena_updated'))
+      window.dispatchEvent(new CustomEvent('site_settings_updated'))
+    }
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save Featured Arena slides.' }
+  }
+}
+
+
 
 
 

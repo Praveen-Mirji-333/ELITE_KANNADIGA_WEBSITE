@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 export interface HeroSlide {
   id: string | number
@@ -15,9 +16,7 @@ interface HeroShowcaseProps {
 }
 
 /**
- * Rectangular 4:3 showcase carousel for the Home Hero.
- * Clips the horizontal sliding track cleanly inside a sharp 4:3 frame
- * and loops continuously across all admin-uploaded slides.
+ * 4:3 showcase carousel fitted cleanly inside the custom ELITE ಕನ್ನಡಿಗ 4:3 frame.
  */
 export function HeroShowcase({
   slides,
@@ -81,50 +80,95 @@ export function HeroShowcase({
     }
   }
 
+  const handlePrev = () => {
+    if (slideCount <= 1) return
+    setIsAnimating(true)
+    setTrackIndex((prev) => (prev <= 0 ? slideCount - 1 : prev - 1))
+  }
+
+  const handleNext = () => {
+    if (slideCount <= 1) return
+    setIsAnimating(true)
+    setTrackIndex((prev) => (prev + 1) % slideCount)
+  }
+
   return (
     <div className="min-w-0">
-      <div className="relative aspect-[4/3] w-full overflow-hidden border border-ink bg-ink">
-        {slideCount === 0 ? (
-          <div className="flex h-full w-full flex-col items-center justify-center bg-ink px-6 text-center text-paper">
-            {loading ? (
-              <div className="h-full w-full animate-pulse bg-ink/80" />
-            ) : (
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-red">
-                  ELITE ಕನ್ನಡಿಗ
-                </p>
-                <p className="text-sm font-bold text-paper/75">
-                  Upload showcase images in Admin → Home CMS
-                </p>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div
-            onTransitionEnd={handleTransitionEnd}
-            className={`flex h-full w-full ${
-              isAnimating
-                ? 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
-                : ''
-            }`}
-            style={{ transform: `translate3d(-${trackIndex * 100}%, 0, 0)` }}
-          >
-            {loopSlides.map((slide, index) => (
-              <div key={`${slide.id}-${index}`} className="h-full w-full shrink-0">
-                <img
-                  src={slide.image}
-                  alt={slide.title}
-                  className="block h-full w-full object-cover object-center"
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                />
-              </div>
-            ))}
-          </div>
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-transparent">
+        {/* Inner Carousel Viewport inset inside the 4:3 frame */}
+        <div className="absolute inset-x-[3%] bottom-[4.5%] top-[4%] overflow-hidden bg-ink">
+          {slideCount === 0 ? (
+            <div className="flex h-full w-full flex-col items-center justify-center bg-ink px-6 text-center text-paper">
+              {loading ? (
+                <div className="h-full w-full animate-pulse bg-ink/80" />
+              ) : (
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-red">
+                    ELITE ಕನ್ನಡಿಗ
+                  </p>
+                  <p className="text-sm font-bold text-paper/75">
+                    Upload showcase images in Admin → Home CMS
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div
+              onTransitionEnd={handleTransitionEnd}
+              className={`flex h-full w-full ${
+                isAnimating
+                  ? 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                  : ''
+              }`}
+              style={{ transform: `translate3d(-${trackIndex * 100}%, 0, 0)` }}
+            >
+              {loopSlides.map((slide, index) => (
+                <div key={`${slide.id}-${index}`} className="h-full w-full shrink-0">
+                  <img
+                    src={slide.image}
+                    alt={slide.title}
+                    className="block h-full w-full object-cover object-center"
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Custom 4:3 Esports Frame Overlay */}
+        <img
+          src="/images/hero-frame-4x3.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 h-full w-full object-fill"
+        />
+
+        {/* Prev / Next Arrows cleanly inside the frame */}
+        {slideCount > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={handlePrev}
+              className="absolute left-5 top-1/2 z-30 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full border border-paper/30 bg-ink/75 text-paper backdrop-blur-sm transition-all hover:border-brand-red hover:bg-brand-red sm:left-6 sm:h-9 sm:w-9"
+              aria-label="Previous slide"
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              className="absolute right-5 top-1/2 z-30 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full border border-paper/30 bg-ink/75 text-paper backdrop-blur-sm transition-all hover:border-brand-red hover:bg-brand-red sm:right-6 sm:h-9 sm:w-9"
+              aria-label="Next slide"
+            >
+              <ChevronRight size={18} />
+            </button>
+          </>
         )}
       </div>
 
-      {/* Centered passive carousel progress indicators */}
-      {slideCount > 0 && (
+      {/* Centered Progress Indicators below the frame */}
+      {slideCount > 1 && (
         <div
           className="mt-3 flex flex-wrap items-center justify-center gap-1.5"
           aria-label="Hero showcase progress"
@@ -132,12 +176,17 @@ export function HeroShowcase({
           {slides.map((slide, index) => {
             const isActive = activeSlideIndex === index
             return (
-              <span
+              <button
                 key={slide.id}
-                className={`h-[4px] rounded-full transition-all duration-300 ${
-                  isActive ? 'w-6 bg-brand-red' : 'w-3.5 bg-[#D4D4D8]'
+                type="button"
+                onClick={() => {
+                  setIsAnimating(true)
+                  setTrackIndex(index)
+                }}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  isActive ? 'w-6 bg-brand-red' : 'w-3 bg-[#D4D4D8] hover:bg-ink/40'
                 }`}
-                aria-hidden="true"
+                aria-label={`Show slide ${index + 1}`}
               />
             )
           })}

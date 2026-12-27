@@ -130,6 +130,7 @@ import { AnnouncementsTab } from './announcements/AnnouncementsTab'
 import { EditRegistrationModal } from './EditRegistrationModal'
 import { HomeBannersManager } from './HomeBannersManager'
 import { HeroShowcaseManager } from './HeroShowcaseManager'
+import { FeaturedArenaManager } from './FeaturedArenaManager'
 import { GuildTestManager } from './GuildTestManager'
 import { GuildHallOfFameManager } from './GuildHallOfFameManager'
 
@@ -172,6 +173,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   const [customPrizeText, setCustomPrizeText] = useState('₹10,000')
   const [regCloseDate, setRegCloseDate] = useState('')
   const [tourneyStartDate, setTourneyStartDate] = useState('')
+  const [newTourneyBannerUrl, setNewTourneyBannerUrl] = useState('')
+  const [uploadingTourneyBanner, setUploadingTourneyBanner] = useState(false)
   const [rulesText, setRulesText] = useState('1. All players must register with valid Free Fire UIDs.\n2. Duplicate Free Fire UIDs are strictly prohibited across all teams.\n3. Teams must check in 15 minutes prior to official room start time.\n4. Zero tolerance for hacks, third-party scripts, or bug exploits.')
 
   const [editingTourney, setEditingTourney] = useState<Tournament | null>(null)
@@ -794,6 +797,49 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
   // ==========================================
   // 2. TOURNAMENTS HANDLERS (Create, Edit, Dates, Rules, Close Reg, Finish)
   // ==========================================
+  const handleTournamentBannerUpload = async (file: File, target: 'create' | 'edit') => {
+    setUploadingTourneyBanner(true)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('type', 'images')
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: fd,
+      })
+      const json = await res.json()
+      let finalUrl = json.success && json.url ? json.url : ''
+
+      if (!finalUrl) {
+        const fileExt = file.name.split('.').pop() || 'png'
+        const fileName = `tournaments/banner_${Date.now()}.${fileExt}`
+        const { data: uploadData, error: uploadErr } = await supabase.storage
+          .from('avatars')
+          .upload(fileName, file, { cacheControl: '3600', upsert: true })
+        if (!uploadErr && uploadData) {
+          const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(fileName)
+          if (urlData?.publicUrl) finalUrl = urlData.publicUrl
+        }
+      }
+
+      if (finalUrl) {
+        if (target === 'create') {
+          setNewTourneyBannerUrl(finalUrl)
+        } else {
+          setEditingTourney((prev) => (prev ? { ...prev, banner_url: finalUrl } : null))
+        }
+        showNotification(`Tournament card image "${file.name}" uploaded!`)
+      } else {
+        showNotification('Failed to upload image. Try again.', 'error')
+      }
+    } catch {
+      showNotification('Failed to upload image.', 'error')
+    } finally {
+      setUploadingTourneyBanner(false)
+    }
+  }
+
   const handleCreateTournament = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newTourneyTitle) return
@@ -811,13 +857,15 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
         registration_end: regCloseDate ? new Date(regCloseDate).toISOString() : new Date(Date.now() + 86400000 * 2).toISOString(),
         tournament_start: tourneyStartDate ? new Date(tourneyStartDate).toISOString() : new Date(Date.now() + 86400000 * 3).toISOString(),
         rules: rulesText,
+        banner_url: newTourneyBannerUrl.trim() || null,
         status: 'registration_open',
       },
     ])
 
     if (!error) {
-      showNotification('Tournament announced with Dates & Rules!')
+      showNotification('Tournament announced with Dates, Image & Rules!')
       setNewTourneyTitle('')
+      setNewTourneyBannerUrl('')
       loadAllAdminData()
     } else {
       showNotification(error.message, 'error')
@@ -870,6 +918,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
       registration_end: nextRegEnd,
       tournament_start: nextStart,
       rules: editingTourney.rules,
+      banner_url: editingTourney.banner_url?.trim() || '',
     })
 
     if (res.success) {
@@ -2079,6 +2128,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
               {/* Section 2: Hero Showcase Carousel (Right-side sculpted frame) */}
               <HeroShowcaseManager onNotify={showNotification} />
 
+              {/* Section 3: Featured Arena Match Slider (16:9) */}
+              <FeaturedArenaManager onNotify={showNotification} />
+
               {/* Section 3: Home Cards & Stats */}
               <div className="space-y-6 border-t-2 border-ink pt-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2312,6 +2364,53 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                    Tournament card image (optional)
+                  </label>
+                  <div className="flex flex-col gap-3 border border-rule bg-paper p-3 sm:flex-row sm:items-center">
+                    <label className="btn-secondary btn-sm shrink-0 cursor-pointer">
+                      <Upload size={14} />
+                      <span>{uploadingTourneyBanner ? 'Uploading...' : 'Upload image'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingTourneyBanner}
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) handleTournamentBannerUpload(file, 'create')
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Or paste image URL (e.g. /uploads/images/...)"
+                      value={newTourneyBannerUrl}
+                      onChange={(e) => setNewTourneyBannerUrl(e.target.value)}
+                      className="field text-xs"
+                    />
+                    {newTourneyBannerUrl && (
+                      <div className="flex shrink-0 items-center gap-2">
+                        <img
+                          src={newTourneyBannerUrl}
+                          alt="Card preview"
+                          className="aspect-video w-28 border border-ink object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setNewTourneyBannerUrl('')}
+                          className="btn-ghost btn-icon !h-8 !w-8 text-brand-red"
+                          title="Remove image"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     Tournament rules
                   </label>
                   <textarea
@@ -2393,17 +2492,11 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
                       <button
                         type="button"
-                        onClick={() => {
-                          if (t.status === 'completed') {
-                            handleOpenFinishModal(t)
-                          } else {
-                            handleOpenEditTournament(t)
-                          }
-                        }}
+                        onClick={() => handleOpenEditTournament(t)}
                         className="btn-secondary btn-sm"
-                        title={t.status === 'completed' ? 'Edit Top 3 Teams, Player UIDs & Attached Media' : 'Edit Tournament Card'}
+                        title="Edit Tournament Card, Image, Dates & Rules"
                       >
-                        <Edit2 size={13} /> {t.status === 'completed' ? 'Edit results' : 'Edit'}
+                        <Edit2 size={13} /> Edit
                       </button>
 
                       {t.status === 'registration_open' ? (
@@ -5674,6 +5767,53 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                     onChange={(e) => setEditTourneyStartDate(e.target.value)}
                     className="field text-xs"
                   />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                  Tournament card image
+                </label>
+                <div className="flex flex-col gap-2.5 border border-rule bg-surface p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="btn-secondary btn-sm cursor-pointer">
+                      <Upload size={13} />
+                      <span>{uploadingTourneyBanner ? 'Uploading...' : 'Upload image'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingTourneyBanner}
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) handleTournamentBannerUpload(file, 'edit')
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    {editingTourney.banner_url && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingTourney({ ...editingTourney, banner_url: '' })}
+                        className="btn-danger btn-sm"
+                      >
+                        <X size={13} /> Remove
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Image URL (optional)"
+                    value={editingTourney.banner_url || ''}
+                    onChange={(e) => setEditingTourney({ ...editingTourney, banner_url: e.target.value })}
+                    className="field text-xs"
+                  />
+                  {editingTourney.banner_url && (
+                    <img
+                      src={editingTourney.banner_url}
+                      alt="Tournament card preview"
+                      className="aspect-video w-full border border-ink object-cover"
+                    />
+                  )}
                 </div>
               </div>
               <div>

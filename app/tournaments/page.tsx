@@ -6,6 +6,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
 import { SectionHeader } from '../../components/layout/SectionHeader'
 import { TournamentRegisterModal } from '../../components/tournaments/TournamentRegisterModal'
 import { ShowRegistrationModal } from '../../components/tournaments/ShowRegistrationModal'
+import { TournamentCard } from '../../components/tournaments/TournamentCard'
 import { AntonBadge, CategoryMarker } from '../../components/ui/editorial'
 import {
   ArrowRight,
@@ -339,7 +340,7 @@ export default function TournamentsPage() {
         />
 
         {/* Filter & Search Bar */}
-        <div className="mt-8 mb-10 flex flex-col gap-4 border border-rule bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-8 mb-8 flex flex-col gap-3.5 border border-ink bg-[#FAF6F2] p-3.5 sm:mb-10 sm:gap-4 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="sm:hidden">
             <label className="sr-only" htmlFor="tournament-format-filter">
               Tournament format
@@ -348,7 +349,7 @@ export default function TournamentsPage() {
               id="tournament-format-filter"
               value={filterType}
               onChange={(event) => setFilterType(event.target.value)}
-              className="field"
+              className="field bg-paper"
             >
               {formatOptions.map((tab) => (
                 <option key={tab} value={tab}>
@@ -364,7 +365,7 @@ export default function TournamentsPage() {
                 key={tab}
                 type="button"
                 onClick={() => setFilterType(tab)}
-                className={`chip ${filterType === tab ? 'chip-active' : ''}`}
+                className={`chip ${filterType === tab ? 'chip-active' : 'bg-paper'}`}
               >
                 {tab}
               </button>
@@ -381,7 +382,7 @@ export default function TournamentsPage() {
               placeholder="Search tournaments..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="field pl-10 pr-10"
+              className="field bg-paper pl-10 pr-10"
               aria-label="Search tournaments"
             />
             {searchQuery && (
@@ -399,8 +400,8 @@ export default function TournamentsPage() {
 
         {/* Tournaments Grid */}
         {filteredTournaments.length === 0 ? (
-          <div className="border border-rule bg-paper px-6 py-16 text-center">
-            <Trophy size={28} className="mx-auto text-ink" />
+          <div className="border border-ink bg-[#FDF5F5] px-6 py-16 text-center">
+            <Trophy size={28} className="mx-auto text-brand-red" />
             <h2 className="mt-4 text-[22px] font-bold text-ink">No tournaments found</h2>
             <p className="mx-auto mt-2 max-w-sm text-base text-muted">
               {searchQuery || filterType !== 'ALL'
@@ -421,163 +422,23 @@ export default function TournamentsPage() {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-            {filteredTournaments.map((t) => {
-              const isRegistered = userRegistrationsMap.has(t.id)
-              const isCompleted = t.status === 'completed'
-              const isAdmin = currentUserProfile?.role === 'admin'
-              const canRegister = !isCompleted && !isRegistered
-              const slotsPercent =
-                t.max_slots > 0 ? Math.min(100, Math.round(((t.slots_filled || 0) / t.max_slots) * 100)) : 0
-
-              return (
-                <article
-                  key={t.id}
-                  className="flex flex-col justify-between border border-rule bg-paper p-6 transition-colors duration-[180ms] hover:border-ink"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3 border-b border-rule pb-4">
-                      <CategoryMarker
-                        accent={
-                          t.status === 'registration_open'
-                            ? 'red'
-                            : t.status === 'live'
-                              ? 'cobalt'
-                              : 'black'
-                        }
-                      >
-                        {t.status.replace(/_/g, ' ')}
-                      </CategoryMarker>
-                      <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                        {t.entry_type}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-5 line-clamp-2 text-[24px] font-bold leading-[30px] text-ink">
-                      {t.title}
-                    </h3>
-                    <p className="mt-1.5 text-sm font-bold uppercase tracking-[0.06em] text-cobalt">
-                      {t.game_mode}
-                    </p>
-
-                    <dl className="mt-5 divide-y divide-rule border-t border-rule text-sm">
-                      <div className="flex items-center justify-between gap-3 py-2.5">
-                        <dt className="text-muted">Prize pool</dt>
-                        <dd className="font-bold text-ink">{t.prize_pool}</dd>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 py-2.5">
-                        <dt className="text-muted">Slots filled</dt>
-                        <dd className="font-bold text-ink tabular-nums">
-                          {t.slots_filled || 0} / {t.max_slots}
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 py-2.5">
-                        <dt className="text-muted">Closes</dt>
-                        <dd className="text-right font-semibold text-ink">
-                          {t.registration_end
-                            ? new Date(t.registration_end).toLocaleString(undefined, {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: 'numeric',
-                                minute: '2-digit',
-                              })
-                            : 'Open until full'}
-                        </dd>
-                      </div>
-                      <div className="flex items-center justify-between gap-3 py-2.5">
-                        <dt className="text-muted">Starts</dt>
-                        <dd className="text-right font-semibold text-ink">
-                          {new Date(t.tournament_start).toLocaleString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit',
-                          })}
-                        </dd>
-                      </div>
-                    </dl>
-
-                    <div className="mt-3 h-2 w-full border border-ink bg-surface">
-                      <div className="h-full bg-ink" style={{ width: `${slotsPercent}%` }} />
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-5">
-                    <button
-                      type="button"
-                      onClick={() => setRulesTournament(t)}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-cobalt hover:underline"
-                    >
-                      <FileText size={15} />
-                      <span>Rules</span>
-                    </button>
-
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      {(isCompleted || (t.top_3_teams && t.top_3_teams.length > 0)) && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenResultsModal(t)}
-                          className="btn-secondary btn-sm"
-                        >
-                          <Trophy size={14} />
-                          <span>Results</span>
-                        </button>
-                      )}
-
-                      {!isCompleted && isRegistered && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowRegTournament(t)
-                              setShowRegUserRegistration(userRegistrationsMap.get(t.id) || null)
-                            }}
-                            className="btn-cobalt btn-sm"
-                          >
-                            <CheckCircle2 size={14} />
-                            <span>My team</span>
-                          </button>
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => handleRegisterClick(t)}
-                              className="btn-secondary btn-sm"
-                              title="Admin can register additional teams"
-                            >
-                              + Team
-                            </button>
-                          )}
-                        </>
-                      )}
-
-                      {canRegister && (
-                        <button
-                          type="button"
-                          onClick={() => handleRegisterClick(t)}
-                          className="btn-primary btn-sm"
-                        >
-                          <span>
-                            {isAdmin && t.status !== 'registration_open' ? 'Admin register' : 'Register'}
-                          </span>
-                          <ArrowRight size={14} />
-                        </button>
-                      )}
-
-                      {isCompleted && isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => handleRegisterClick(t)}
-                          className="btn-secondary btn-sm"
-                          title="Admin can register teams even to completed tournaments"
-                        >
-                          + Admin
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              )
-            })}
+          <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+            {filteredTournaments.map((t) => (
+              <TournamentCard
+                key={t.id}
+                tournament={t}
+                isRegistered={userRegistrationsMap.has(t.id)}
+                userRegistration={userRegistrationsMap.get(t.id)}
+                isAdmin={currentUserProfile?.role === 'admin'}
+                onOpenRules={(tourney) => setRulesTournament(tourney)}
+                onOpenResults={(tourney) => handleOpenResultsModal(tourney)}
+                onOpenMyTeam={(tourney, reg) => {
+                  setShowRegTournament(tourney)
+                  setShowRegUserRegistration(reg)
+                }}
+                onRegister={(tourney) => handleRegisterClick(tourney)}
+              />
+            ))}
           </div>
         )}
 

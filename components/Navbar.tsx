@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import { ArrowRight, LogOut, Menu, Search, User, X } from 'lucide-react'
+import { ArrowRight, LogOut, Menu, Radio, Search, User, X } from 'lucide-react'
 import type { Profile } from '../lib/types'
 import { getUserProfile, supabase } from '../lib/supabase'
 import { UserAvatar } from './ui/UserAvatar'
@@ -196,23 +196,30 @@ export function Navbar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-[99] bg-paper">
-        {/* Mobile & Tablet Bar (< 1024px): single 64px bar */}
-        <div className="border-b border-rule-nav bg-paper lg:hidden">
+      <header className="fixed inset-x-0 top-0 z-[99] border-b-2 border-brand-red bg-gradient-to-r from-[#0c080a] via-[#130b0e] to-[#0c080a] shadow-[0_6px_24px_rgba(237,28,36,0.22)]">
+        {/* Mobile & Tablet Bar (< 1024px): single 64px dark bar */}
+        <div className="lg:hidden">
           <div className="site-container flex h-16 items-center justify-between gap-3">
             <Link
               href="/"
               className="flex min-w-0 items-center gap-2.5"
               aria-label="ELITE ಕನ್ನಡಿಗ home"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden border border-ink bg-paper">
-                <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-brand-red/70 bg-brand-red/15 text-brand-red">
+                <svg viewBox="0 0 28 24" fill="none" className="h-4 w-5" aria-hidden="true">
+                  <path
+                    d="M3 18L1 6L9 12L14 3L19 12L27 6L25 18H3ZM3 21H25"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="square"
+                  />
+                </svg>
               </span>
               <span className="flex items-baseline gap-1.5 leading-none">
-                <span className="text-[16px] font-extrabold tracking-tight text-ink">
+                <span className="text-[16px] font-black italic tracking-tight !text-paper">
                   ELITE
                 </span>
-                <span className="font-kannada text-[15px] font-bold text-brand-red">
+                <span className="font-kannada text-[15px] font-extrabold text-brand-red">
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
@@ -222,17 +229,17 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-grid h-11 w-11 place-items-center border border-rule bg-paper text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-ink/5"
+                className="inline-grid h-10 w-10 place-items-center rounded-md border border-paper/20 bg-paper/5 text-paper transition-colors duration-150 hover:border-brand-red hover:text-brand-red"
                 aria-label="Search"
               >
-                <Search size={18} />
+                <Search size={17} />
               </button>
 
               {userProfile ? (
                 <button
                   type="button"
                   onClick={handleProfileClick}
-                  className="inline-flex h-11 items-center gap-2 border border-ink bg-paper px-2.5 text-sm font-bold text-ink transition-colors duration-[180ms] hover:bg-ink/5"
+                  className="inline-flex h-10 items-center gap-2 rounded-md border border-paper/25 bg-paper/10 px-2.5 text-sm font-bold text-paper transition-colors duration-150 hover:border-brand-red"
                   aria-label={`${userProfile.ign || userProfile.username} profile`}
                 >
                   <UserAvatar
@@ -246,14 +253,14 @@ export function Navbar() {
                   </span>
                 </button>
               ) : authLoading ? (
-                <span className="h-11 w-11 border border-rule bg-surface" />
+                <span className="h-10 w-10 rounded-md border border-paper/15 bg-paper/5" />
               ) : (
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="inline-flex h-11 items-center gap-1.5 border border-ink bg-ink px-3.5 text-sm font-bold text-paper transition-colors duration-[180ms] hover:bg-paper hover:text-ink"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md bg-brand-red px-3.5 text-xs font-extrabold uppercase tracking-[0.06em] !text-paper shadow-[0_2px_10px_rgba(237,28,36,0.4)] transition-colors duration-150 hover:bg-paper hover:!text-ink"
                 >
-                  <User size={15} />
+                  <User size={14} />
                   <span>Sign in</span>
                 </button>
               )}
@@ -261,129 +268,128 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
-                className="inline-grid h-11 w-11 place-items-center border border-ink bg-paper text-ink transition-colors duration-[180ms] hover:bg-ink hover:text-paper"
+                className="inline-grid h-10 w-10 place-items-center rounded-md border border-paper/25 bg-paper/5 text-paper transition-colors duration-150 hover:border-brand-red hover:bg-brand-red"
                 aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={menuOpen}
                 aria-controls="mobile-navigation"
               >
-                {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                {menuOpen ? <X size={19} /> : <Menu size={19} />}
               </button>
             </div>
           </div>
         </div>
 
-        {/* Desktop Unified Bar (>= 1024px): everything inside top & bottom rules at uniform h-11 */}
-        <div className="hidden bg-paper pt-2 lg:block">
-          <div className="border-y border-rule-nav bg-paper">
-            <div className="site-container flex h-[60px] items-center justify-between gap-4">
-              <Link
-                href="/"
-                className="group flex h-11 shrink-0 items-center gap-2.5"
-                aria-label="ELITE ಕನ್ನಡಿಗ home"
-              >
-                <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden border border-ink bg-paper">
-                  <img src={logoUrl} alt="" className="h-full w-full object-cover" />
+        {/* Desktop Unified Dark Esports Bar (>= 1024px) */}
+        <div className="hidden lg:block">
+          <div className="site-container flex h-16 items-center justify-between gap-4">
+            <Link
+              href="/"
+              className="group flex h-10 shrink-0 items-center gap-2.5"
+              aria-label="ELITE ಕನ್ನಡಿಗ home"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-brand-red/75 bg-brand-red/15 text-brand-red transition-transform duration-150 group-hover:scale-105">
+                <svg viewBox="0 0 28 24" fill="none" className="h-4 w-5" aria-hidden="true">
+                  <path
+                    d="M3 18L1 6L9 12L14 3L19 12L27 6L25 18H3ZM3 21H25"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="square"
+                  />
+                </svg>
+              </span>
+              <span className="flex items-baseline gap-1.5 leading-none">
+                <span className="text-[18px] font-black italic tracking-[-0.02em] !text-paper xl:text-[20px]">
+                  ELITE
                 </span>
-                <span className="flex items-baseline gap-1.5 leading-none">
-                  <span className="text-[18px] font-extrabold tracking-[-0.025em] text-ink xl:text-[20px]">
-                    ELITE
-                  </span>
-                  <span className="font-kannada text-[16px] font-bold text-brand-red xl:text-[18px]">
-                    ಕನ್ನಡಿಗ
-                  </span>
+                <span className="font-kannada text-[16px] font-extrabold text-brand-red xl:text-[18px]">
+                  ಕನ್ನಡಿಗ
                 </span>
-              </Link>
+              </span>
+            </Link>
 
-              <nav
-                className="flex h-11 items-center gap-4 xl:gap-6 2xl:gap-7"
-                aria-label="Primary"
+            <nav
+              className="flex items-center gap-1.5 xl:gap-2.5"
+              aria-label="Primary"
+            >
+              {navItems.map((item) => {
+                const isActive =
+                  item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)
+                return (
+                  <Link
+                    key={item.name}
+                    href={item.path}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] font-bold whitespace-nowrap transition-all duration-150 xl:px-3.5 xl:text-[14px] ${
+                      isActive
+                        ? 'border border-brand-red/80 bg-brand-red/20 !text-paper shadow-[0_0_12px_rgba(237,28,36,0.3)]'
+                        : 'border border-transparent !text-paper/80 hover:bg-paper/5 hover:!text-paper'
+                    }`}
+                  >
+                    {item.isLive && (
+                      <Radio size={13} className="shrink-0 text-brand-red animate-pulse" aria-hidden="true" />
+                    )}
+                    <span>{item.name}</span>
+                  </Link>
+                )
+              })}
+            </nav>
+
+            <div className="flex h-10 shrink-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-paper/20 bg-paper/5 px-3 text-xs font-medium text-paper/70 transition-colors duration-150 hover:border-brand-red/70 hover:text-paper xl:w-[210px] xl:justify-start"
+                aria-label="Search site"
               >
-                {navItems.map((item) => {
-                  const isActive =
-                    item.path === '/' ? pathname === '/' : pathname.startsWith(item.path)
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.path}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={`inline-flex h-11 items-center gap-1.5 border-b-2 text-[14px] leading-none whitespace-nowrap transition-colors duration-[180ms] xl:text-[15.5px] ${
-                        isActive
-                          ? 'border-brand-red font-bold text-brand-red'
-                          : 'border-transparent font-semibold text-ink hover:text-brand-red'
-                      }`}
-                    >
-                      {item.isLive && (
-                        <span
-                          className={`h-2 w-2 shrink-0 ${
-                            isActive ? 'bg-brand-red' : 'bg-ink'
-                          }`}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{item.name}</span>
-                    </Link>
-                  )
-                })}
-              </nav>
+                <Search size={14} className="shrink-0 text-paper/65" />
+                <span className="hidden truncate xl:inline">Search tournaments, players...</span>
+              </button>
 
-              <div className="flex h-11 shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(true)}
-                  className="inline-flex h-11 w-11 items-center justify-center gap-2 border border-rule bg-paper text-sm font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-surface xl:w-auto xl:px-3.5"
-                  aria-label="Search site"
-                >
-                  <Search size={16} />
-                  <span className="hidden xl:inline">Search</span>
-                </button>
-
-                {userProfile ? (
-                  <div className="flex h-11 items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleProfileClick}
-                      className="inline-flex h-11 items-center gap-2.5 border border-ink bg-paper px-2.5 text-left transition-colors duration-[180ms] hover:bg-ink/5 xl:px-3"
-                      title={`${userProfile.ign || userProfile.username} profile`}
-                    >
-                      <UserAvatar
-                        src={userProfile.avatar_url}
-                        name={userProfile.ign || userProfile.username}
-                        size="xs"
-                        className="h-7 w-7"
-                      />
-                      <span className="min-w-0">
-                        <span className="block max-w-[110px] truncate text-sm font-bold leading-tight text-ink xl:max-w-[130px]">
-                          {userProfile.ign || userProfile.username}
-                        </span>
-                        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] leading-none text-cobalt">
-                          {userProfile.role === 'admin' ? 'Admin' : 'Player'}
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="inline-flex h-11 w-11 items-center justify-center gap-1.5 border border-ink bg-paper text-xs font-bold uppercase tracking-[0.06em] text-ink transition-colors duration-[180ms] hover:border-brand-red hover:bg-brand-red hover:text-paper xl:w-auto xl:px-3"
-                      aria-label="Log out"
-                      title="Log out"
-                    >
-                      <LogOut size={15} />
-                      <span className="hidden xl:inline">Logout</span>
-                    </button>
-                  </div>
-                ) : authLoading ? (
-                  <span className="h-11 w-28 border border-rule bg-surface" />
-                ) : (
+              {userProfile ? (
+                <div className="flex h-9 items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setAuthModalOpen(true)}
-                    className="inline-flex h-11 items-center gap-2 border border-ink bg-ink px-4 text-sm font-bold text-paper transition-colors duration-[180ms] hover:bg-paper hover:text-ink"
+                    onClick={handleProfileClick}
+                    className="inline-flex h-9 items-center gap-2 rounded-md border border-paper/25 bg-paper/10 px-2.5 text-left transition-colors duration-150 hover:border-brand-red xl:px-3"
+                    title={`${userProfile.ign || userProfile.username} profile`}
                   >
-                    <User size={15} />
-                    <span>Sign in</span>
+                    <UserAvatar
+                      src={userProfile.avatar_url}
+                      name={userProfile.ign || userProfile.username}
+                      size="xs"
+                      className="h-6 w-6"
+                    />
+                    <span className="min-w-0">
+                      <span className="block max-w-[100px] truncate text-xs font-bold leading-tight text-paper xl:max-w-[120px]">
+                        {userProfile.ign || userProfile.username}
+                      </span>
+                      <span className="block text-[9px] font-extrabold uppercase tracking-[0.08em] leading-none text-brand-red">
+                        {userProfile.role === 'admin' ? 'Admin' : 'Player'}
+                      </span>
+                    </span>
                   </button>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-paper/20 bg-paper/5 px-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-paper/85 transition-colors duration-150 hover:border-brand-red hover:bg-brand-red hover:text-paper"
+                    aria-label="Log out"
+                    title="Log out"
+                  >
+                    <LogOut size={14} />
+                  </button>
+                </div>
+              ) : authLoading ? (
+                <span className="h-9 w-24 rounded-md border border-paper/15 bg-paper/5" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-red px-4 text-xs font-extrabold uppercase tracking-[0.05em] !text-paper shadow-[0_2px_12px_rgba(237,28,36,0.45)] transition-all duration-150 hover:bg-paper hover:!text-ink"
+                >
+                  <User size={14} />
+                  <span>Sign in</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
