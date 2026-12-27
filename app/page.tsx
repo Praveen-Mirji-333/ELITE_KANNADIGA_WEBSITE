@@ -1868,12 +1868,15 @@ export default function HomePage() {
             className="pointer-events-none absolute inset-y-0 right-0 flex w-full justify-end overflow-hidden"
             aria-hidden="true"
           >
-            <img
-              src="/images/arena-footer-cta-art.jpg"
-              alt=""
-              className="h-full w-auto max-w-none object-contain object-right-bottom"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-paper via-paper/85 via-32% to-transparent" />
+            <div className="relative h-full shrink-0">
+              <img
+                src="/images/arena-footer-cta-art.jpg"
+                alt=""
+                className="h-full w-auto max-w-none object-contain object-right-bottom"
+              />
+              {/* Left-edge-only fade; no fade in center or other sides */}
+              <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-paper to-transparent" />
+            </div>
           </div>
 
           <div className="relative z-10 max-w-[520px]">
