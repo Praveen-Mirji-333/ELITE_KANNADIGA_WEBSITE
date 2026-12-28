@@ -1863,9 +1863,9 @@ export default function HomePage() {
           ============================================================ */}
       <section className="relative overflow-hidden border-t-2 border-ink bg-paper">
         <div className="site-container relative flex min-h-[300px] items-center py-10 sm:min-h-[330px] sm:py-12 lg:h-[341px] lg:py-0">
-          {/* Original-Ratio 3:1 Panoramic Battlefield & Character strictly inside site-container */}
+          {/* Original-Ratio 3:1 Panoramic Battlefield & Character strictly inside site-container (laptop/PC only) */}
           <div
-            className="pointer-events-none absolute inset-y-0 right-0 flex w-full justify-end overflow-hidden"
+            className="pointer-events-none absolute inset-y-0 right-0 hidden w-full justify-end overflow-hidden lg:flex"
             aria-hidden="true"
           >
             <div className="relative h-full shrink-0">

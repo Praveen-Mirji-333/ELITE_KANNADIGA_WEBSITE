@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { SitePage } from '../../components/layout/SitePage'
 import { PageHeader } from '../../components/layout/PageHeader'
 import { SectionHeader } from '../../components/layout/SectionHeader'
@@ -20,9 +20,6 @@ import {
   Flame,
   Crosshair,
   Star,
-  Volume2,
-  VolumeX,
-  Video,
   Dices,
 } from 'lucide-react'
 import {
@@ -203,71 +200,6 @@ export default function GuildsPage() {
   const [newRole, setNewRole] = useState<string>('👤 Member')
   const [submitting, setSubmitting] = useState(false)
   const [notification, setNotification] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
-
-  // Leader Video Ref (continuous loop + audio on by default + mute icon toggle)
-  const leaderVideoRef = useRef<HTMLVideoElement | null>(null)
-  const userMutedRef = useRef(false)
-  const [isLeaderVideoMuted, setIsLeaderVideoMuted] = useState(false)
-
-  useEffect(() => {
-    const vid = leaderVideoRef.current
-    const videoUrl = guildInfo?.guild?.leader_video_url
-    if (!vid || !videoUrl) return
-
-    userMutedRef.current = false
-    let cleanupUnlock: (() => void) | null = null
-
-    const tryPlayWithSound = async () => {
-      try {
-        vid.volume = 1
-        vid.muted = false
-        setIsLeaderVideoMuted(false)
-        await vid.play()
-      } catch {
-        // If browser blocks unmuted autoplay before any gesture, start looping muted
-        // and immediately unmute on the user's first tap, click, or key press (unless user muted explicitly).
-        vid.muted = true
-        setIsLeaderVideoMuted(true)
-        vid.play().catch(() => {})
-
-        const unlockAudio = () => {
-          const current = leaderVideoRef.current
-          if (!current || userMutedRef.current) return
-          current.muted = false
-          current.volume = 1
-          current.play().catch(() => {})
-          setIsLeaderVideoMuted(false)
-          window.removeEventListener('pointerdown', unlockAudio)
-          window.removeEventListener('touchstart', unlockAudio)
-          window.removeEventListener('keydown', unlockAudio)
-        }
-
-        window.addEventListener('pointerdown', unlockAudio, { once: true })
-        window.addEventListener('touchstart', unlockAudio, { once: true })
-        window.addEventListener('keydown', unlockAudio, { once: true })
-        cleanupUnlock = () => {
-          window.removeEventListener('pointerdown', unlockAudio)
-          window.removeEventListener('touchstart', unlockAudio)
-          window.removeEventListener('keydown', unlockAudio)
-        }
-      }
-    }
-
-    tryPlayWithSound()
-
-    return () => {
-      if (cleanupUnlock) cleanupUnlock()
-    }
-  }, [guildInfo?.guild?.leader_video_url, loading])
-
-  useEffect(() => {
-    const vid = leaderVideoRef.current
-    if (!vid) return
-    vid.muted = isLeaderVideoMuted
-    if (!isLeaderVideoMuted) {
-      vid.volume = 1
-    }
-  }, [isLeaderVideoMuted])
 
   const showNotification = (text: string, type: 'success' | 'error' = 'success') => {
     setNotification({ text, type })
@@ -545,8 +477,6 @@ export default function GuildsPage() {
 
   const rankedMembers = guildInfo?.members || []
 
-  const rosterLeader = rankedMembers.find((m) => getGuildRoleRank(m.guild_role) === 1) || null
-
   const memberPositions = getMemberPositionMap(rankedMembers)
 
   const refreshHallOfFame = async () => {
@@ -742,162 +672,6 @@ export default function GuildsPage() {
           </div>
         </div>
 
-        {/* Guild leader & Full-Size 9:16 Video Showcase (Organized on Phone & PC) */}
-        <div className="hero-frame mb-6 overflow-hidden bg-paper sm:mb-8">
-          <div className="flex flex-col md:flex-row md:items-stretch md:justify-between">
-            {/* Leader Identity & Squad Stats */}
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-4 p-4 sm:p-6 lg:p-8">
-              <div className="flex items-start gap-3.5 sm:items-center sm:gap-4">
-                <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-ink bg-surface sm:h-20 sm:w-20">
-                  {rosterLeader?.profiles?.avatar_url ? (
-                    <img
-                      src={rosterLeader.profiles.avatar_url}
-                      alt={rosterLeader.player_name || rosterLeader.profiles?.ign || 'Guild Leader'}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Crown size={24} className="text-brand-red" />
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="badge badge-brand">
-                      <Crown size={11} />
-                      {rosterLeader ? `${guildInfo?.guild?.name || 'Guild'} Leader` : (guildInfo?.guild?.name || 'Guild')}
-                    </span>
-                    <span className="badge badge-ink">
-                      {rosterLeader ? 'Tier 1 Leader' : 'Clean Roster'}
-                    </span>
-                  </div>
-
-                  <p className="mt-1.5 truncate font-sans text-base font-extrabold tracking-tight text-ink sm:text-lg">
-                    {rosterLeader
-                      ? rosterLeader.player_name || rosterLeader.profiles?.ign || 'Guild Leader'
-                      : (guildInfo?.guild?.name || 'Official Guild')}
-                  </p>
-
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted sm:text-xs">
-                    {rosterLeader ? (
-                      <>
-                        {(rosterLeader.free_fire_uid || rosterLeader.profiles?.free_fire_uid) && (
-                          <>
-                            <span className="font-mono font-semibold text-cobalt">
-                              UID {rosterLeader.free_fire_uid || rosterLeader.profiles?.free_fire_uid}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                          </>
-                        )}
-                        <span>Official guild leader of {guildInfo?.guild?.name || 'Guild'}</span>
-                        {rosterLeader.profiles?.level && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span>Level {rosterLeader.profiles.level}</span>
-                          </>
-                        )}
-                      </>
-                    ) : (
-                      <span>No guild leader assigned yet for {guildInfo?.guild?.name || 'this guild'}</span>
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#e3e7ef] bg-[#f8f9fc] p-3.5 sm:max-w-md sm:gap-4 sm:p-4">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted sm:text-[11px]">
-                    Total squad kills
-                  </p>
-                  <p className="mt-0.5 font-sans text-lg font-extrabold tracking-tight text-ink tabular-nums sm:text-2xl">
-                    {guildInfo?.members
-                      ? guildInfo.members
-                          .reduce((acc, m) => acc + (m.kills || 0), 0)
-                          .toLocaleString()
-                      : '0'}
-                  </p>
-                </div>
-                <div className="border-l border-[#d8dee9] pl-3 sm:pl-4">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted sm:text-[11px]">
-                    Guild glory
-                  </p>
-                  <p className="mt-0.5 font-sans text-lg font-extrabold tracking-tight text-ink tabular-nums sm:text-2xl">
-                    {guildInfo?.guild?.glory_points?.toLocaleString() || '0'}
-                    <span className="ml-1 text-xs font-semibold text-muted">GP</span>
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Full-Size 9:16 Leader Spotlight Video (No inner frame/controls, loop + audio + watermark name tag) */}
-            <div
-              className="relative w-full shrink-0 overflow-hidden bg-black md:w-[300px] lg:w-[340px]"
-              style={{ aspectRatio: '9 / 16' }}
-            >
-              {guildInfo?.guild?.leader_video_url ? (
-                <>
-                  <video
-                    ref={leaderVideoRef}
-                    key={guildInfo.guild.leader_video_url}
-                    src={guildInfo.guild.leader_video_url}
-                    autoPlay
-                    loop
-                    muted={isLeaderVideoMuted}
-                    playsInline
-                    controls={false}
-                    disablePictureInPicture
-                    disableRemotePlayback
-                    controlsList="nodownload nofullscreen noremoteplayback"
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-                  <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2 select-none">
-                    <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3 py-1 text-xs font-extrabold tracking-wide text-white/90 backdrop-blur-xs sm:text-sm">
-                      <Crown size={12} className="shrink-0 text-[#ff4d5a]" />
-                      <span className="truncate">
-                        {rosterLeader
-                          ? rosterLeader.player_name || rosterLeader.profiles?.ign || 'Guild Leader'
-                          : (guildInfo?.guild?.name || 'Guild Leader')}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const vid = leaderVideoRef.current
-                        const nextMuted = !isLeaderVideoMuted
-                        userMutedRef.current = nextMuted
-                        if (vid) {
-                          vid.muted = nextMuted
-                          if (!nextMuted) {
-                            vid.volume = 1
-                            vid.play().catch(() => {})
-                          }
-                        }
-                        setIsLeaderVideoMuted(nextMuted)
-                      }}
-                      className="pointer-events-auto grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 bg-black/55 text-white backdrop-blur-xs transition hover:bg-black/80"
-                      aria-label={isLeaderVideoMuted ? 'Unmute leader video' : 'Mute leader video'}
-                    >
-                      {isLeaderVideoMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-[#171d29] to-[#0b0f17] px-4 text-center">
-                  <div className="grid h-11 w-11 place-items-center rounded-xl border border-white/15 bg-white/5 text-brand-red">
-                    <Video size={20} />
-                  </div>
-                  <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-white/90">
-                    Leader Spotlight
-                  </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-white/55">
-                    9:16 leader video will play here once uploaded
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
         {/* Player Roster Section */}
         <div>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
@@ -967,7 +741,7 @@ export default function GuildsPage() {
                 )}
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 lg:space-y-3">
                 {rankedMembers.map((m, index) => {
                   const targetPosition = memberPositions.get(m.id) ?? (m.ranking ?? index + 1)
                   const assignedRank = targetPosition
@@ -981,38 +755,40 @@ export default function GuildsPage() {
                   return (
                     <div
                       key={m.id || index}
-                      className={`relative flex flex-row items-center justify-between gap-2 overflow-hidden rounded-xl border px-2 py-1.5 transition-all sm:px-3.5 sm:py-2 ${cardStyle.card}`}
+                      className={`relative flex flex-row items-center justify-between gap-2 overflow-hidden rounded-xl border px-2 py-1.5 transition-all sm:px-3.5 sm:py-2 lg:gap-4 lg:px-6 lg:py-4 ${cardStyle.card}`}
                     >
                       {assignedRank === 1 && (
                         <Crown
                           size={44}
-                          className="pointer-events-none absolute left-[52%] top-1/2 hidden -translate-y-1/2 text-amber-400/20 sm:block"
+                          className="pointer-events-none absolute left-[52%] top-1/2 hidden -translate-y-1/2 text-amber-400/20 sm:block lg:scale-125"
                         />
                       )}
 
-                      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
-                        <GuildRankEmblem rank={assignedRank} />
+                      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3 lg:gap-5">
+                        <div className="shrink-0 lg:scale-125 lg:px-1">
+                          <GuildRankEmblem rank={assignedRank} />
+                        </div>
 
                         <UserAvatar
                           src={m.profiles?.avatar_url}
                           name={m.player_name || m.profiles?.ign}
                           size="sm"
                           fallbackToneClass="!bg-[#cc182b] !text-white font-bold"
-                          className="!h-7 !w-7 shrink-0 !rounded-lg !border-neutral-200 shadow-xs sm:!h-9 sm:!w-9"
+                          className="!h-7 !w-7 shrink-0 !rounded-lg !border-neutral-200 shadow-xs sm:!h-9 sm:!w-9 lg:!h-14 lg:!w-14"
                         />
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5">
-                            <h3 className="min-w-0 truncate text-xs font-extrabold leading-tight text-ink sm:text-[13px]">
+                          <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 lg:gap-2.5">
+                            <h3 className="min-w-0 truncate text-xs font-extrabold leading-tight text-ink sm:text-[13px] lg:text-[26px]">
                               {m.player_name || m.profiles?.ign || 'ELITE PLAYER'}
                             </h3>
                             <span
-                              className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap sm:px-2.5 sm:py-[3px] sm:text-[10px] ${cardStyle.roleBadge}`}
+                              className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap sm:px-2.5 sm:py-[3px] sm:text-[10px] lg:px-3.5 lg:py-1 lg:text-xs ${cardStyle.roleBadge}`}
                             >
                               {role}
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[10px] leading-tight text-neutral-500 sm:text-[11px]">
+                          <p className="mt-0.5 truncate text-[10px] leading-tight text-neutral-500 sm:text-[11px] lg:mt-1 lg:text-sm">
                             <span className="hidden sm:inline">ID {m.profiles?.player_id || 'N/A'} · </span>
                             UID {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}
                             <span className="hidden sm:inline"> · Level {m.profiles?.level || 1}</span>
@@ -1020,51 +796,51 @@ export default function GuildsPage() {
                         </div>
                       </div>
 
-                      <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-3">
-                        <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-3.5">
-                          <div className="order-2 border-neutral-200 text-right sm:order-1 sm:border-l sm:pl-3.5">
-                            <p className="flex items-center justify-end gap-1 text-[11px] font-extrabold leading-tight text-ink tabular-nums sm:text-xs">
-                              <Crosshair size={11} className="text-[#e11d48]" />
+                      <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-3 lg:gap-5">
+                        <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-3.5 lg:gap-6">
+                          <div className="order-2 border-neutral-200 text-right sm:order-1 sm:border-l sm:pl-3.5 lg:pl-5">
+                            <p className="flex items-center justify-end gap-1 text-[11px] font-extrabold leading-tight text-ink tabular-nums sm:text-xs lg:gap-1.5 lg:text-lg">
+                              <Crosshair size={11} className="text-[#e11d48] lg:h-4 lg:w-4" />
                               {(m.kills || 0).toLocaleString()}
                             </p>
-                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500 sm:block">
+                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500 sm:block lg:text-[11px]">
                               Kills
                             </p>
                           </div>
 
-                          <div className="order-1 border-neutral-200 text-right sm:order-2 sm:min-w-[4.5rem] sm:border-l sm:pl-3.5">
-                            <p className="flex items-center justify-end gap-1 text-xs font-extrabold leading-tight text-ink tabular-nums sm:text-xs">
-                              <span className="hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-600 sm:inline-flex">
+                          <div className="order-1 border-neutral-200 text-right sm:order-2 sm:min-w-[4.5rem] sm:border-l sm:pl-3.5 lg:min-w-[6.5rem] lg:pl-5">
+                            <p className="flex items-center justify-end gap-1 text-xs font-extrabold leading-tight text-ink tabular-nums sm:text-xs lg:gap-1.5 lg:text-lg">
+                              <span className="hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-600 sm:inline-flex lg:h-5 lg:w-5">
                                 <Star size={9} className="fill-current" />
                               </span>
                               {(m.glory_contributed ?? 0).toLocaleString()}
                               <span className="ml-0.5 text-[9px] font-semibold text-neutral-500 sm:hidden">GP</span>
                             </p>
-                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500 sm:block">
+                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500 sm:block lg:text-[11px]">
                               Glory
                             </p>
                           </div>
                         </div>
 
                         {isAdmin && (
-                          <div className="flex items-center gap-1 border-l border-neutral-200 pl-1.5 sm:gap-1.5 sm:pl-3">
+                          <div className="flex items-center gap-1 border-l border-neutral-200 pl-1.5 sm:gap-1.5 sm:pl-3 lg:gap-2 lg:pl-5">
                             <button
                               type="button"
                               onClick={() => setEditingMember(m)}
-                              className="grid h-7 w-7 place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-neutral-400 hover:bg-neutral-50 hover:text-ink sm:h-8 sm:w-8"
+                              className="grid h-7 w-7 place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-neutral-400 hover:bg-neutral-50 hover:text-ink sm:h-8 sm:w-8 lg:h-10 lg:w-10"
                               title="Edit ranking, kills and role"
                               aria-label={`Edit ${m.player_name || m.profiles?.ign}`}
                             >
-                              <Edit2 size={13} />
+                              <Edit2 size={13} className="lg:h-4 lg:w-4" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
-                              className="grid h-7 w-7 place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-brand-red hover:bg-brand-red hover:text-white sm:h-8 sm:w-8"
+                              className="grid h-7 w-7 place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-brand-red hover:bg-brand-red hover:text-white sm:h-8 sm:w-8 lg:h-10 lg:w-10"
                               title="Remove member from guild"
                               aria-label={`Remove ${m.player_name || m.profiles?.ign}`}
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={13} className="lg:h-4 lg:w-4" />
                             </button>
                           </div>
                         )}

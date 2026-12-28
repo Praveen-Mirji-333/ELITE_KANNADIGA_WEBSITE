@@ -814,39 +814,40 @@ export function HomeBannersManager({ onNotify }: HomeBannersManagerProps) {
             </div>
           </div>
 
-          {/* Right column: Responsive Desktop & Mobile Live Preview */}
-          <div className="flex flex-col border border-ink bg-paper p-4">
-            <div className="mb-3 flex items-center justify-between gap-2 border-b border-rule pb-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
-                Live Responsive Preview
-              </span>
-              <div className="flex border border-ink">
-                <button
-                  type="button"
-                  onClick={() => setPreviewMode('desktop')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold ${
-                    previewMode === 'desktop'
-                      ? 'bg-ink text-paper'
-                      : 'bg-paper text-ink hover:bg-surface'
-                  }`}
-                >
-                  <Monitor size={12} /> Desktop (2:1)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewMode('mobile')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold ${
-                    previewMode === 'mobile'
-                      ? 'bg-ink text-paper'
-                      : 'bg-paper text-ink hover:bg-surface'
-                  }`}
-                >
-                  <Smartphone size={12} /> Mobile (375px)
-                </button>
+          {/* Right column: Compact Sticky Preview & Specs (no stretched empty box) */}
+          <div className="flex flex-col gap-4 self-start lg:sticky lg:top-4">
+            <div className="rounded-xl border border-slate-200 bg-paper p-4 shadow-2xs">
+              <div className="mb-3 flex items-center justify-between gap-2 border-b border-rule pb-2.5">
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+                  Live Responsive Preview
+                </span>
+                <div className="flex overflow-hidden rounded-lg border border-slate-300">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('desktop')}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold ${
+                      previewMode === 'desktop'
+                        ? 'bg-ink text-paper'
+                        : 'bg-paper text-ink hover:bg-surface'
+                    }`}
+                  >
+                    <Monitor size={12} /> Desktop (2:1)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewMode('mobile')}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold ${
+                      previewMode === 'mobile'
+                        ? 'bg-ink text-paper'
+                        : 'bg-paper text-ink hover:bg-surface'
+                    }`}
+                  >
+                    <Smartphone size={12} /> Mobile (375px)
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-1 items-center justify-center bg-surface p-3">
+              <div className="flex items-center justify-center rounded-lg bg-surface p-3">
               {previewMode === 'desktop' ? (
                 <div className="w-full border border-ink bg-paper">
                   <div className="aspect-[2/1] w-full overflow-hidden bg-surface">
@@ -923,6 +924,40 @@ export function HomeBannersManager({ onNotify }: HomeBannersManagerProps) {
                   </div>
                 </div>
               )}
+            </div>
+            </div>
+
+            {/* Structured Banner Specs & Status Card */}
+            <div className="rounded-xl border border-slate-200 bg-paper p-4 shadow-2xs">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-slate-500">
+                Banner Specifications &amp; Status
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    Optimal Size
+                  </span>
+                  <strong className="font-mono text-slate-900">1024 × 512 px</strong>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    Aspect Ratio
+                  </span>
+                  <strong className="font-mono text-slate-900">2:1 Landscape</strong>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    Published
+                  </span>
+                  <strong className="text-slate-900">{banners.filter((b) => b.is_active).length} Active</strong>
+                </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    Auto-Slide
+                  </span>
+                  <strong className="text-slate-900">{intervalMs === 0 ? 'Manual' : `${intervalMs / 1000}s`}</strong>
+                </div>
+              </div>
             </div>
           </div>
         </form>

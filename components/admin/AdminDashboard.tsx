@@ -89,8 +89,6 @@ import {
   createGuild,
   updateGuild,
   deleteGuild,
-  saveGuildLeaderVideo,
-  uploadGuildLeaderVideo,
   fetchEliteArmyGuild,
   updateGuildMemberGlory,
   updateGuildMember,
@@ -300,10 +298,6 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
 
   const [guildInfo, setGuildInfo] = useState<any>(null)
   const [guildMembers, setGuildMembers] = useState<any[]>([])
-  const [uploadingLeaderVideo, setUploadingLeaderVideo] = useState(false)
-  const [savingLeaderVideo, setSavingLeaderVideo] = useState(false)
-  const [leaderVideoUrlInput, setLeaderVideoUrlInput] = useState('')
-  const [leaderVideoFileName, setLeaderVideoFileName] = useState('')
   const [registeredPlayers, setRegisteredPlayers] = useState<Profile[]>([])
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>('')
   const [playerSearchQuery, setPlayerSearchQuery] = useState<string>('')
@@ -599,7 +593,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     if (res.success) {
       showNotification(
         res.note ||
-          `Player "${editPlayerForm.ign}" updated! Credentials synced in DB — player must login with new credentials.`
+        `Player "${editPlayerForm.ign}" updated! Credentials synced in DB — player must login with new credentials.`
       )
       setEditingPlayer(null)
       loadPlayersData()
@@ -696,8 +690,6 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     const guildRes = await fetchGuildWithMembers(activeGId)
     setGuildInfo(guildRes.guild)
     setGuildMembers(guildRes.members)
-    setLeaderVideoUrlInput(guildRes.guild?.leader_video_url || '')
-    setLeaderVideoFileName('')
     setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
 
     const hofList = await fetchGuildHallOfFame(guildRes.guild?.id || activeGId)
@@ -1119,19 +1111,19 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
         const names = existing.player_names && existing.player_names.length >= 4
           ? [...existing.player_names]
           : [
-              existing.captain_name || reg?.captain_name || '',
-              existing.player_names?.[1] || reg?.teammate_names?.[0] || '',
-              existing.player_names?.[2] || reg?.teammate_names?.[1] || '',
-              existing.player_names?.[3] || reg?.teammate_names?.[2] || '',
-            ]
+            existing.captain_name || reg?.captain_name || '',
+            existing.player_names?.[1] || reg?.teammate_names?.[0] || '',
+            existing.player_names?.[2] || reg?.teammate_names?.[1] || '',
+            existing.player_names?.[3] || reg?.teammate_names?.[2] || '',
+          ]
         const uids = existing.player_uids && existing.player_uids.length >= 4
           ? [...existing.player_uids]
           : [
-              existing.captain_uid || reg?.captain_free_fire_uid || '',
-              existing.player_uids?.[1] || reg?.teammate_uids?.[0] || '',
-              existing.player_uids?.[2] || reg?.teammate_uids?.[1] || '',
-              existing.player_uids?.[3] || reg?.teammate_uids?.[2] || '',
-            ]
+            existing.captain_uid || reg?.captain_free_fire_uid || '',
+            existing.player_uids?.[1] || reg?.teammate_uids?.[0] || '',
+            existing.player_uids?.[2] || reg?.teammate_uids?.[1] || '',
+            existing.player_uids?.[3] || reg?.teammate_uids?.[2] || '',
+          ]
         while (names.length < 4) names.push('')
         while (uids.length < 4) uids.push('')
         return {
@@ -1615,84 +1607,9 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     const guildRes = await fetchGuildWithMembers(targetGuildId)
     setGuildInfo(guildRes.guild)
     setGuildMembers(guildRes.members)
-    setLeaderVideoUrlInput(guildRes.guild?.leader_video_url || '')
-    setLeaderVideoFileName('')
     setNewMemberRanking(String((guildRes.members?.length || 0) + 1))
     const hofList = await fetchGuildHallOfFame(targetGuildId)
     setGuildHallOfFame(hofList)
-  }
-
-  const handleUploadLeaderVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file || !guildInfo?.id) return
-
-    setLeaderVideoFileName(file.name)
-    setUploadingLeaderVideo(true)
-    const uploadRes = await uploadGuildLeaderVideo(file, guildInfo.id)
-    if (!uploadRes.success || !uploadRes.url) {
-      setUploadingLeaderVideo(false)
-      showNotification(uploadRes.error || 'Failed to upload leader video.', 'error')
-      return
-    }
-
-    const saveRes = await saveGuildLeaderVideo(guildInfo.id, uploadRes.url)
-    setUploadingLeaderVideo(false)
-    if (saveRes.success) {
-      setLeaderVideoUrlInput(uploadRes.url)
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('site_settings_updated'))
-      }
-      await handleSelectGuild(guildInfo.id)
-      const updatedList = await fetchAllGuilds()
-      setAllGuilds(updatedList)
-      showNotification(`9:16 Leader video uploaded & published for ${guildInfo.name}!`)
-    } else {
-      showNotification(saveRes.error || 'Video uploaded, but failed to save to guild settings.', 'error')
-    }
-  }
-
-  const handleSaveLeaderVideoUrl = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!guildInfo?.id) return
-    setSavingLeaderVideo(true)
-    const res = await saveGuildLeaderVideo(guildInfo.id, leaderVideoUrlInput.trim())
-    setSavingLeaderVideo(false)
-    if (res.success) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('site_settings_updated'))
-      }
-      await handleSelectGuild(guildInfo.id)
-      const updatedList = await fetchAllGuilds()
-      setAllGuilds(updatedList)
-      showNotification(
-        leaderVideoUrlInput.trim()
-          ? `Leader video URL saved for ${guildInfo.name}!`
-          : `Leader video removed for ${guildInfo.name}.`
-      )
-    } else {
-      showNotification(res.error || 'Failed to save leader video URL.', 'error')
-    }
-  }
-
-  const handleRemoveLeaderVideo = async () => {
-    if (!guildInfo?.id) return
-    setSavingLeaderVideo(true)
-    const res = await saveGuildLeaderVideo(guildInfo.id, '')
-    setSavingLeaderVideo(false)
-    if (res.success) {
-      setLeaderVideoUrlInput('')
-      setLeaderVideoFileName('')
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('site_settings_updated'))
-      }
-      await handleSelectGuild(guildInfo.id)
-      const updatedList = await fetchAllGuilds()
-      setAllGuilds(updatedList)
-      showNotification(`Leader video removed from ${guildInfo.name}.`)
-    } else {
-      showNotification(res.error || 'Failed to remove leader video.', 'error')
-    }
   }
 
   const handleCreateGuild = async (e: React.FormEvent) => {
@@ -1983,32 +1900,53 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
     },
   ]
 
+  const activeTabMeta = adminTabs.find((t) => t.id === activeTab) || adminTabs[0]
+  const ActiveTabIcon = activeTabMeta.icon
+
+  const tabDescriptions: Record<string, string> = {
+    HOME_CMS: 'Manage hero banners, showcase carousels, and featured arena match sliders.',
+    TOURNAMENTS: 'Create tournaments, manage registrations, publish results, and control live streams.',
+    PLAYERS: 'Inspect registered accounts, verify UIDs, manage roles, and track player activity.',
+    ANNOUNCEMENTS: 'Run league spin wheels, pairings, playoff brackets, and season announcements.',
+    LEADERBOARD: 'Curate Gun Gods & Movement Gods honors and monitor login streak rankings.',
+    GUILD: 'Create and manage competitive guilds, member rosters, glory points, and Hall of Fame.',
+    ACHIEVEMENTS: 'Award verified community badges, titles, and XP milestones.',
+    CLIPS: 'Review, approve, or reject player-submitted highlight clips.',
+  }
+
   return (
-    <div className="admin-dashboard-root fixed inset-0 z-[110] flex flex-col overflow-hidden bg-paper text-ink">
-      <div className="relative flex h-full w-full flex-col overflow-hidden bg-paper">
-        {/* Header */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-ink bg-paper px-4 sm:h-16 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
-              <ShieldCheck size={17} />
+    <div className="admin-dashboard-root fixed inset-0 z-[110] flex flex-col overflow-hidden bg-[#eef1f6] text-ink">
+      <div className="relative flex h-full w-full flex-col overflow-hidden">
+        {/* Top Command Header */}
+        <header className="relative flex h-16 shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#0d1117] px-4 text-white shadow-md sm:h-[72px] sm:px-6">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#ed1c24] via-[#2b59ff] to-[#ed1c24] opacity-80" />
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ed1c24] to-[#990b12] text-white shadow-[0_0_20px_rgba(237,28,36,0.45)]">
+              <ShieldCheck size={20} />
             </span>
             <div className="min-w-0">
-              <h1 className="truncate font-sans text-sm font-bold tracking-tight text-ink">
-                Control center
-              </h1>
-              <p className="hidden truncate text-xs text-muted sm:block">
-                ELITE ಕನ್ನಡಿಗ operations
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate font-sans text-base font-black italic uppercase tracking-tight text-white sm:text-xl">
+                  ELITE ಕನ್ನಡಿಗ <span className="text-[#ff4d5a]">CONTROL CENTER</span>
+                </h1>
+                <span className="hidden items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 sm:inline-flex">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                  Live System
+                </span>
+              </div>
+              <p className="hidden truncate text-xs font-medium text-slate-400 sm:block">
+                Esports operations, tournaments, players, guilds &amp; live broadcasts
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <div className="hidden sm:block">
-              <span className="badge badge-ink">Admin</span>
-            </div>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <span className="hidden rounded-lg border border-blue-400/30 bg-[#2b59ff]/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-blue-300 md:inline-flex">
+              Admin Access
+            </span>
             <button
               type="button"
               onClick={handleLogout}
-              className="btn-danger btn-sm"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-600/20 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-red-200 transition-all hover:bg-[#ed1c24] hover:text-white"
             >
               <LogOut size={14} />
               <span>Logout</span>
@@ -2016,10 +1954,10 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
             <button
               type="button"
               onClick={onClose}
-              className="btn-ghost btn-icon"
+              className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-white/15 bg-white/10 text-white transition-colors hover:bg-white/20"
               aria-label="Close dashboard"
             >
-              <X size={19} />
+              <X size={18} />
             </button>
           </div>
         </header>
@@ -2027,25 +1965,24 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
         {/* Global alert */}
         {msg && (
           <div
-            className={`shrink-0 border-b border-ink px-4 py-2.5 text-xs font-bold sm:px-6 ${
-              msg.type === 'success'
-                ? 'bg-ink text-paper'
-                : 'bg-brand-red text-paper'
-            }`}
+            className={`shrink-0 border-b border-white/10 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider sm:px-6 ${msg.type === 'success'
+              ? 'bg-emerald-600 text-white'
+              : 'bg-[#ed1c24] text-white'
+              }`}
             role="status"
           >
             {msg.text}
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 overflow-hidden bg-paper">
-          {/* Desktop sidebar */}
-          <aside className="hidden w-64 shrink-0 flex-col border-r border-ink bg-surface xl:flex 2xl:w-72">
-            <div className="flex-1 overflow-y-auto p-3">
-              <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-                Workspace
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          {/* Dark Command Sidebar */}
+          <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#11161f] text-white xl:flex 2xl:w-72">
+            <div className="flex-1 overflow-y-auto p-3.5">
+              <p className="mb-2.5 border-b border-white/10 px-2.5 pb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">
+                Command Modules
               </p>
-              <nav className="space-y-1" aria-label="Admin sections">
+              <nav className="space-y-1.5" aria-label="Admin sections">
                 {adminTabs.map((tab) => {
                   const Icon = tab.icon
                   const isActive = activeTab === tab.id
@@ -2054,19 +1991,25 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id as TabType)}
-                      className={`flex w-full items-center gap-2.5 border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
-                        isActive
-                          ? 'border-ink border-l-4 border-l-brand-red bg-paper text-ink'
-                          : 'border-transparent text-muted hover:bg-paper hover:text-ink'
-                      }`}
+                      className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold uppercase tracking-[0.05em] transition-all ${isActive
+                        ? 'bg-gradient-to-r from-[#ed1c24] to-[#b91c1c] text-white shadow-[0_4px_14px_rgba(237,28,36,0.35)]'
+                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                        }`}
                     >
-                      <Icon
-                        size={16}
-                        className={isActive ? 'shrink-0 text-brand-red' : 'shrink-0 text-muted'}
-                      />
+                      <span
+                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${isActive ? 'bg-white/20 text-white' : 'bg-white/5 text-slate-400'
+                          }`}
+                      >
+                        <Icon size={15} />
+                      </span>
                       <span className="truncate">{tab.label}</span>
                       {'count' in tab && tab.count ? (
-                        <span className="ml-auto bg-brand-red px-1.5 py-0.5 font-mono text-[10px] font-bold text-paper tabular-nums">
+                        <span
+                          className={`ml-auto rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold tabular-nums ${isActive
+                            ? 'bg-white text-[#b91c1c]'
+                            : 'bg-[#ed1c24]/90 text-white'
+                            }`}
+                        >
                           {tab.count}
                         </span>
                       ) : null}
@@ -2075,23 +2018,30 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                 })}
               </nav>
             </div>
-            <div className="flex items-center justify-between gap-2 border-t border-rule p-3">
-              <p className="px-2 text-xs font-medium text-muted">Signed in as admin</p>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 border border-ink bg-paper px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-ink transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
-              >
-                <LogOut size={12} />
-                <span>Logout</span>
-              </button>
+            <div className="border-t border-white/10 bg-[#0d1117]/70 p-3.5">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                  <span className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-200">
+                    Admin Online
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-200 transition-colors hover:bg-[#ed1c24] hover:text-white"
+                >
+                  <LogOut size={11} />
+                  <span>Exit</span>
+                </button>
+              </div>
             </div>
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             {/* Mobile / tablet tabs */}
-            <div className="relative shrink-0 border-b border-ink bg-surface xl:hidden">
-              <div className="no-scrollbar flex overflow-x-auto px-2">
+            <div className="relative shrink-0 border-b border-white/10 bg-[#11161f] xl:hidden">
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 py-2">
                 {adminTabs.map((tab) => {
                   const Icon = tab.icon
                   const isActive = activeTab === tab.id
@@ -2100,13 +2050,12 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id as TabType)}
-                      className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-bold transition-colors ${
-                        isActive
-                          ? 'border-brand-red text-ink'
-                          : 'border-transparent text-muted hover:text-ink'
-                      }`}
+                      className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-[0.05em] transition-all ${isActive
+                        ? 'bg-gradient-to-r from-[#ed1c24] to-[#b91c1c] text-white shadow-sm'
+                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                        }`}
                     >
-                      <Icon size={13} className={isActive ? 'text-brand-red' : ''} />
+                      <Icon size={13} />
                       {tab.label}
                     </button>
                   )
@@ -2115,2493 +2064,2481 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
             </div>
 
             {/* Main content */}
-            <main className="flex-1 overflow-y-auto bg-paper p-4 sm:p-6 2xl:p-8">
+            <main className="flex-1 overflow-y-auto bg-[#eef1f6] p-4 sm:p-6 2xl:p-8">
               <div className="mx-auto w-full max-w-[1600px] space-y-6">
-          {/* ============================================================ */}
-          {/* 1. HOME CMS TAB */}
-          {/* ============================================================ */}
-          {activeTab === 'HOME_CMS' && (
-            <div className="space-y-10">
-              {/* Section 1: Home Top Banners */}
-              <HomeBannersManager onNotify={showNotification} />
-
-              {/* Section 2: Hero Showcase Carousel (Right-side sculpted frame) */}
-              <HeroShowcaseManager onNotify={showNotification} />
-
-              {/* Section 3: Featured Arena Match Slider (16:9) */}
-              <FeaturedArenaManager onNotify={showNotification} />
-
-              {/* Section 3: Home Cards & Stats */}
-              <div className="space-y-6 border-t-2 border-ink pt-8">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-sans text-sm font-bold uppercase tracking-[0.12em] text-ink">
-                    Home Cards &amp; Stats
-                  </h3>
-                  <span className="badge">Dynamic Metrics</span>
-                </div>
-
-                {/* Add Card Form */}
-                <div className="space-y-4 border border-ink bg-surface p-4 sm:p-6">
-                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
-                  <Plus size={14} className="text-brand-red" /> Add home card / stat
-                </h4>
-                <form onSubmit={handleAddHomeCard} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Title / name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. TOURNAMENT POOL"
-                      value={newCardTitle}
-                      onChange={(e) => setNewCardTitle(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Stat number / value
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. ₹5,00,000+"
-                      value={newCardNumber}
-                      onChange={(e) => setNewCardNumber(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Subtitle / label
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. PRIZES DISTRIBUTED"
-                      value={newCardLabel}
-                      onChange={(e) => setNewCardLabel(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div className="flex items-end">
-                    <button type="submit" className="btn-primary w-full">
-                      Add card to home
-                    </button>
-                  </div>
-                </form>
-              </div>
-
-              {/* Existing Home Cards List with Edit Capability */}
-              <div>
-                <h4 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-muted">
-                  Existing home cards &amp; stats ({homeCards.length})
-                </h4>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {homeCards.map((c) => (
-                    <div key={c.id} className="relative flex items-start justify-between border border-ink bg-paper p-5">
-                      <div>
-                        <p className="font-display text-2xl tracking-wide text-ink">{c.stat_number || c.title}</p>
-                        <p className="mt-1 text-xs font-bold text-muted">{c.stat_label || c.subtitle}</p>
-                        <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-cobalt">
-                          Section: {c.section}
+                {/* Active Module Hero Banner */}
+                <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-r from-[#0d1117] via-[#171d2b] to-[#2b1017] p-5 text-white shadow-lg sm:p-6">
+                  <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#ed1c24]/20 blur-2xl" />
+                  <div className="pointer-events-none absolute bottom-0 left-1/3 h-24 w-48 rounded-full bg-[#2b59ff]/15 blur-2xl" />
+                  <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div className="flex items-start gap-3.5 sm:items-center">
+                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-white/15 bg-gradient-to-br from-[#ed1c24] to-[#990b12] text-white shadow-md">
+                        <ActiveTabIcon size={22} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#ff6b76]">
+                          Active Control Module
+                        </p>
+                        <h2 className="mt-0.5 truncate font-sans text-xl font-black italic uppercase tracking-tight text-white sm:text-2xl">
+                          {activeTabMeta.label}
+                        </h2>
+                        <p className="mt-0.5 text-xs font-medium text-slate-300 sm:text-sm">
+                          {tabDescriptions[activeTab] || 'Manage platform operations and live content.'}
                         </p>
                       </div>
-                      <div className="flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setEditingHomeCard(c)}
-                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
-                          title="Edit Card"
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteHomeCard(c.id)}
-                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
-                          title="Delete Card"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================ */}
-          {/* 2. TOURNAMENTS TAB */}
-          {/* ============================================================ */}
-          {activeTab === 'TOURNAMENTS' && (
-            <div className="space-y-6">
-              {/* User Dashboard Live Section Toggle Banner */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border border-ink border-l-4 border-l-brand-red bg-surface p-5">
-                <div className="flex items-center gap-3.5">
-                  <span
-                    className={`h-3 w-3 shrink-0 ${
-                      showLiveSection ? 'bg-brand-red' : 'border border-ink bg-paper'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-sans text-sm font-bold uppercase tracking-wider text-ink">
-                        User Dashboard Live Section
-                      </h4>
-                      <span className={`badge ${showLiveSection ? 'badge-brand' : 'badge-ink'}`}>
-                        {showLiveSection ? 'Visible to users' : 'Hidden from users'}
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-xs">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        Synced Live
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-muted">
-                      When enabled, users will see the LIVE ARENA tab in their dashboard displaying the real-time points table and open registrations.
+                  </div>
+                </div>
+
+                {/* 4 KPI Stat Cards */}
+                <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4 lg:gap-4">
+                  <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-md sm:p-5">
+                    <span className="absolute inset-x-0 top-0 h-1 bg-[#2b59ff]" />
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">
+                        Registered Players
+                      </p>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#2b59ff]">
+                        <Users size={17} />
+                      </span>
+                    </div>
+                    <p className="mt-2 font-sans text-2xl font-black tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+                      {playersList.length}
+                    </p>
+                  </div>
+
+                  <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-md sm:p-5">
+                    <span className="absolute inset-x-0 top-0 h-1 bg-amber-500" />
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">
+                        Tournaments
+                      </p>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600">
+                        <Trophy size={17} />
+                      </span>
+                    </div>
+                    <p className="mt-2 font-sans text-2xl font-black tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+                      {tournaments.length}
+                    </p>
+                  </div>
+
+                  <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-md sm:p-5">
+                    <span className="absolute inset-x-0 top-0 h-1 bg-emerald-500" />
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">
+                        Guilds Managed
+                      </p>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+                        <ShieldCheck size={17} />
+                      </span>
+                    </div>
+                    <p className="mt-2 font-sans text-2xl font-black tracking-tight text-slate-900 tabular-nums sm:text-3xl">
+                      {allGuilds.length}
+                    </p>
+                  </div>
+
+                  <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-md sm:p-5">
+                    <span className="absolute inset-x-0 top-0 h-1 bg-[#ed1c24]" />
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.1em] text-slate-500">
+                        Pending Clips
+                      </p>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-50 text-[#ed1c24]">
+                        <Video size={17} />
+                      </span>
+                    </div>
+                    <p className="mt-2 font-sans text-2xl font-black tracking-tight text-[#ed1c24] tabular-nums sm:text-3xl">
+                      {pendingClips.length}
                     </p>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {tournaments.length > 0 && (
-                    <select
-                      value={liveTourneyId}
-                      onChange={(e) => handleSetLiveTournament(e.target.value)}
-                      className="field !w-auto text-xs font-bold"
-                      title="Featured Tournament for Live Section"
-                    >
-                      <option value="">Auto-Detect Active Tournament</option>
-                      {tournaments.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.title} ({t.status})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={handleToggleLiveSection}
-                    className={showLiveSection ? 'btn-danger btn-sm' : 'btn-primary btn-sm'}
-                  >
-                    {showLiveSection ? 'Hide live section' : 'Show live section'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Create Tournament Form */}
-              <form onSubmit={handleCreateTournament} className="space-y-4 border border-ink bg-surface p-5">
-                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
-                  <Plus size={14} className="text-brand-red" /> Announce new tournament
-                </h4>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Tournament title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. ELITE CHAMPIONSHIP S4"
-                      value={newTourneyTitle}
-                      onChange={(e) => setNewTourneyTitle(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Game mode *
-                    </label>
-                    <select
-                      value={newTourneyMode}
-                      onChange={(e) => setNewTourneyMode(e.target.value)}
-                      className="field text-xs"
-                    >
-                      <option value="CS SQUAD BATTLE">1. CS SQUAD BATTLE (Clash Squad)</option>
-                      <option value="BR SQUAD BATTLE">2. BR SQUAD BATTLE (Battle Royale)</option>
-                      <option value="BR SOLO">BR SOLO</option>
-                      <option value="DUO DEATHMATCH">DUO DEATHMATCH</option>
-                      <option value="GUILD VS GUILD">GUILD VS GUILD</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Prize pool / offers *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. ₹10,000 OR Free Channel Membership"
-                      value={customPrizeText}
-                      onChange={(e) => setCustomPrizeText(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-brand-red">
-                      REGISTRATION CLOSE DATE &amp; TIME
-                    </label>
-                    <input
-                      type="datetime-local"
-                      value={regCloseDate}
-                      onChange={(e) => setRegCloseDate(e.target.value)}
-                      className="field text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold text-ink">
-                      TOURNAMENT START DATE &amp; TIME
-                    </label>
-                    <input
-                      type="datetime-local"
-                      value={tourneyStartDate}
-                      onChange={(e) => setTourneyStartDate(e.target.value)}
-                      className="field text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                    Tournament card image (optional)
-                  </label>
-                  <div className="flex flex-col gap-3 border border-rule bg-paper p-3 sm:flex-row sm:items-center">
-                    <label className="btn-secondary btn-sm shrink-0 cursor-pointer">
-                      <Upload size={14} />
-                      <span>{uploadingTourneyBanner ? 'Uploading...' : 'Upload image'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={uploadingTourneyBanner}
-                        className="sr-only"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0]
-                          if (file) handleTournamentBannerUpload(file, 'create')
-                          e.target.value = ''
-                        }}
-                      />
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Or paste image URL (e.g. /uploads/images/...)"
-                      value={newTourneyBannerUrl}
-                      onChange={(e) => setNewTourneyBannerUrl(e.target.value)}
-                      className="field text-xs"
-                    />
-                    {newTourneyBannerUrl && (
-                      <div className="flex shrink-0 items-center gap-2">
-                        <img
-                          src={newTourneyBannerUrl}
-                          alt="Card preview"
-                          className="aspect-video w-28 border border-ink object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setNewTourneyBannerUrl('')}
-                          className="btn-ghost btn-icon !h-8 !w-8 text-brand-red"
-                          title="Remove image"
-                        >
-                          <X size={14} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                    Tournament rules
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={rulesText}
-                    onChange={(e) => setRulesText(e.target.value)}
-                    className="field min-h-[88px] py-2.5 text-xs"
-                  />
-                </div>
-
-                <button type="submit" className="btn-primary">
-                  Publish tournament
-                </button>
-              </form>
-
-              {/* Tournament List */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-                  Existing tournaments ({tournaments.length})
-                </h4>
-                {tournaments.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex flex-col gap-4 border border-ink bg-paper p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h5 className="font-sans text-lg font-bold text-ink">{t.title}</h5>
-                        <span
-                          className={`badge ${
-                            t.status === 'registration_open'
-                              ? 'badge-cobalt'
-                              : 'badge-brand'
-                          }`}
-                        >
-                          {t.status.replace('_', ' ')}
+                {/* ============================================================ */}
+                {/* 1. HOME CMS TAB */}
+                {/* ============================================================ */}
+                {activeTab === 'HOME_CMS' && (
+                  <div className="space-y-6">
+                    {/* Section 1: Home Top Banners */}
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+                      <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#ed1c24] text-xs font-black text-white">
+                          01
                         </span>
-                      </div>
-                      <p className="mt-1 text-xs text-muted">
-                        Mode: <strong className="text-ink">{t.game_mode}</strong> • Prize:{' '}
-                        <strong className="text-brand-red">{t.prize_pool}</strong> • Registered:{' '}
-                        <strong className="text-cobalt">{t.slots_filled || 0} / {t.max_slots} TEAMS</strong>
-                      </p>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted">
-                        <span>Reg Closes: {t.registration_end ? new Date(t.registration_end).toLocaleString() : 'Open until full'}</span>
-                        <span>• Starts: {new Date(t.tournament_start).toLocaleString()}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setRulesModalTourney(t)}
-                        className="btn-secondary btn-sm"
-                      >
-                        <FileText size={13} /> See rules
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleViewRegistrations(t)}
-                        className="btn-secondary btn-sm"
-                        title="View or Edit Registered Teams, Player Names & UIDs"
-                      >
-                        <Users size={13} /> View / edit regs ({t.slots_filled || 0})
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAdminRegTourneyId(t.id)
-                          setAdminAddRegModalOpen(true)
-                        }}
-                        className="btn-cobalt btn-sm"
-                        title="Register team directly into this tournament even if registrations are closed"
-                      >
-                        <UserPlus size={13} /> + Register team
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditTournament(t)}
-                        className="btn-secondary btn-sm"
-                        title="Edit Tournament Card, Image, Dates & Rules"
-                      >
-                        <Edit2 size={13} /> Edit
-                      </button>
-
-                      {t.status === 'registration_open' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleCloseRegistration(t.id)}
-                          className="btn-danger btn-sm"
-                          title="Close public registration (sets status to FULL)"
-                        >
-                          <Lock size={13} /> Close reg
-                        </button>
-                      ) : t.status !== 'completed' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleReopenRegistration(t.id)}
-                          className="btn-secondary btn-sm"
-                          title="Re-open registrations for players"
-                        >
-                          <Unlock size={13} /> Re-open reg
-                        </button>
-                      ) : null}
-
-                      <button
-                        type="button"
-                        onClick={() => handleOpenFinishModal(t)}
-                        className={t.status === 'completed' ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
-                      >
-                        {t.status === 'completed' ? (
-                          <>
-                            <Trophy size={13} /> Edit results &amp; top 3
-                          </>
-                        ) : (
-                          <>
-                            <Flag size={13} /> Finish &amp; set top 3
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTournament(t.id)}
-                        className="btn-danger btn-icon !h-9 !w-9"
-                        title="Delete Tournament"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Completed Tournament Separate Archives & Non-Admin User Cleanup */}
-              <div className="space-y-5 border border-ink bg-surface p-5">
-                <div className="flex flex-col gap-3 border-b border-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
-                      <Archive size={15} /> Finished tournament archives &amp; user cleanup
-                    </h4>
-                    <p className="mt-1 text-xs text-muted">
-                      Finished tournaments (Season 1, Season 2, etc.) are stored separately with all teams, Top 3 podiums, media &amp; standings so user results never break when cleaning dummy user accounts.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={archivingTourneyId !== null}
-                    onClick={handleArchiveAllCompleted}
-                    className="btn-secondary btn-sm shrink-0"
-                  >
-                    <RefreshCw size={13} className={archivingTourneyId === 'all' ? 'animate-spin' : ''} />
-                    {archivingTourneyId === 'all' ? 'Archiving...' : 'Archive all finished'}
-                  </button>
-                </div>
-
-                {/* Archived Finished Tournaments List */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold uppercase text-muted">
-                    <span>Separately archived finished tournaments ({tournamentArchives.length})</span>
-                    <span>
-                      {tournaments.filter((t) => t.status === 'completed').length} completed total
-                    </span>
-                  </div>
-
-                  {tournamentArchives.length === 0 ? (
-                    <div className="border border-rule bg-paper p-4 text-xs text-muted">
-                      No snapshots saved yet. Click <strong className="text-ink">ARCHIVE ALL FINISHED</strong> above or finish any tournament to store a separate permanent snapshot.
-                    </div>
-                  ) : (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {tournamentArchives.map((arch) => (
-                        <div
-                          key={arch.tournament_id}
-                          className="flex items-center justify-between gap-3 border border-ink bg-paper p-4"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate font-sans text-sm font-bold text-ink">
-                              {arch.title}
-                            </p>
-                            <p className="mt-0.5 text-xs text-muted">
-                              <strong className="text-brand-red">{arch.slots_filled || arch.registrations_snapshot?.length || 0}</strong> teams saved •{' '}
-                              <strong className="text-ink">{arch.top_3_teams?.length || 0}</strong> podium squads
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-muted">
-                              Synced: {new Date(arch.updated_at || arch.archived_at).toLocaleString()}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={archivingTourneyId === arch.tournament_id}
-                            onClick={() => handleArchiveTournament(arch.tournament_id, arch.title)}
-                            className="btn-secondary btn-sm shrink-0"
-                          >
-                            {archivingTourneyId === arch.tournament_id ? 'Syncing...' : 'Sync snapshot'}
-                          </button>
+                        <div>
+                          <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+                            Home Top Banners
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Full-width 2:1 championship &amp; event carousel at the top of the Home screen
+                          </p>
                         </div>
-                      ))}
+                      </div>
+                      <HomeBannersManager onNotify={showNotification} />
                     </div>
-                  )}
-                </div>
 
-                {/* Purge Non-Admin Users Control */}
-                <div className="flex flex-col gap-3 border border-ink border-l-4 border-l-brand-red bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-brand-red">
-                      Delete all non-admin / dummy users (safe mode)
-                    </p>
-                    <p className="mt-1 text-xs text-muted">
-                      Registered profiles: <strong className="text-ink">{userCleanupStats.totalProfiles}</strong> •{' '}
-                      Admins preserved: <strong className="text-ink">{userCleanupStats.adminProfiles}</strong> •{' '}
-                      Non-admin profiles: <strong className="text-brand-red">{userCleanupStats.nonAdminProfiles}</strong> •{' '}
-                      Leftover Leaderboard honors: <strong className="text-brand-red">{userCleanupStats.staleHonors}</strong> •{' '}
-                      Leftover player achievements: <strong className="text-brand-red">{userCleanupStats.staleAchievements}</strong>
-                    </p>
-                    <p className="mt-1 text-[11px] text-muted">
-                      Note: Execute <code className="text-ink">supabase/archive_tournaments_and_cleanup_users.sql</code> in the Supabase SQL Editor to snapshot completed tournaments as static data and purge all non-admin profiles, auth accounts, honors, and player achievement cards.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={
-                      purgingUsers ||
-                      (userCleanupStats.nonAdminProfiles === 0 &&
-                        userCleanupStats.staleHonors === 0 &&
-                        userCleanupStats.staleAchievements === 0)
-                    }
-                    onClick={handlePurgeNonAdminUsers}
-                    className="btn-danger shrink-0"
-                  >
-                    <Trash2 size={14} />
-                    {purgingUsers ? 'Cleaning users...' : 'Archive & purge non-admin users'}
-                  </button>
-                </div>
-
-                {/* Full Factory Reset Control */}
-                <div className="flex flex-col gap-3 border border-ink border-l-4 border-l-brand-red bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-brand-red">
-                      Full factory reset (delete all data — keep admin login only)
-                    </p>
-                    <p className="mt-1 text-xs text-muted">
-                      Deletes all tournaments, tournament results, archives, honors, achievements, guild members, giveaways, Q&amp;A, clips, announcements, uploaded images, and all non-admin users &amp; UIDs while keeping your Admin login.
-                    </p>
-                    <p className="mt-1 text-[11px] text-muted">
-                      Note: Execute <code className="text-ink">supabase/full_data_reset.sql</code> in the Supabase SQL Editor once to register and run the clean-slate reset.
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={resettingAllData}
-                    onClick={handleFactoryReset}
-                    className="btn-danger shrink-0"
-                  >
-                    <Trash2 size={14} />
-                    {resettingAllData ? 'Resetting all data...' : 'Factory reset all data'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================ */}
-          {/* 2.5 PLAYERS TAB (ADMIN CREDENTIALS & ACCOUNT MANAGEMENT) */}
-          {/* ============================================================ */}
-          {activeTab === 'PLAYERS' && (
-            <div className="space-y-6">
-              {/* Header Banner */}
-              <div className="border border-ink border-l-4 border-l-brand-red bg-surface p-4 sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
-                      <Users size={20} />
-                    </span>
-                    <div className="min-w-0">
-                      <h4 className="truncate font-sans text-lg font-bold uppercase tracking-tight text-ink sm:text-2xl">
-                        Players &amp; credentials management
-                      </h4>
-                      <p className="mt-0.5 max-w-2xl text-xs text-muted">
-                        View all registered player names, Free Fire UIDs, emails, and passwords.
-                        Admin can directly view, update, or reset passwords and credentials here.
-                      </p>
+                    {/* Section 2: Hero Showcase Carousel (Right-side sculpted frame) */}
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+                      <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#2b59ff] text-xs font-black text-white">
+                          02
+                        </span>
+                        <div>
+                          <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+                            Hero Showcase Carousel
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Right-side sculpted hero frame showcase on the Home landing section
+                          </p>
+                        </div>
+                      </div>
+                      <HeroShowcaseManager onNotify={showNotification} />
                     </div>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => setShowClearCredentialsModal(true)}
-                      className="btn-danger btn-sm"
-                      title="Clear forgotten credentials from non-admin accounts so players can re-claim their UIDs"
-                    >
-                      <Unlock size={13} />
-                      Clear emails
-                    </button>
-                    <button
-                      type="button"
-                      onClick={loadPlayersData}
-                      disabled={loadingPlayers}
-                      className="btn-secondary btn-sm shrink-0"
-                    >
-                      <RefreshCw size={13} className={loadingPlayers ? 'animate-spin text-brand-red' : ''} />
-                      {loadingPlayers ? 'Refreshing...' : 'Refresh'}
-                    </button>
-                  </div>
-                </div>
 
-                {/* Stats Bar */}
-                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="border border-ink bg-paper p-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Total Players</p>
-                    <p className="mt-1 font-sans text-2xl font-bold text-brand-red tabular-nums">{playersList.length}</p>
-                  </div>
-                  <div className="border border-ink bg-paper p-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Regular Users</p>
-                    <p className="mt-1 font-sans text-2xl font-bold text-ink tabular-nums">
-                      {playersList.filter((p) => p.role !== 'admin').length}
-                    </p>
-                  </div>
-                  <div className="border border-ink bg-paper p-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Admins</p>
-                    <p className="mt-1 font-sans text-2xl font-bold text-cobalt tabular-nums">
-                      {playersList.filter((p) => p.role === 'admin').length}
-                    </p>
-                  </div>
-                  <div className="border border-ink bg-paper p-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Matching Filter</p>
-                    <p className="mt-1 font-sans text-2xl font-bold text-ink tabular-nums">
-                      {filteredPlayers.length}
-                    </p>
-                  </div>
-                </div>
-              </div>
+                    {/* Section 3: Featured Arena Match Slider (16:9) */}
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+                      <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-3">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-900 text-xs font-black text-white">
+                          03
+                        </span>
+                        <div>
+                          <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+                            Featured Arena Match Slider
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            16:9 featured tournament match spotlight below the hero section
+                          </p>
+                        </div>
+                      </div>
+                      <FeaturedArenaManager onNotify={showNotification} />
+                    </div>
 
-              {/* Search & Filter Toolbar */}
-              <div className="flex flex-col gap-3 border border-ink bg-paper p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative max-w-md flex-1">
-                  <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                  <input
-                    type="text"
-                    value={accountSearchQuery}
-                    onChange={(e) => setAccountSearchQuery(e.target.value)}
-                    placeholder="Search player name, UID, email, real name..."
-                    className="field pl-9 pr-9 text-xs"
-                  />
-                  {accountSearchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setAccountSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
+                    {/* Section 3: Home Cards & Stats */}
+                    <div className="space-y-6 border-t-2 border-ink pt-8">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-sans text-sm font-bold uppercase tracking-[0.12em] text-ink">
+                          Home Cards &amp; Stats
+                        </h3>
+                        <span className="badge">Dynamic Metrics</span>
+                      </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold uppercase text-muted">Role:</span>
-                  {(['ALL', 'USER', 'ADMIN'] as const).map((r) => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setPlayerRoleFilter(r)}
-                      className={playerRoleFilter === r ? 'chip-active !min-h-8 !py-1 !text-xs' : 'chip !min-h-8 !py-1 !text-xs'}
-                    >
-                      {r === 'ALL' ? 'All' : r === 'USER' ? 'Players' : 'Admins'}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                      {/* Add Card Form */}
+                      <div className="space-y-4 border border-ink bg-surface p-4 sm:p-6">
+                        <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                          <Plus size={14} className="text-brand-red" /> Add home card / stat
+                        </h4>
+                        <form onSubmit={handleAddHomeCard} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                          <div>
+                            <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                              Title / name
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. TOURNAMENT POOL"
+                              value={newCardTitle}
+                              onChange={(e) => setNewCardTitle(e.target.value)}
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                              Stat number / value
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. ₹5,00,000+"
+                              value={newCardNumber}
+                              onChange={(e) => setNewCardNumber(e.target.value)}
+                              className="field"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                              Subtitle / label
+                            </label>
+                            <input
+                              type="text"
+                              placeholder="e.g. PRIZES DISTRIBUTED"
+                              value={newCardLabel}
+                              onChange={(e) => setNewCardLabel(e.target.value)}
+                              className="field"
+                            />
+                          </div>
+                          <div className="flex items-end">
+                            <button type="submit" className="btn-primary w-full">
+                              Add card to home
+                            </button>
+                          </div>
+                        </form>
+                      </div>
 
-              {/* Players Table / List */}
-              {loadingPlayers && playersList.length === 0 ? (
-                <div className="flex min-h-[220px] flex-col items-center justify-center border border-rule bg-surface p-8 text-center">
-                  <RefreshCw size={24} className="animate-spin text-brand-red" />
-                  <p className="mt-3 text-sm font-bold text-ink">Loading registered players...</p>
-                </div>
-              ) : filteredPlayers.length === 0 ? (
-                <div className="flex min-h-[220px] flex-col items-center justify-center border border-rule bg-surface p-8 text-center">
-                  <Users size={28} className="text-muted" />
-                  <p className="mt-3 text-sm font-bold text-ink">No players found</p>
-                  <p className="mt-1 text-xs text-muted">
-                    {accountSearchQuery
-                      ? `No players matched "${accountSearchQuery}". Try clearing the search.`
-                      : 'No player accounts currently registered in the database.'}
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {/* Mobile Compact Player Cards (< md) */}
-                  <div className="space-y-2.5 md:hidden">
-                    {filteredPlayers.map((player) => {
-                      const isPwRevealed = Boolean(showPasswordMap[player.id])
-                      const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
-
-                      return (
-                        <div key={player.id} className="space-y-2.5 border border-ink bg-paper p-3.5 text-xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              {player.avatar_url ? (
-                                <img
-                                  src={player.avatar_url}
-                                  alt={player.ign}
-                                  className="h-9 w-9 shrink-0 border border-ink object-cover"
-                                />
-                              ) : (
-                                <div className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red font-display text-xs text-paper">
-                                  {(player.ign || 'P').slice(0, 2).toUpperCase()}
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <strong className="truncate text-xs font-bold text-ink">{player.ign}</strong>
-                                  <span className={`badge shrink-0 ${player.role === 'admin' ? 'badge-brand' : 'badge-ink'}`}>
-                                    {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
-                                  </span>
-                                </div>
-                                <p className="mt-0.5 truncate text-[11px] text-muted">
-                                  {player.player_id} • LVL {player.level || 1} ({player.total_xp?.toLocaleString() || 0} XP)
+                      {/* Existing Home Cards List with Edit Capability */}
+                      <div>
+                        <h4 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                          Existing home cards &amp; stats ({homeCards.length})
+                        </h4>
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                          {homeCards.map((c) => (
+                            <div key={c.id} className="relative flex items-start justify-between border border-ink bg-paper p-5">
+                              <div>
+                                <p className="font-display text-2xl tracking-wide text-ink">{c.stat_number || c.title}</p>
+                                <p className="mt-1 text-xs font-bold text-muted">{c.stat_label || c.subtitle}</p>
+                                <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-cobalt">
+                                  Section: {c.section}
                                 </p>
                               </div>
-                            </div>
-
-                            <div className="flex shrink-0 items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleStartEditPlayer(player)}
-                                className="btn-secondary btn-sm !min-h-8 !px-2.5 !text-xs"
-                                title="Edit player credentials & details"
-                              >
-                                <Edit2 size={12} /> Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeletingPlayer(player)}
-                                className="btn-danger btn-icon !h-8 !w-8"
-                                title="Delete player account"
-                              >
-                                <Trash2 size={12} />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-1.5 border border-rule bg-surface p-2.5 text-[11px]">
-                            <div className="flex min-w-0 items-center justify-between gap-2">
-                              <span className="shrink-0 text-muted">UID:</span>
-                              <div className="flex min-w-0 items-center gap-1.5">
-                                <span className="truncate font-mono font-bold text-cobalt">{player.free_fire_uid || 'N/A'}</span>
-                                {player.free_fire_uid && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
-                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
-                                  >
-                                    {copiedKey === `uid_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex min-w-0 items-center justify-between gap-2">
-                              <span className="shrink-0 text-muted">Email:</span>
-                              <div className="flex min-w-0 items-center gap-1.5">
-                                <span className="truncate text-ink">{player.email || 'No email bound'}</span>
-                                {player.email && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(`email_${player.id}`, player.email)}
-                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
-                                  >
-                                    {copiedKey === `email_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex min-w-0 items-center justify-between gap-2">
-                              <span className="shrink-0 text-muted">Pass:</span>
-                              {hasPw ? (
-                                <div className="flex min-w-0 items-center gap-1.5">
-                                  <span className="truncate font-mono font-semibold text-ink">
-                                    {isPwRevealed ? player.raw_password : '••••••••'}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleShowPassword(player.id)}
-                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
-                                  >
-                                    {isPwRevealed ? <EyeOff size={12} /> : <Eye size={12} />}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
-                                    className="shrink-0 p-0.5 text-muted hover:text-ink"
-                                  >
-                                    {copiedKey === `pw_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
-                                  </button>
-                                </div>
-                              ) : (
+                              <div className="flex gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => handleStartEditPlayer(player)}
-                                  className="text-[11px] font-bold text-brand-red hover:underline"
+                                  onClick={() => setEditingHomeCard(c)}
+                                  className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
+                                  title="Edit Card"
                                 >
-                                  Hashed · Set Pass
+                                  <Edit2 size={14} />
                                 </button>
-                              )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteHomeCard(c.id)}
+                                  className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
+                                  title="Delete Card"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-
-                  {/* Desktop Table (>= md) */}
-                  <div className="hidden overflow-x-auto border border-ink bg-paper md:block">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Player (IGN &amp; Name)</th>
-                          <th>Free Fire UID</th>
-                          <th>Registered Email</th>
-                          <th>Password</th>
-                          <th>Role</th>
-                          <th>Level &amp; XP</th>
-                          <th className="text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredPlayers.map((player) => {
-                          const isPwRevealed = Boolean(showPasswordMap[player.id])
-                          const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
-
-                          return (
-                            <tr key={player.id}>
-                              <td>
-                                <div className="flex items-center gap-3">
-                                  {player.avatar_url ? (
-                                    <img
-                                      src={player.avatar_url}
-                                      alt={player.ign}
-                                      className="h-9 w-9 shrink-0 border border-ink object-cover"
-                                    />
-                                  ) : (
-                                    <div className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red font-display text-xs text-paper">
-                                      {(player.ign || 'P').slice(0, 2).toUpperCase()}
-                                    </div>
-                                  )}
-                                  <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <strong className="max-w-[160px] truncate text-sm font-bold text-ink">
-                                        {player.ign}
-                                      </strong>
-                                      <span className="border border-rule bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
-                                        {player.player_id}
-                                      </span>
-                                    </div>
-                                    {player.full_name && (
-                                      <p className="max-w-[180px] truncate text-[11px] text-muted">
-                                        {player.full_name}
-                                      </p>
-                                    )}
-                                  </div>
-                                </div>
-                              </td>
-
-                              <td>
-                                <div className="flex items-center gap-1.5">
-                                  <span className="border border-rule bg-surface px-2 py-1 font-mono text-xs font-bold text-cobalt">
-                                    {player.free_fire_uid || 'N/A'}
-                                  </span>
-                                  {player.free_fire_uid && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
-                                      title="Copy UID"
-                                      className="p-1 text-muted hover:text-ink"
-                                    >
-                                      {copiedKey === `uid_${player.id}` ? (
-                                        <Check size={13} className="text-cobalt" />
-                                      ) : (
-                                        <Copy size={13} />
-                                      )}
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-
-                              <td>
-                                <div className="flex max-w-[200px] items-center gap-1.5">
-                                  <span className="truncate font-medium text-ink">
-                                    {player.email || 'No email bound'}
-                                  </span>
-                                  {player.email && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyText(`email_${player.id}`, player.email)}
-                                      title="Copy Email"
-                                      className="shrink-0 p-1 text-muted hover:text-ink"
-                                    >
-                                      {copiedKey === `email_${player.id}` ? (
-                                        <Check size={13} className="text-cobalt" />
-                                      ) : (
-                                        <Copy size={13} />
-                                      )}
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-
-                              <td>
-                                {hasPw ? (
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="select-all border border-rule bg-surface px-2 py-1 font-mono text-xs font-semibold text-ink">
-                                      {isPwRevealed ? player.raw_password : '••••••••'}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleShowPassword(player.id)}
-                                      title={isPwRevealed ? 'Hide Password' : 'Show Password'}
-                                      className="p-1 text-muted hover:text-ink"
-                                    >
-                                      {isPwRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
-                                      title="Copy Password"
-                                      className="p-1 text-muted hover:text-ink"
-                                    >
-                                      {copiedKey === `pw_${player.id}` ? (
-                                        <Check size={13} className="text-cobalt" />
-                                      ) : (
-                                        <Copy size={13} />
-                                      )}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-[11px] italic text-muted">•••••••• (Hashed)</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleStartEditPlayer(player)}
-                                      className="text-[11px] font-bold text-brand-red hover:underline"
-                                    >
-                                      Set Pass
-                                    </button>
-                                  </div>
-                                )}
-                              </td>
-
-                              <td>
-                                <span className={`badge ${player.role === 'admin' ? 'badge-brand' : 'badge-ink'}`}>
-                                  {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
-                                </span>
-                              </td>
-
-                              <td>
-                                <div>
-                                  <span className="font-bold text-ink">LVL {player.level || 1}</span>
-                                  <span className="block text-[11px] text-muted tabular-nums">
-                                    {player.total_xp?.toLocaleString() || 0} XP &bull; {player.login_streak || 0}d streak
-                                  </span>
-                                </div>
-                              </td>
-
-                              <td className="text-right">
-                                <div className="flex items-center justify-end gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleStartEditPlayer(player)}
-                                    className="btn-secondary btn-sm !min-h-8 !px-2.5 !text-xs"
-                                    title="Edit player credentials & details"
-                                  >
-                                    <Edit2 size={12} /> Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setDeletingPlayer(player)}
-                                    className="btn-danger btn-icon !h-8 !w-8"
-                                    title="Delete player account"
-                                  >
-                                    <Trash2 size={12} />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-
-              {/* Edit Player Modal */}
-              {editingPlayer && (
-                <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit player credentials">
-                  <div className="modal-panel relative max-w-lg p-5 sm:p-6">
-                    <button
-                      type="button"
-                      onClick={() => setEditingPlayer(null)}
-                      className="btn-ghost btn-icon absolute right-4 top-4"
-                      aria-label="Close"
-                    >
-                      <X size={18} />
-                    </button>
-
-                    <div className="flex items-center gap-3 border-b border-ink pb-3 pr-10">
-                      <span className="grid h-9 w-9 place-items-center border border-ink bg-brand-red text-paper">
-                        <Key size={17} />
-                      </span>
-                      <div>
-                        <h4 className="font-sans text-lg font-bold uppercase text-ink">
-                          Edit player &amp; login credentials
-                        </h4>
-                        <p className="text-xs text-muted">
-                          ID: <span className="font-mono font-semibold text-cobalt">{editingPlayer.player_id}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="my-4 border border-ink border-l-4 border-l-brand-red bg-surface p-3 text-xs text-ink">
-                      <strong>DIRECT DB &amp; AUTH SYNC:</strong> If you change the <strong>Email</strong> or{' '}
-                      <strong>Password</strong>, the credentials are immediately updated in the database. The player must
-                      log in using the new email &amp; password.
-                    </div>
-
-                    <form onSubmit={handleSavePlayer} className="space-y-4">
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                            Player Name / IGN *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={editPlayerForm.ign}
-                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, ign: e.target.value })}
-                            placeholder="e.g. DEVA, RAJESH FF"
-                            className="field text-xs"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                            Free Fire UID *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={editPlayerForm.uid}
-                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, uid: e.target.value.replace(/\s+/g, '') })}
-                            placeholder="e.g. 5384021396"
-                            className="field font-mono text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                            Registered Email *
-                          </label>
-                          <input
-                            type="email"
-                            required
-                            value={editPlayerForm.email}
-                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, email: e.target.value })}
-                            placeholder="player@example.com"
-                            className="field text-xs"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                            Account Password *
-                          </label>
-                          <div className="relative">
-                            <input
-                              type={showEditPass ? 'text' : 'password'}
-                              required
-                              minLength={6}
-                              value={editPlayerForm.password}
-                              onChange={(e) => setEditPlayerForm({ ...editPlayerForm, password: e.target.value })}
-                              placeholder="••••••••"
-                              className="field pr-8 font-mono text-xs"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowEditPass(!showEditPass)}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
-                            >
-                              {showEditPass ? <EyeOff size={14} /> : <Eye size={14} />}
-                            </button>
-                          </div>
-                          <span className="mt-1 block text-[11px] text-muted">
-                            Min 6 chars. Encrypted directly in auth.users.
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                            Full Real Name
-                          </label>
-                          <input
-                            type="text"
-                            value={editPlayerForm.fullName}
-                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, fullName: e.target.value })}
-                            placeholder="Player's actual name"
-                            className="field text-xs"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                            Account Role
-                          </label>
-                          <select
-                            value={editPlayerForm.role}
-                            onChange={(e) => setEditPlayerForm({ ...editPlayerForm, role: e.target.value as 'admin' | 'user' })}
-                            className="field text-xs"
-                          >
-                            <option value="user">Regular Player (USER)</option>
-                            <option value="admin">Administrator (ADMIN)</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-rule pt-4">
-                        <button
-                          type="button"
-                          onClick={() => setEditingPlayer(null)}
-                          className="btn-secondary btn-sm"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={savingPlayer}
-                          className="btn-primary btn-sm"
-                        >
-                          <Save size={14} />
-                          {savingPlayer ? 'Saving & updating...' : 'Save & update credentials'}
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              )}
-
-              {/* Delete Player Confirmation Dialog */}
-              {deletingPlayer && (
-                <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Delete player account">
-                  <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
-                    <div className="flex items-center gap-2.5 text-brand-red">
-                      <Trash2 size={20} />
-                      <h4 className="font-sans text-lg font-bold uppercase text-ink">Delete player account</h4>
-                    </div>
-
-                    <p className="text-xs leading-relaxed text-ink">
-                      Are you sure you want to permanently delete player{' '}
-                      <strong className="text-brand-red">{deletingPlayer.ign}</strong>{' '}
-                      (UID: <span className="font-mono font-bold">{deletingPlayer.free_fire_uid || 'N/A'}</span>)?
-                    </p>
-
-                    <p className="text-xs text-muted">
-                      This will remove their profile, tournament registrations, guild memberships, and login credentials from the database.
-                    </p>
-
-                    <div className="flex items-center justify-end gap-2 border-t border-rule pt-3">
-                      <button
-                        type="button"
-                        onClick={() => setDeletingPlayer(null)}
-                        className="btn-secondary btn-sm"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleConfirmDeletePlayer}
-                        disabled={isDeletingPlayer}
-                        className="btn-danger btn-sm"
-                      >
-                        {isDeletingPlayer ? 'Deleting...' : 'Yes, permanently delete'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Clear Forgotten Credentials Confirmation Dialog */}
-              {showClearCredentialsModal && (
-                <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Clear forgotten emails">
-                  <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
-                    <div className="flex items-center gap-2.5 text-cobalt">
-                      <Unlock size={20} />
-                      <h4 className="font-sans text-lg font-bold uppercase text-ink">Clear forgotten emails</h4>
-                    </div>
-
-                    <p className="text-xs leading-relaxed text-ink">
-                      This will clear placeholder or forgotten email and password bindings from all non-admin player profiles.
-                      When players register again with their Free Fire UID, their new Email and Password will automatically bind to their existing profile and stats.
-                    </p>
-
-                    <div className="border border-ink border-l-4 border-l-cobalt bg-surface p-3 text-xs text-ink">
-                      <strong>Safe action:</strong> Admin accounts, player Free Fire UIDs, in-game names, tournament history, levels, and XP will <strong>NOT</strong> be deleted.
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 border-t border-rule pt-3">
-                      <button
-                        type="button"
-                        onClick={() => setShowClearCredentialsModal(false)}
-                        disabled={clearingStaleCredentials}
-                        className="btn-secondary btn-sm"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleClearForgottenCredentials}
-                        disabled={clearingStaleCredentials}
-                        className="btn-cobalt btn-sm"
-                      >
-                        {clearingStaleCredentials ? (
-                          <>
-                            <RefreshCw size={13} className="animate-spin" />
-                            Clearing...
-                          </>
-                        ) : (
-                          'Yes, clear forgotten emails'
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ============================================================ */}
-          {/* 3. LEADERBOARD TAB (GUN GODS & MOVEMENT GODS MANAGEMENT) */}
-          {/* ============================================================ */}
-          {activeTab === 'LEADERBOARD' && (
-            <div className="space-y-6">
-              <div className="border border-ink border-l-4 border-l-brand-red bg-surface p-5">
-                <div className="flex items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
-                    <Trophy size={20} />
-                  </span>
-                  <div className="min-w-0">
-                    <h4 className="truncate font-sans text-lg font-bold uppercase text-ink sm:text-2xl">
-                      Gun Gods &amp; Movement Gods
-                    </h4>
-                    <p className="text-xs font-bold uppercase tracking-[0.1em] text-cobalt">
-                      Assign specialist honors to players by game UID
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Form to Add Player Honor */}
-              <form onSubmit={handleAddPlayerHonor} className="space-y-4 border border-ink bg-paper p-5">
-                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
-                  <Plus size={14} /> Assign new player honor / title
-                </h4>
-
-                {/* Select Registered Player (Searchable by Name or UID) */}
-                {(() => {
-                  const pool = getHonorPlayerPool()
-                  const q = honorPlayerSearch.trim().toLowerCase()
-                  const matchingPlayers = pool.filter((p) => {
-                    if (!q) return true
-                    return (
-                      (p.ign && p.ign.toLowerCase().includes(q)) ||
-                      (p.full_name && p.full_name.toLowerCase().includes(q)) ||
-                      (p.player_id && p.player_id.toLowerCase().includes(q)) ||
-                      (p.free_fire_uid && p.free_fire_uid.toLowerCase().includes(q))
-                    )
-                  })
-
-                  return (
-                    <div className="space-y-3 border border-rule bg-surface p-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="text-xs font-bold uppercase tracking-wider text-ink">
-                          Select registered player (search by name or UID)
-                        </label>
-                        <span className="text-xs font-medium text-muted">
-                          Showing {matchingPlayers.length} of {pool.length} Players
-                        </span>
-                      </div>
-
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="relative">
-                          <Search
-                            size={14}
-                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Search player by Name (IGN) or UID..."
-                            value={honorPlayerSearch}
-                            onChange={(e) => setHonorPlayerSearch(e.target.value)}
-                            className="field pl-8 pr-8 text-xs"
-                          />
-                          {honorPlayerSearch && (
-                            <button
-                              type="button"
-                              onClick={() => setHonorPlayerSearch('')}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
-                              aria-label="Clear player search"
-                            >
-                              <X size={13} />
-                            </button>
-                          )}
-                        </div>
-
-                        <select
-                          value={selectedHonorPlayerId}
-                          onChange={(e) => handleSelectHonorPlayer(e.target.value)}
-                          className="field text-xs font-semibold"
-                        >
-                          <option value="">
-                            {matchingPlayers.length === 0
-                              ? '-- No matching registered players --'
-                              : `-- Choose Registered Player (${matchingPlayers.length}) --`}
-                          </option>
-                          {matchingPlayers.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.ign}{p.full_name && p.full_name !== p.ign ? ` (${p.full_name})` : ''} • UID: {p.free_fire_uid || 'N/A'} • {p.player_id || 'ID N/A'}
-                            </option>
                           ))}
-                        </select>
-                      </div>
-
-                      {q && matchingPlayers.length > 0 && (
-                        <div className="max-h-36 divide-y divide-rule overflow-y-auto border border-ink bg-paper">
-                          {matchingPlayers.slice(0, 8).map((p) => {
-                            const isSelected = selectedHonorPlayerId === p.id
-                            return (
-                              <button
-                                key={p.id}
-                                type="button"
-                                onClick={() => handleSelectHonorPlayer(p.id)}
-                                className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
-                                  isSelected ? 'bg-ink text-paper' : 'text-ink hover:bg-surface'
-                                }`}
-                              >
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <UserAvatar
-                                    src={p.avatar_url || (p.free_fire_uid ? avatarMap.get(p.free_fire_uid.trim().toLowerCase()) : undefined)}
-                                    name={p.ign}
-                                    size="sm"
-                                    className="shrink-0"
-                                  />
-                                  <span className="truncate font-bold">{p.ign}</span>
-                                  {p.full_name && p.full_name !== p.ign && (
-                                    <span className={`hidden truncate text-[11px] sm:inline ${isSelected ? 'text-paper/75' : 'text-muted'}`}>
-                                      ({p.full_name})
-                                    </span>
-                                  )}
-                                </div>
-                                <span className={`shrink-0 font-mono text-[11px] font-bold ${isSelected ? 'text-paper' : 'text-cobalt'}`}>
-                                  UID: {p.free_fire_uid || 'N/A'}
-                                </span>
-                              </button>
-                            )
-                          })}
                         </div>
-                      )}
-                    </div>
-                  )
-                })()}
-
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Category *
-                    </label>
-                    <select
-                      value={honorCategory}
-                      onChange={(e) => setHonorCategory(e.target.value as any)}
-                      className="field text-xs"
-                    >
-                      <option value="gun_gods">1. GUN GODS (Weapon Mastery)</option>
-                      <option value="movement_gods">2. MOVEMENT GODS (Reflex &amp; Speed)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-brand-red">
-                      Player game UID *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. 1928374650"
-                      value={honorPlayerUid}
-                      onChange={(e) => handleUidSearch(e.target.value)}
-                      className="field font-mono text-xs font-bold text-cobalt"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Player name (IGN)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder={searchingUid ? 'Searching UID...' : 'e.g. PlayerName'}
-                      value={honorPlayerName}
-                      onChange={(e) => setHonorPlayerName(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      {honorCategory === 'gun_gods' ? 'Gun name / title *' : 'Movement style / title *'}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder={honorCategory === 'gun_gods' ? 'e.g. M1887 One-Tap King' : 'e.g. 360 Gloo Wall Fast Dash'}
-                      value={honorTitleName}
-                      onChange={(e) => setHonorTitleName(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                </div>
-
-                {honorPlayerName && (
-                  <div className="flex items-center gap-3 border border-ink border-l-4 border-l-cobalt bg-surface p-3">
-                    <UserAvatar
-                      src={honorPlayerAvatar || avatarMap.get(honorPlayerUid.trim().toLowerCase())}
-                      name={honorPlayerName}
-                      size="md"
-                    />
-                    <div>
-                      <p className="text-xs font-bold text-ink">
-                        Player detected: <span className="text-cobalt">{honorPlayerName}</span>
-                      </p>
-                      <p className="font-mono text-xs text-muted">UID: {honorPlayerUid}</p>
+                      </div>
                     </div>
                   </div>
                 )}
 
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                    Description / playstyle details
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="e.g. Unstoppable close-range headshot accuracy in 1v1 custom rooms."
-                    value={honorDescription}
-                    onChange={(e) => setHonorDescription(e.target.value)}
-                    className="field min-h-[72px] py-2 text-xs"
-                  />
-                </div>
-
-                <button type="submit" className="btn-primary">
-                  Add to {honorCategory === 'gun_gods' ? 'Gun Gods' : 'Movement Gods'}
-                </button>
-              </form>
-
-              {/* Gun Gods List */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
-                  Gun Gods leaderboard honors ({gunGodsList.length})
-                </h4>
-                <div className="divide-y divide-rule border border-ink bg-paper">
-                  {gunGodsList.map((h, idx) => (
-                    <div key={h.id || idx} className="flex items-center justify-between gap-3 border-l-4 border-l-brand-red p-3.5 sm:p-4">
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className="shrink-0 font-display text-sm text-brand-red">
-                          #{String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <UserAvatar
-                          src={h.avatar_url || avatarMap.get((h.player_uid || '').trim().toLowerCase())}
-                          name={h.player_name}
-                          size="sm"
-                          className="shrink-0"
+                {/* ============================================================ */}
+                {/* 2. TOURNAMENTS TAB */}
+                {/* ============================================================ */}
+                {activeTab === 'TOURNAMENTS' && (
+                  <div className="space-y-6">
+                    {/* User Dashboard Live Section Toggle Banner */}
+                    <div className="flex flex-wrap items-center justify-between gap-4 border border-ink border-l-4 border-l-brand-red bg-surface p-5">
+                      <div className="flex items-center gap-3.5">
+                        <span
+                          className={`h-3 w-3 shrink-0 ${showLiveSection ? 'bg-brand-red' : 'border border-ink bg-paper'
+                            }`}
+                          aria-hidden="true"
                         />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="max-w-[160px] truncate text-sm font-bold text-ink sm:max-w-none">
-                              {h.player_name}
-                            </span>
-                            <span className="font-mono text-xs font-semibold text-cobalt">
-                              UID: {h.player_uid}
-                            </span>
-                            <span className="badge badge-brand max-w-[180px] truncate sm:max-w-none">
-                              {h.title_name}
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-sans text-sm font-bold uppercase tracking-wider text-ink">
+                              User Dashboard Live Section
+                            </h4>
+                            <span className={`badge ${showLiveSection ? 'badge-brand' : 'badge-ink'}`}>
+                              {showLiveSection ? 'Visible to users' : 'Hidden from users'}
                             </span>
                           </div>
-                          {h.description && (
-                            <p className="mt-1 line-clamp-1 font-mono text-xs italic text-muted">
-                              &ldquo;{h.description}&rdquo;
-                            </p>
-                          )}
+                          <p className="mt-1 text-xs text-muted">
+                            When enabled, users will see the LIVE ARENA tab in their dashboard displaying the real-time points table and open registrations.
+                          </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePlayerHonor(h.id)}
-                        className="btn-danger btn-icon !h-8 !w-8 shrink-0"
-                        title="Remove Title"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
 
-              {/* Movement Gods List */}
-              <div className="space-y-3 border-t border-rule pt-4">
-                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-cobalt">
-                  Movement Gods leaderboard honors ({movementGodsList.length})
-                </h4>
-                <div className="divide-y divide-rule border border-ink bg-paper">
-                  {movementGodsList.map((h, idx) => (
-                    <div key={h.id || idx} className="flex items-center justify-between gap-3 border-l-4 border-l-cobalt p-3.5 sm:p-4">
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className="shrink-0 font-display text-sm text-cobalt">
-                          #{String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <UserAvatar
-                          src={h.avatar_url || avatarMap.get((h.player_uid || '').trim().toLowerCase())}
-                          name={h.player_name}
-                          size="sm"
-                          className="shrink-0"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="max-w-[160px] truncate text-sm font-bold text-ink sm:max-w-none">
-                              {h.player_name}
-                            </span>
-                            <span className="font-mono text-xs font-semibold text-cobalt">
-                              UID: {h.player_uid}
-                            </span>
-                            <span className="badge badge-ink max-w-[180px] truncate sm:max-w-none">
-                              {h.title_name}
-                            </span>
-                          </div>
-                          {h.description && (
-                            <p className="mt-1 line-clamp-1 font-mono text-xs italic text-muted">
-                              &ldquo;{h.description}&rdquo;
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePlayerHonor(h.id)}
-                        className="btn-danger btn-icon !h-8 !w-8 shrink-0"
-                        title="Remove Title"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {tournaments.length > 0 && (
+                          <select
+                            value={liveTourneyId}
+                            onChange={(e) => handleSetLiveTournament(e.target.value)}
+                            className="field !w-auto text-xs font-bold"
+                            title="Featured Tournament for Live Section"
+                          >
+                            <option value="">Auto-Detect Active Tournament</option>
+                            {tournaments.map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.title} ({t.status})
+                              </option>
+                            ))}
+                          </select>
+                        )}
 
-          {/* ============================================================ */}
-          {/* 4. MULTI-GUILD MANAGEMENT TAB */}
-          {/* ============================================================ */}
-          {activeTab === 'GUILD' && (
-            <div className="space-y-6">
-              {/* Sub-tab Switcher: Guilds & Roster vs Guild Test & Spin Wheel */}
-              <div className="flex flex-wrap items-center gap-2 border border-ink bg-paper p-2">
-                <button
-                  type="button"
-                  onClick={() => setGuildAdminView('ROSTER')}
-                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
-                    guildAdminView === 'ROSTER'
-                      ? 'bg-ink text-paper'
-                      : 'bg-surface text-ink hover:bg-[#FDF5F5]'
-                  }`}
-                >
-                  <ShieldCheck size={15} />
-                  <span>Guilds &amp; Roster</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGuildAdminView('GUILD_TEST')}
-                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
-                    guildAdminView === 'GUILD_TEST'
-                      ? 'bg-brand-red text-paper'
-                      : 'bg-surface text-ink hover:bg-[#FDF5F5]'
-                  }`}
-                >
-                  <Dices size={15} />
-                  <span>Guild Test &amp; Spin Wheel</span>
-                </button>
-              </div>
-
-              {guildAdminView === 'GUILD_TEST' ? (
-                <GuildTestManager guilds={allGuilds} onNotify={showNotification} />
-              ) : (
-                <>
-              {/* 1. DIRECT INLINE FORM: CREATE A NEW GUILD */}
-              <div className="space-y-4 border border-ink bg-surface p-5">
-                <div className="flex flex-col justify-between gap-3 border-b border-rule pb-3 sm:flex-row sm:items-center">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
-                      <ShieldCheck size={18} />
-                    </span>
-                    <div className="min-w-0">
-                      <h4 className="truncate font-sans text-lg font-bold uppercase tracking-tight text-ink">
-                        Create a new guild
-                      </h4>
-                      <p className="text-xs text-muted">
-                        Register a new official competitive guild. Once created, you can insert players into this guild below.
-                      </p>
-                    </div>
-                  </div>
-                  <span className="badge badge-brand self-start sm:self-auto">
-                    Admin squad setup
-                  </span>
-                </div>
-
-                <form onSubmit={handleCreateGuild} className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
-                        1. Guild name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. ELITE TITANS"
-                        value={newGuildName}
-                        onChange={(e) => setNewGuildName(e.target.value)}
-                        className="field font-bold"
-                      />
-                      <span className="mt-1 block text-[11px] text-muted">Unique squad title</span>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                        2. Initial glory points
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={newGuildGlory}
-                        onChange={(e) => setNewGuildGlory(e.target.value)}
-                        className="field font-mono"
-                      />
-                      <span className="mt-1 block text-[11px] text-muted">Starting squad glory</span>
-                    </div>
-
-                    <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                        3. Description (optional)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Official tournament squad..."
-                        value={newGuildDesc}
-                        onChange={(e) => setNewGuildDesc(e.target.value)}
-                        className="field"
-                      />
-                      <span className="mt-1 block text-[11px] text-muted">Guild overview or bio</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      type="submit"
-                      disabled={creatingGuild}
-                      className="btn-primary"
-                    >
-                      <Plus size={16} />
-                      {creatingGuild ? 'Creating guild...' : 'Create new guild now'}
-                    </button>
-                    {newGuildName && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewGuildName('')
-                          setNewGuildDesc('')
-                          setNewGuildGlory('0')
-                        }}
-                        className="btn-secondary btn-sm"
-                      >
-                        Clear Form
-                      </button>
-                    )}
-                  </div>
-                </form>
-              </div>
-
-              {/* 2. SELECT & MANAGE EXISTING GUILDS */}
-              <div className="space-y-4 border border-ink border-l-4 border-l-brand-red bg-surface p-5">
-                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                  <div className="flex items-center gap-3">
-                    <ShieldCheck className="shrink-0 text-brand-red" size={22} />
-                    <div className="min-w-0">
-                      <h4 className="truncate font-sans text-lg font-bold uppercase text-ink">
-                        Active squad management
-                      </h4>
-                      <p className="truncate text-xs font-bold uppercase tracking-[0.1em] text-cobalt">
-                        Manage Hall of Fame &amp; roster ({allGuilds.length} guilds)
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Actions & Guild Visibility */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowCreateGuildModal(true)}
-                      className="btn-primary btn-sm"
-                    >
-                      <Plus size={14} /> Create guild
-                    </button>
-
-                    {guildInfo && (
-                      <>
                         <button
                           type="button"
-                          onClick={handleOpenEditGuild}
-                          className="btn-secondary btn-sm"
+                          onClick={handleToggleLiveSection}
+                          className={showLiveSection ? 'btn-danger btn-sm' : 'btn-primary btn-sm'}
                         >
-                          <Edit2 size={13} /> Edit active guild
+                          {showLiveSection ? 'Hide live section' : 'Show live section'}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteGuild(guildInfo.id, guildInfo.name)}
-                          className="btn-danger btn-sm"
-                          title="Delete active guild"
-                        >
-                          <Trash2 size={13} /> Delete guild
-                        </button>
-                      </>
-                    )}
-
-                    <div className="flex items-center gap-2 border border-ink bg-paper px-3 py-1.5">
-                      <span className={`text-xs font-bold uppercase tracking-wider ${showGuildSection ? 'text-cobalt' : 'text-brand-red'}`}>
-                        {showGuildSection ? 'Visible' : 'Hidden'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleToggleGuildSection}
-                        className="border border-ink bg-surface px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink transition-colors hover:bg-ink hover:text-paper"
-                      >
-                        {showGuildSection ? 'Hide' : 'Show'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Guild Selector Bar */}
-                <div className="flex flex-col justify-between gap-3 border-t border-rule pt-3 sm:flex-row sm:items-center">
-                  <div className="flex flex-1 items-center gap-3">
-                    <label className="shrink-0 text-xs font-bold uppercase tracking-wider text-brand-red">
-                      Active guild:
-                    </label>
-                    <select
-                      value={selectedGuildId}
-                      onChange={(e) => handleSelectGuild(e.target.value)}
-                      className="field text-xs font-bold sm:max-w-md"
-                    >
-                      {allGuilds.map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {g.name} ({g.member_count || 0} members • {(g.glory_points || 0).toLocaleString()} GP)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <span className="text-xs text-muted">
-                    Total Guilds: <strong className="text-ink">{allGuilds.length}</strong>
-                  </span>
-                </div>
-              </div>
-
-              {/* Active Guild Info Banner */}
-              {guildInfo && (
-                <div className="flex flex-col justify-between gap-4 border border-ink bg-paper p-5 md:flex-row md:items-center">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <div className="grid h-12 w-12 shrink-0 place-items-center border border-ink bg-brand-red font-display text-lg text-paper">
-                      {guildInfo.name ? guildInfo.name.substring(0, 2).toUpperCase() : 'GD'}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate font-sans text-xl font-bold text-ink">{guildInfo.name}</h3>
-                        <span className="badge badge-cobalt">Selected</span>
-                      </div>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-muted">
-                        {guildInfo.description || 'Official squad roster and ranking ladder.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4 border-t border-rule pt-3 text-center md:border-l md:border-t-0 md:pl-6 md:pt-0">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase text-muted">Members</p>
-                      <p className="text-base font-bold text-ink tabular-nums">{guildMembers.length}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase text-muted">Kills</p>
-                      <p className="text-base font-bold text-brand-red tabular-nums">
-                        {guildMembers.reduce((acc, m) => acc + (m.kills || 0), 0).toLocaleString()}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase text-muted">Glory</p>
-                      <p className="text-base font-bold text-ink tabular-nums">
-                        {(guildInfo.glory_points || 0).toLocaleString()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* LEADER SPOTLIGHT VIDEO UPLOAD (9:16 VERTICAL FRAME) */}
-              {guildInfo && (
-                <div className="border border-ink bg-paper p-5">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
-                        <Video size={16} />
-                      </span>
-                      <div className="min-w-0">
-                        <h4 className="truncate font-sans text-sm font-bold uppercase tracking-wider text-ink sm:text-base">
-                          Leader Spotlight Video (9:16) &mdash; {guildInfo.name}
-                        </h4>
-                        <p className="text-[11px] text-muted">
-                          Plays in the framed 9:16 Leader showcase card on both mobile and desktop screens.
-                        </p>
                       </div>
                     </div>
 
-                    {guildInfo.leader_video_url ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/40 bg-emerald-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        Uploaded &amp; Live
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-surface px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">
-                        No video uploaded
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="grid gap-5 md:grid-cols-[175px_1fr] md:items-start">
-                    {/* 9:16 Preview Frame */}
-                    <div className="mx-auto w-[160px] shrink-0 md:mx-0 md:w-[175px]">
-                      <div
-                        className="overflow-hidden border-2 border-ink bg-[#0b0f17] p-1.5 shadow-[4px_4px_0px_#cc182b]"
-                        style={{ borderRadius: '14px' }}
-                      >
-                        <div className="mb-1 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-wider text-white/75">
-                          <span>9:16 Preview</span>
-                          <span>{guildInfo.leader_video_url ? 'LIVE' : 'EMPTY'}</span>
+                    {/* Create Tournament Form */}
+                    <form onSubmit={handleCreateTournament} className="space-y-4 border border-ink bg-surface p-5">
+                      <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                        <Plus size={14} className="text-brand-red" /> Announce new tournament
+                      </h4>
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Tournament title *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. ELITE CHAMPIONSHIP S4"
+                            value={newTourneyTitle}
+                            onChange={(e) => setNewTourneyTitle(e.target.value)}
+                            className="field"
+                          />
                         </div>
-                        <div
-                          className="relative w-full overflow-hidden bg-black"
-                          style={{ aspectRatio: '9 / 16', maxHeight: '320px', borderRadius: '9px' }}
-                        >
-                          {guildInfo.leader_video_url ? (
-                            <video
-                              key={guildInfo.leader_video_url}
-                              src={guildInfo.leader_video_url}
-                              autoPlay
-                              loop
-                              muted
-                              playsInline
-                              controls
-                              controlsList="nodownload nofullscreen noremoteplayback"
-                              disablePictureInPicture
-                              className="absolute inset-0 h-full w-full object-cover"
-                              style={{ borderRadius: '9px' }}
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Game mode *
+                          </label>
+                          <select
+                            value={newTourneyMode}
+                            onChange={(e) => setNewTourneyMode(e.target.value)}
+                            className="field text-xs"
+                          >
+                            <option value="CS SQUAD BATTLE">1. CS SQUAD BATTLE (Clash Squad)</option>
+                            <option value="BR SQUAD BATTLE">2. BR SQUAD BATTLE (Battle Royale)</option>
+                            <option value="BR SOLO">BR SOLO</option>
+                            <option value="DUO DEATHMATCH">DUO DEATHMATCH</option>
+                            <option value="GUILD VS GUILD">GUILD VS GUILD</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Prize pool / offers *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. ₹10,000 OR Free Channel Membership"
+                            value={customPrizeText}
+                            onChange={(e) => setCustomPrizeText(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-brand-red">
+                            REGISTRATION CLOSE DATE &amp; TIME
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={regCloseDate}
+                            onChange={(e) => setRegCloseDate(e.target.value)}
+                            className="field text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold text-ink">
+                            TOURNAMENT START DATE &amp; TIME
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={tourneyStartDate}
+                            onChange={(e) => setTourneyStartDate(e.target.value)}
+                            className="field text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                          Tournament card image (optional)
+                        </label>
+                        <div className="flex flex-col gap-3 border border-rule bg-paper p-3 sm:flex-row sm:items-center">
+                          <label className="btn-secondary btn-sm shrink-0 cursor-pointer">
+                            <Upload size={14} />
+                            <span>{uploadingTourneyBanner ? 'Uploading...' : 'Upload image'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingTourneyBanner}
+                              className="sr-only"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0]
+                                if (file) handleTournamentBannerUpload(file, 'create')
+                                e.target.value = ''
+                              }}
                             />
-                          ) : (
-                            <div className="flex h-full w-full flex-col items-center justify-center px-3 text-center text-white/50">
-                              <Video size={24} className="mb-2 text-brand-red" />
-                              <span className="text-[10px] font-bold uppercase tracking-wider">
-                                9:16 Vertical Slot
-                              </span>
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Or paste image URL (e.g. /uploads/images/...)"
+                            value={newTourneyBannerUrl}
+                            onChange={(e) => setNewTourneyBannerUrl(e.target.value)}
+                            className="field text-xs"
+                          />
+                          {newTourneyBannerUrl && (
+                            <div className="flex shrink-0 items-center gap-2">
+                              <img
+                                src={newTourneyBannerUrl}
+                                alt="Card preview"
+                                className="aspect-video w-28 border border-ink object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setNewTourneyBannerUrl('')}
+                                className="btn-ghost btn-icon !h-8 !w-8 text-brand-red"
+                                title="Remove image"
+                              >
+                                <X size={14} />
+                              </button>
                             </div>
                           )}
                         </div>
                       </div>
-                    </div>
 
-                    {/* Upload & URL Management Controls */}
-                    <div className="min-w-0 space-y-4">
-                      <div className="rounded-lg border border-dashed border-ink/40 bg-surface p-4">
-                        <p className="text-xs font-bold uppercase tracking-wider text-ink">
-                          Upload 9:16 Leader Video File
-                        </p>
-                        <p className="mt-1 text-[11px] text-muted">
-                          Recommended vertical 9:16 MP4 or WebM clip (up to 50MB). Automatically saves &amp; appears live on the Guild page.
-                        </p>
-                        <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                          <label className={`btn-primary btn-sm cursor-pointer ${uploadingLeaderVideo ? 'pointer-events-none opacity-60' : ''}`}>
-                            <Upload size={14} />
-                            {uploadingLeaderVideo
-                              ? 'Uploading video...'
-                              : guildInfo.leader_video_url
-                                ? 'Replace 9:16 Video'
-                                : 'Upload 9:16 Video'}
-                            <input
-                              type="file"
-                              accept="video/mp4,video/webm,video/quicktime,video/*"
-                              onChange={handleUploadLeaderVideoFile}
-                              disabled={uploadingLeaderVideo}
-                              className="hidden"
-                            />
-                          </label>
+                      <div>
+                        <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                          Tournament rules
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={rulesText}
+                          onChange={(e) => setRulesText(e.target.value)}
+                          className="field min-h-[88px] py-2.5 text-xs"
+                        />
+                      </div>
 
-                          {leaderVideoFileName && (
-                            <span className="truncate text-xs font-semibold text-cobalt">
-                              Selected: {leaderVideoFileName}
-                            </span>
-                          )}
+                      <button type="submit" className="btn-primary">
+                        Publish tournament
+                      </button>
+                    </form>
 
-                          {guildInfo.leader_video_url && (
+                    {/* Tournament List */}
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                        Existing tournaments ({tournaments.length})
+                      </h4>
+                      {tournaments.map((t) => (
+                        <div
+                          key={t.id}
+                          className="flex flex-col gap-4 border border-ink bg-paper p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h5 className="font-sans text-lg font-bold text-ink">{t.title}</h5>
+                              <span
+                                className={`badge ${t.status === 'registration_open'
+                                  ? 'badge-cobalt'
+                                  : 'badge-brand'
+                                  }`}
+                              >
+                                {t.status.replace('_', ' ')}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-muted">
+                              Mode: <strong className="text-ink">{t.game_mode}</strong> • Prize:{' '}
+                              <strong className="text-brand-red">{t.prize_pool}</strong> • Registered:{' '}
+                              <strong className="text-cobalt">{t.slots_filled || 0} / {t.max_slots} TEAMS</strong>
+                            </p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted">
+                              <span>Reg Closes: {t.registration_end ? new Date(t.registration_end).toLocaleString() : 'Open until full'}</span>
+                              <span>• Starts: {new Date(t.tournament_start).toLocaleString()}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
-                              onClick={handleRemoveLeaderVideo}
-                              disabled={savingLeaderVideo || uploadingLeaderVideo}
-                              className="btn-danger btn-sm"
+                              onClick={() => setRulesModalTourney(t)}
+                              className="btn-secondary btn-sm"
                             >
-                              <Trash2 size={13} />
-                              Remove Video
+                              <FileText size={13} /> See rules
                             </button>
-                          )}
+
+                            <button
+                              type="button"
+                              onClick={() => handleViewRegistrations(t)}
+                              className="btn-secondary btn-sm"
+                              title="View or Edit Registered Teams, Player Names & UIDs"
+                            >
+                              <Users size={13} /> View / edit regs ({t.slots_filled || 0})
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAdminRegTourneyId(t.id)
+                                setAdminAddRegModalOpen(true)
+                              }}
+                              className="btn-cobalt btn-sm"
+                              title="Register team directly into this tournament even if registrations are closed"
+                            >
+                              <UserPlus size={13} /> + Register team
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditTournament(t)}
+                              className="btn-secondary btn-sm"
+                              title="Edit Tournament Card, Image, Dates & Rules"
+                            >
+                              <Edit2 size={13} /> Edit
+                            </button>
+
+                            {t.status === 'registration_open' ? (
+                              <button
+                                type="button"
+                                onClick={() => handleCloseRegistration(t.id)}
+                                className="btn-danger btn-sm"
+                                title="Close public registration (sets status to FULL)"
+                              >
+                                <Lock size={13} /> Close reg
+                              </button>
+                            ) : t.status !== 'completed' ? (
+                              <button
+                                type="button"
+                                onClick={() => handleReopenRegistration(t.id)}
+                                className="btn-secondary btn-sm"
+                                title="Re-open registrations for players"
+                              >
+                                <Unlock size={13} /> Re-open reg
+                              </button>
+                            ) : null}
+
+                            <button
+                              type="button"
+                              onClick={() => handleOpenFinishModal(t)}
+                              className={t.status === 'completed' ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
+                            >
+                              {t.status === 'completed' ? (
+                                <>
+                                  <Trophy size={13} /> Edit results &amp; top 3
+                                </>
+                              ) : (
+                                <>
+                                  <Flag size={13} /> Finish &amp; set top 3
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTournament(t.id)}
+                              className="btn-danger btn-icon !h-9 !w-9"
+                              title="Delete Tournament"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Completed Tournament Separate Archives & Non-Admin User Cleanup */}
+                    <div className="space-y-5 border border-ink bg-surface p-5">
+                      <div className="flex flex-col gap-3 border-b border-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
+                            <Archive size={15} /> Finished tournament archives &amp; user cleanup
+                          </h4>
+                          <p className="mt-1 text-xs text-muted">
+                            Finished tournaments (Season 1, Season 2, etc.) are stored separately with all teams, Top 3 podiums, media &amp; standings so user results never break when cleaning dummy user accounts.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={archivingTourneyId !== null}
+                          onClick={handleArchiveAllCompleted}
+                          className="btn-secondary btn-sm shrink-0"
+                        >
+                          <RefreshCw size={13} className={archivingTourneyId === 'all' ? 'animate-spin' : ''} />
+                          {archivingTourneyId === 'all' ? 'Archiving...' : 'Archive all finished'}
+                        </button>
+                      </div>
+
+                      {/* Archived Finished Tournaments List */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between text-xs font-bold uppercase text-muted">
+                          <span>Separately archived finished tournaments ({tournamentArchives.length})</span>
+                          <span>
+                            {tournaments.filter((t) => t.status === 'completed').length} completed total
+                          </span>
+                        </div>
+
+                        {tournamentArchives.length === 0 ? (
+                          <div className="border border-rule bg-paper p-4 text-xs text-muted">
+                            No snapshots saved yet. Click <strong className="text-ink">ARCHIVE ALL FINISHED</strong> above or finish any tournament to store a separate permanent snapshot.
+                          </div>
+                        ) : (
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {tournamentArchives.map((arch) => (
+                              <div
+                                key={arch.tournament_id}
+                                className="flex items-center justify-between gap-3 border border-ink bg-paper p-4"
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate font-sans text-sm font-bold text-ink">
+                                    {arch.title}
+                                  </p>
+                                  <p className="mt-0.5 text-xs text-muted">
+                                    <strong className="text-brand-red">{arch.slots_filled || arch.registrations_snapshot?.length || 0}</strong> teams saved •{' '}
+                                    <strong className="text-ink">{arch.top_3_teams?.length || 0}</strong> podium squads
+                                  </p>
+                                  <p className="mt-0.5 text-[11px] text-muted">
+                                    Synced: {new Date(arch.updated_at || arch.archived_at).toLocaleString()}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  disabled={archivingTourneyId === arch.tournament_id}
+                                  onClick={() => handleArchiveTournament(arch.tournament_id, arch.title)}
+                                  className="btn-secondary btn-sm shrink-0"
+                                >
+                                  {archivingTourneyId === arch.tournament_id ? 'Syncing...' : 'Sync snapshot'}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Purge Non-Admin Users Control */}
+                      <div className="flex flex-col gap-3 border border-ink border-l-4 border-l-brand-red bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-wider text-brand-red">
+                            Delete all non-admin / dummy users (safe mode)
+                          </p>
+                          <p className="mt-1 text-xs text-muted">
+                            Registered profiles: <strong className="text-ink">{userCleanupStats.totalProfiles}</strong> •{' '}
+                            Admins preserved: <strong className="text-ink">{userCleanupStats.adminProfiles}</strong> •{' '}
+                            Non-admin profiles: <strong className="text-brand-red">{userCleanupStats.nonAdminProfiles}</strong> •{' '}
+                            Leftover Leaderboard honors: <strong className="text-brand-red">{userCleanupStats.staleHonors}</strong> •{' '}
+                            Leftover player achievements: <strong className="text-brand-red">{userCleanupStats.staleAchievements}</strong>
+                          </p>
+                          <p className="mt-1 text-[11px] text-muted">
+                            Note: Execute <code className="text-ink">supabase/archive_tournaments_and_cleanup_users.sql</code> in the Supabase SQL Editor to snapshot completed tournaments as static data and purge all non-admin profiles, auth accounts, honors, and player achievement cards.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={
+                            purgingUsers ||
+                            (userCleanupStats.nonAdminProfiles === 0 &&
+                              userCleanupStats.staleHonors === 0 &&
+                              userCleanupStats.staleAchievements === 0)
+                          }
+                          onClick={handlePurgeNonAdminUsers}
+                          className="btn-danger shrink-0"
+                        >
+                          <Trash2 size={14} />
+                          {purgingUsers ? 'Cleaning users...' : 'Archive & purge non-admin users'}
+                        </button>
+                      </div>
+
+                      {/* Full Factory Reset Control */}
+                      <div className="flex flex-col gap-3 border border-ink border-l-4 border-l-brand-red bg-paper p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-wider text-brand-red">
+                            Full factory reset (delete all data — keep admin login only)
+                          </p>
+                          <p className="mt-1 text-xs text-muted">
+                            Deletes all tournaments, tournament results, archives, honors, achievements, guild members, giveaways, Q&amp;A, clips, announcements, uploaded images, and all non-admin users &amp; UIDs while keeping your Admin login.
+                          </p>
+                          <p className="mt-1 text-[11px] text-muted">
+                            Note: Execute <code className="text-ink">supabase/full_data_reset.sql</code> in the Supabase SQL Editor once to register and run the clean-slate reset.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={resettingAllData}
+                          onClick={handleFactoryReset}
+                          className="btn-danger shrink-0"
+                        >
+                          <Trash2 size={14} />
+                          {resettingAllData ? 'Resetting all data...' : 'Factory reset all data'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ============================================================ */}
+                {/* 2.5 PLAYERS TAB (ADMIN CREDENTIALS & ACCOUNT MANAGEMENT) */}
+                {/* ============================================================ */}
+                {activeTab === 'PLAYERS' && (
+                  <div className="space-y-6">
+                    {/* Header Banner */}
+                    <div className="border border-ink border-l-4 border-l-brand-red bg-surface p-4 sm:p-6">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="grid h-11 w-11 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                            <Users size={20} />
+                          </span>
+                          <div className="min-w-0">
+                            <h4 className="truncate font-sans text-lg font-bold uppercase tracking-tight text-ink sm:text-2xl">
+                              Players &amp; credentials management
+                            </h4>
+                            <p className="mt-0.5 max-w-2xl text-xs text-muted">
+                              View all registered player names, Free Fire UIDs, emails, and passwords.
+                              Admin can directly view, update, or reset passwords and credentials here.
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap items-center gap-2 self-start sm:self-auto">
+                          <button
+                            type="button"
+                            onClick={() => setShowClearCredentialsModal(true)}
+                            className="btn-danger btn-sm"
+                            title="Clear forgotten credentials from non-admin accounts so players can re-claim their UIDs"
+                          >
+                            <Unlock size={13} />
+                            Clear emails
+                          </button>
+                          <button
+                            type="button"
+                            onClick={loadPlayersData}
+                            disabled={loadingPlayers}
+                            className="btn-secondary btn-sm shrink-0"
+                          >
+                            <RefreshCw size={13} className={loadingPlayers ? 'animate-spin text-brand-red' : ''} />
+                            {loadingPlayers ? 'Refreshing...' : 'Refresh'}
+                          </button>
                         </div>
                       </div>
 
-                      <form onSubmit={handleSaveLeaderVideoUrl} className="space-y-2">
-                        <label className="block text-[11px] font-bold uppercase tracking-[0.08em] text-muted">
-                          Uploaded Video URL (or paste direct MP4 URL)
-                        </label>
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                          <input
-                            type="text"
-                            placeholder="https://... or /uploads/video/..."
-                            value={leaderVideoUrlInput}
-                            onChange={(e) => setLeaderVideoUrlInput(e.target.value)}
-                            className="field flex-1 font-mono text-xs"
-                          />
-                          <button
-                            type="submit"
-                            disabled={savingLeaderVideo || uploadingLeaderVideo}
-                            className="btn-secondary btn-sm shrink-0"
-                          >
-                            <Save size={13} />
-                            {savingLeaderVideo ? 'Saving...' : 'Save URL'}
-                          </button>
+                      {/* Stats Bar */}
+                      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div className="border border-ink bg-paper p-3">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Total Players</p>
+                          <p className="mt-1 font-sans text-2xl font-bold text-brand-red tabular-nums">{playersList.length}</p>
                         </div>
-                      </form>
+                        <div className="border border-ink bg-paper p-3">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Regular Users</p>
+                          <p className="mt-1 font-sans text-2xl font-bold text-ink tabular-nums">
+                            {playersList.filter((p) => p.role !== 'admin').length}
+                          </p>
+                        </div>
+                        <div className="border border-ink bg-paper p-3">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Admins</p>
+                          <p className="mt-1 font-sans text-2xl font-bold text-cobalt tabular-nums">
+                            {playersList.filter((p) => p.role === 'admin').length}
+                          </p>
+                        </div>
+                        <div className="border border-ink bg-paper p-3">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Matching Filter</p>
+                          <p className="mt-1 font-sans text-2xl font-bold text-ink tabular-nums">
+                            {filteredPlayers.length}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
 
-              {/* RANKING PRIORITY & HIERARCHY REFERENCE */}
-              <div className="space-y-3 border border-ink bg-surface p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Trophy className="shrink-0 text-brand-red" size={16} />
-                    <span className="truncate text-xs font-bold uppercase tracking-wider text-ink">
-                      Ranking priority ({guildInfo?.name || 'Current guild'})
-                    </span>
-                  </div>
-                  <span className="badge badge-ink">8-Tier Priority</span>
-                </div>
+                    {/* Search & Filter Toolbar */}
+                    <div className="flex flex-col gap-3 border border-ink bg-paper p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="relative max-w-md flex-1">
+                        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                        <input
+                          type="text"
+                          value={accountSearchQuery}
+                          onChange={(e) => setAccountSearchQuery(e.target.value)}
+                          placeholder="Search player name, UID, email, real name..."
+                          className="field pl-9 pr-9 text-xs"
+                        />
+                        {accountSearchQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setAccountSearchQuery('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
 
-                {/* 8 Priority Tiers */}
-                <div className="grid grid-cols-2 gap-2 xs:grid-cols-4 lg:grid-cols-8">
-                  {GUILD_RANK_TIERS.map((tier) => (
-                    <div
-                      key={tier.rank}
-                      className="flex flex-col items-center justify-center border border-ink bg-paper p-2 text-center"
-                    >
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red">
-                        #{tier.rank} Priority
-                      </span>
-                      <span className="mt-0.5 w-full truncate text-xs font-bold text-ink" title={tier.fullRole}>
-                        {tier.fullRole}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold uppercase text-muted">Role:</span>
+                        {(['ALL', 'USER', 'ADMIN'] as const).map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setPlayerRoleFilter(r)}
+                            className={playerRoleFilter === r ? 'chip-active !min-h-8 !py-1 !text-xs' : 'chip !min-h-8 !py-1 !text-xs'}
+                          >
+                            {r === 'ALL' ? 'All' : r === 'USER' ? 'Players' : 'Admins'}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
 
-              {/* Add Guild Member to Selected Guild */}
-              <form onSubmit={handleAddGuildPlayer} className="space-y-4 border border-ink bg-paper p-5">
-                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
-                  <Plus size={14} className="text-brand-red" /> Add player to {guildInfo?.name || 'selected guild'}
-                </h4>
+                    {/* Players Table / List */}
+                    {loadingPlayers && playersList.length === 0 ? (
+                      <div className="flex min-h-[220px] flex-col items-center justify-center border border-rule bg-surface p-8 text-center">
+                        <RefreshCw size={24} className="animate-spin text-brand-red" />
+                        <p className="mt-3 text-sm font-bold text-ink">Loading registered players...</p>
+                      </div>
+                    ) : filteredPlayers.length === 0 ? (
+                      <div className="flex min-h-[220px] flex-col items-center justify-center border border-rule bg-surface p-8 text-center">
+                        <Users size={28} className="text-muted" />
+                        <p className="mt-3 text-sm font-bold text-ink">No players found</p>
+                        <p className="mt-1 text-xs text-muted">
+                          {accountSearchQuery
+                            ? `No players matched "${accountSearchQuery}". Try clearing the search.`
+                            : 'No player accounts currently registered in the database.'}
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Mobile Compact Player Cards (< md) */}
+                        <div className="space-y-2.5 md:hidden">
+                          {filteredPlayers.map((player) => {
+                            const isPwRevealed = Boolean(showPasswordMap[player.id])
+                            const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
 
-                {/* Registered Player Quick Select + Direct UID & Player Name Fields */}
-                <div className="space-y-3 border border-rule bg-surface p-4">
-                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                    <label className="text-xs font-bold uppercase tracking-wider text-ink">
-                      1. Select registered player (optional) or enter UID &amp; name below
-                    </label>
-                    <span className="text-xs font-medium text-muted">
-                      Total Registered: {registeredPlayers.length} Players
-                    </span>
+                            return (
+                              <div key={player.id} className="space-y-2.5 border border-ink bg-paper p-3.5 text-xs">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex min-w-0 items-center gap-2.5">
+                                    {player.avatar_url ? (
+                                      <img
+                                        src={player.avatar_url}
+                                        alt={player.ign}
+                                        className="h-9 w-9 shrink-0 border border-ink object-cover"
+                                      />
+                                    ) : (
+                                      <div className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red font-display text-xs text-paper">
+                                        {(player.ign || 'P').slice(0, 2).toUpperCase()}
+                                      </div>
+                                    )}
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <strong className="truncate text-xs font-bold text-ink">{player.ign}</strong>
+                                        <span className={`badge shrink-0 ${player.role === 'admin' ? 'badge-brand' : 'badge-ink'}`}>
+                                          {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
+                                        </span>
+                                      </div>
+                                      <p className="mt-0.5 truncate text-[11px] text-muted">
+                                        {player.player_id} • LVL {player.level || 1} ({player.total_xp?.toLocaleString() || 0} XP)
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex shrink-0 items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStartEditPlayer(player)}
+                                      className="btn-secondary btn-sm !min-h-8 !px-2.5 !text-xs"
+                                      title="Edit player credentials & details"
+                                    >
+                                      <Edit2 size={12} /> Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeletingPlayer(player)}
+                                      className="btn-danger btn-icon !h-8 !w-8"
+                                      title="Delete player account"
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-1.5 border border-rule bg-surface p-2.5 text-[11px]">
+                                  <div className="flex min-w-0 items-center justify-between gap-2">
+                                    <span className="shrink-0 text-muted">UID:</span>
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                      <span className="truncate font-mono font-bold text-cobalt">{player.free_fire_uid || 'N/A'}</span>
+                                      {player.free_fire_uid && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
+                                          className="shrink-0 p-0.5 text-muted hover:text-ink"
+                                        >
+                                          {copiedKey === `uid_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex min-w-0 items-center justify-between gap-2">
+                                    <span className="shrink-0 text-muted">Email:</span>
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                      <span className="truncate text-ink">{player.email || 'No email bound'}</span>
+                                      {player.email && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCopyText(`email_${player.id}`, player.email)}
+                                          className="shrink-0 p-0.5 text-muted hover:text-ink"
+                                        >
+                                          {copiedKey === `email_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex min-w-0 items-center justify-between gap-2">
+                                    <span className="shrink-0 text-muted">Pass:</span>
+                                    {hasPw ? (
+                                      <div className="flex min-w-0 items-center gap-1.5">
+                                        <span className="truncate font-mono font-semibold text-ink">
+                                          {isPwRevealed ? player.raw_password : '••••••••'}
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => toggleShowPassword(player.id)}
+                                          className="shrink-0 p-0.5 text-muted hover:text-ink"
+                                        >
+                                          {isPwRevealed ? <EyeOff size={12} /> : <Eye size={12} />}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
+                                          className="shrink-0 p-0.5 text-muted hover:text-ink"
+                                        >
+                                          {copiedKey === `pw_${player.id}` ? <Check size={12} className="text-cobalt" /> : <Copy size={12} />}
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStartEditPlayer(player)}
+                                        className="text-[11px] font-bold text-brand-red hover:underline"
+                                      >
+                                        Hashed · Set Pass
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        {/* Desktop Table (>= md) */}
+                        <div className="hidden overflow-x-auto border border-ink bg-paper md:block">
+                          <table className="data-table">
+                            <thead>
+                              <tr>
+                                <th>Player (IGN &amp; Name)</th>
+                                <th>Free Fire UID</th>
+                                <th>Registered Email</th>
+                                <th>Password</th>
+                                <th>Role</th>
+                                <th>Level &amp; XP</th>
+                                <th className="text-right">Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {filteredPlayers.map((player) => {
+                                const isPwRevealed = Boolean(showPasswordMap[player.id])
+                                const hasPw = Boolean(player.raw_password && player.raw_password.trim() !== '')
+
+                                return (
+                                  <tr key={player.id}>
+                                    <td>
+                                      <div className="flex items-center gap-3">
+                                        {player.avatar_url ? (
+                                          <img
+                                            src={player.avatar_url}
+                                            alt={player.ign}
+                                            className="h-9 w-9 shrink-0 border border-ink object-cover"
+                                          />
+                                        ) : (
+                                          <div className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red font-display text-xs text-paper">
+                                            {(player.ign || 'P').slice(0, 2).toUpperCase()}
+                                          </div>
+                                        )}
+                                        <div className="min-w-0">
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <strong className="max-w-[160px] truncate text-sm font-bold text-ink">
+                                              {player.ign}
+                                            </strong>
+                                            <span className="border border-rule bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted">
+                                              {player.player_id}
+                                            </span>
+                                          </div>
+                                          {player.full_name && (
+                                            <p className="max-w-[180px] truncate text-[11px] text-muted">
+                                              {player.full_name}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </td>
+
+                                    <td>
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="border border-rule bg-surface px-2 py-1 font-mono text-xs font-bold text-cobalt">
+                                          {player.free_fire_uid || 'N/A'}
+                                        </span>
+                                        {player.free_fire_uid && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCopyText(`uid_${player.id}`, player.free_fire_uid)}
+                                            title="Copy UID"
+                                            className="p-1 text-muted hover:text-ink"
+                                          >
+                                            {copiedKey === `uid_${player.id}` ? (
+                                              <Check size={13} className="text-cobalt" />
+                                            ) : (
+                                              <Copy size={13} />
+                                            )}
+                                          </button>
+                                        )}
+                                      </div>
+                                    </td>
+
+                                    <td>
+                                      <div className="flex max-w-[200px] items-center gap-1.5">
+                                        <span className="truncate font-medium text-ink">
+                                          {player.email || 'No email bound'}
+                                        </span>
+                                        {player.email && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCopyText(`email_${player.id}`, player.email)}
+                                            title="Copy Email"
+                                            className="shrink-0 p-1 text-muted hover:text-ink"
+                                          >
+                                            {copiedKey === `email_${player.id}` ? (
+                                              <Check size={13} className="text-cobalt" />
+                                            ) : (
+                                              <Copy size={13} />
+                                            )}
+                                          </button>
+                                        )}
+                                      </div>
+                                    </td>
+
+                                    <td>
+                                      {hasPw ? (
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="select-all border border-rule bg-surface px-2 py-1 font-mono text-xs font-semibold text-ink">
+                                            {isPwRevealed ? player.raw_password : '••••••••'}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleShowPassword(player.id)}
+                                            title={isPwRevealed ? 'Hide Password' : 'Show Password'}
+                                            className="p-1 text-muted hover:text-ink"
+                                          >
+                                            {isPwRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCopyText(`pw_${player.id}`, player.raw_password || '')}
+                                            title="Copy Password"
+                                            className="p-1 text-muted hover:text-ink"
+                                          >
+                                            {copiedKey === `pw_${player.id}` ? (
+                                              <Check size={13} className="text-cobalt" />
+                                            ) : (
+                                              <Copy size={13} />
+                                            )}
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="text-[11px] italic text-muted">•••••••• (Hashed)</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleStartEditPlayer(player)}
+                                            className="text-[11px] font-bold text-brand-red hover:underline"
+                                          >
+                                            Set Pass
+                                          </button>
+                                        </div>
+                                      )}
+                                    </td>
+
+                                    <td>
+                                      <span className={`badge ${player.role === 'admin' ? 'badge-brand' : 'badge-ink'}`}>
+                                        {player.role === 'admin' ? 'ADMIN' : 'PLAYER'}
+                                      </span>
+                                    </td>
+
+                                    <td>
+                                      <div>
+                                        <span className="font-bold text-ink">LVL {player.level || 1}</span>
+                                        <span className="block text-[11px] text-muted tabular-nums">
+                                          {player.total_xp?.toLocaleString() || 0} XP &bull; {player.login_streak || 0}d streak
+                                        </span>
+                                      </div>
+                                    </td>
+
+                                    <td className="text-right">
+                                      <div className="flex items-center justify-end gap-1.5">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleStartEditPlayer(player)}
+                                          className="btn-secondary btn-sm !min-h-8 !px-2.5 !text-xs"
+                                          title="Edit player credentials & details"
+                                        >
+                                          <Edit2 size={12} /> Edit
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setDeletingPlayer(player)}
+                                          className="btn-danger btn-icon !h-8 !w-8"
+                                          title="Delete player account"
+                                        >
+                                          <Trash2 size={12} />
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
+                    )}
+
+                    {/* Edit Player Modal */}
+                    {editingPlayer && (
+                      <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Edit player credentials">
+                        <div className="modal-panel relative max-w-lg p-5 sm:p-6">
+                          <button
+                            type="button"
+                            onClick={() => setEditingPlayer(null)}
+                            className="btn-ghost btn-icon absolute right-4 top-4"
+                            aria-label="Close"
+                          >
+                            <X size={18} />
+                          </button>
+
+                          <div className="flex items-center gap-3 border-b border-ink pb-3 pr-10">
+                            <span className="grid h-9 w-9 place-items-center border border-ink bg-brand-red text-paper">
+                              <Key size={17} />
+                            </span>
+                            <div>
+                              <h4 className="font-sans text-lg font-bold uppercase text-ink">
+                                Edit player &amp; login credentials
+                              </h4>
+                              <p className="text-xs text-muted">
+                                ID: <span className="font-mono font-semibold text-cobalt">{editingPlayer.player_id}</span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="my-4 border border-ink border-l-4 border-l-brand-red bg-surface p-3 text-xs text-ink">
+                            <strong>DIRECT DB &amp; AUTH SYNC:</strong> If you change the <strong>Email</strong> or{' '}
+                            <strong>Password</strong>, the credentials are immediately updated in the database. The player must
+                            log in using the new email &amp; password.
+                          </div>
+
+                          <form onSubmit={handleSavePlayer} className="space-y-4">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  Player Name / IGN *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editPlayerForm.ign}
+                                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, ign: e.target.value })}
+                                  placeholder="e.g. DEVA, RAJESH FF"
+                                  className="field text-xs"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  Free Fire UID *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={editPlayerForm.uid}
+                                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, uid: e.target.value.replace(/\s+/g, '') })}
+                                  placeholder="e.g. 5384021396"
+                                  className="field font-mono text-xs"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  Registered Email *
+                                </label>
+                                <input
+                                  type="email"
+                                  required
+                                  value={editPlayerForm.email}
+                                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, email: e.target.value })}
+                                  placeholder="player@example.com"
+                                  className="field text-xs"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  Account Password *
+                                </label>
+                                <div className="relative">
+                                  <input
+                                    type={showEditPass ? 'text' : 'password'}
+                                    required
+                                    minLength={6}
+                                    value={editPlayerForm.password}
+                                    onChange={(e) => setEditPlayerForm({ ...editPlayerForm, password: e.target.value })}
+                                    placeholder="••••••••"
+                                    className="field pr-8 font-mono text-xs"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowEditPass(!showEditPass)}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                                  >
+                                    {showEditPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                                  </button>
+                                </div>
+                                <span className="mt-1 block text-[11px] text-muted">
+                                  Min 6 chars. Encrypted directly in auth.users.
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  Full Real Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={editPlayerForm.fullName}
+                                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, fullName: e.target.value })}
+                                  placeholder="Player's actual name"
+                                  className="field text-xs"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  Account Role
+                                </label>
+                                <select
+                                  value={editPlayerForm.role}
+                                  onChange={(e) => setEditPlayerForm({ ...editPlayerForm, role: e.target.value as 'admin' | 'user' })}
+                                  className="field text-xs"
+                                >
+                                  <option value="user">Regular Player (USER)</option>
+                                  <option value="admin">Administrator (ADMIN)</option>
+                                </select>
+                              </div>
+                            </div>
+
+                            <div className="mt-4 flex items-center justify-end gap-2 border-t border-rule pt-4">
+                              <button
+                                type="button"
+                                onClick={() => setEditingPlayer(null)}
+                                className="btn-secondary btn-sm"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={savingPlayer}
+                                className="btn-primary btn-sm"
+                              >
+                                <Save size={14} />
+                                {savingPlayer ? 'Saving & updating...' : 'Save & update credentials'}
+                              </button>
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Delete Player Confirmation Dialog */}
+                    {deletingPlayer && (
+                      <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Delete player account">
+                        <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
+                          <div className="flex items-center gap-2.5 text-brand-red">
+                            <Trash2 size={20} />
+                            <h4 className="font-sans text-lg font-bold uppercase text-ink">Delete player account</h4>
+                          </div>
+
+                          <p className="text-xs leading-relaxed text-ink">
+                            Are you sure you want to permanently delete player{' '}
+                            <strong className="text-brand-red">{deletingPlayer.ign}</strong>{' '}
+                            (UID: <span className="font-mono font-bold">{deletingPlayer.free_fire_uid || 'N/A'}</span>)?
+                          </p>
+
+                          <p className="text-xs text-muted">
+                            This will remove their profile, tournament registrations, guild memberships, and login credentials from the database.
+                          </p>
+
+                          <div className="flex items-center justify-end gap-2 border-t border-rule pt-3">
+                            <button
+                              type="button"
+                              onClick={() => setDeletingPlayer(null)}
+                              className="btn-secondary btn-sm"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleConfirmDeletePlayer}
+                              disabled={isDeletingPlayer}
+                              className="btn-danger btn-sm"
+                            >
+                              {isDeletingPlayer ? 'Deleting...' : 'Yes, permanently delete'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Clear Forgotten Credentials Confirmation Dialog */}
+                    {showClearCredentialsModal && (
+                      <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Clear forgotten emails">
+                        <div className="modal-panel relative max-w-md space-y-4 p-5 sm:p-6">
+                          <div className="flex items-center gap-2.5 text-cobalt">
+                            <Unlock size={20} />
+                            <h4 className="font-sans text-lg font-bold uppercase text-ink">Clear forgotten emails</h4>
+                          </div>
+
+                          <p className="text-xs leading-relaxed text-ink">
+                            This will clear placeholder or forgotten email and password bindings from all non-admin player profiles.
+                            When players register again with their Free Fire UID, their new Email and Password will automatically bind to their existing profile and stats.
+                          </p>
+
+                          <div className="border border-ink border-l-4 border-l-cobalt bg-surface p-3 text-xs text-ink">
+                            <strong>Safe action:</strong> Admin accounts, player Free Fire UIDs, in-game names, tournament history, levels, and XP will <strong>NOT</strong> be deleted.
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2 border-t border-rule pt-3">
+                            <button
+                              type="button"
+                              onClick={() => setShowClearCredentialsModal(false)}
+                              disabled={clearingStaleCredentials}
+                              className="btn-secondary btn-sm"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleClearForgottenCredentials}
+                              disabled={clearingStaleCredentials}
+                              className="btn-cobalt btn-sm"
+                            >
+                              {clearingStaleCredentials ? (
+                                <>
+                                  <RefreshCw size={13} className="animate-spin" />
+                                  Clearing...
+                                </>
+                              ) : (
+                                'Yes, clear forgotten emails'
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
+                )}
 
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      placeholder="Search registered player by IGN, UID, or ID..."
-                      value={playerSearchQuery}
-                      onChange={(e) => setPlayerSearchQuery(e.target.value)}
-                      className="field text-xs"
-                    />
+                {/* ============================================================ */}
+                {/* 3. LEADERBOARD TAB (GUN GODS & MOVEMENT GODS MANAGEMENT) */}
+                {/* ============================================================ */}
+                {activeTab === 'LEADERBOARD' && (
+                  <div className="space-y-6">
+                    <div className="border border-ink border-l-4 border-l-brand-red bg-surface p-5">
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                          <Trophy size={20} />
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className="truncate font-sans text-lg font-bold uppercase text-ink sm:text-2xl">
+                            Gun Gods &amp; Movement Gods
+                          </h4>
+                          <p className="text-xs font-bold uppercase tracking-[0.1em] text-cobalt">
+                            Assign specialist honors to players by game UID
+                          </p>
+                        </div>
+                      </div>
+                    </div>
 
-                    <select
-                      value={selectedPlayerId}
-                      onChange={(e) => handleSelectRegisteredPlayer(e.target.value)}
-                      className="field text-xs"
-                    >
-                      <option value="">-- Choose Registered Player (Optional) --</option>
-                      {registeredPlayers
-                        .filter((p) => {
-                          if (!playerSearchQuery.trim()) return true
-                          const q = playerSearchQuery.toLowerCase()
+                    {/* Form to Add Player Honor */}
+                    <form onSubmit={handleAddPlayerHonor} className="space-y-4 border border-ink bg-paper p-5">
+                      <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
+                        <Plus size={14} /> Assign new player honor / title
+                      </h4>
+
+                      {/* Select Registered Player (Searchable by Name or UID) */}
+                      {(() => {
+                        const pool = getHonorPlayerPool()
+                        const q = honorPlayerSearch.trim().toLowerCase()
+                        const matchingPlayers = pool.filter((p) => {
+                          if (!q) return true
                           return (
                             (p.ign && p.ign.toLowerCase().includes(q)) ||
-                            (p.username && p.username.toLowerCase().includes(q)) ||
+                            (p.full_name && p.full_name.toLowerCase().includes(q)) ||
                             (p.player_id && p.player_id.toLowerCase().includes(q)) ||
                             (p.free_fire_uid && p.free_fire_uid.toLowerCase().includes(q))
                           )
                         })
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.ign || p.username} ({p.player_id || 'ID N/A'} • UID: {p.free_fire_uid || 'N/A'})
-                          </option>
-                        ))}
-                    </select>
-                  </div>
 
-                  {/* Direct UID & Name of the Player Inputs */}
-                  <div className="grid gap-3 border-t border-rule pt-3 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
-                        Free Fire UID {!selectedPlayerId ? '*' : ''}
-                      </label>
-                      <input
-                        type="text"
-                        required={!selectedPlayerId}
-                        placeholder="e.g. 1928374650"
-                        value={newMemberUid}
-                        onChange={(e) => handleGuildUidChange(e.target.value)}
-                        className="field font-mono text-xs"
-                      />
-                      <span className="mt-1 block text-[11px] text-muted">
-                        If not registered yet, this UID will be registered automatically
-                      </span>
-                    </div>
+                        return (
+                          <div className="space-y-3 border border-rule bg-surface p-3.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="text-xs font-bold uppercase tracking-wider text-ink">
+                                Select registered player (search by name or UID)
+                              </label>
+                              <span className="text-xs font-medium text-muted">
+                                Showing {matchingPlayers.length} of {pool.length} Players
+                              </span>
+                            </div>
 
-                    <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
-                        Name of the player *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Enter player name (shown in Guild section)..."
-                        value={newMemberName}
-                        onChange={(e) => setNewMemberName(e.target.value)}
-                        className="field text-xs font-semibold"
-                      />
-                      <span className="mt-1 block text-[11px] text-muted">
-                        Target Guild: <strong>{guildInfo?.name || 'Selected Guild'}</strong>
-                      </span>
-                    </div>
-                  </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="relative">
+                                <Search
+                                  size={14}
+                                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                                />
+                                <input
+                                  type="text"
+                                  placeholder="Search player by Name (IGN) or UID..."
+                                  value={honorPlayerSearch}
+                                  onChange={(e) => setHonorPlayerSearch(e.target.value)}
+                                  className="field pl-8 pr-8 text-xs"
+                                />
+                                {honorPlayerSearch && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setHonorPlayerSearch('')}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                                    aria-label="Clear player search"
+                                  >
+                                    <X size={13} />
+                                  </button>
+                                )}
+                              </div>
 
-                  {/* Match / Auto-Register Status Preview */}
-                  {(() => {
-                    const sel = selectedPlayerId
-                      ? registeredPlayers.find((p) => p.id === selectedPlayerId)
-                      : newMemberUid.trim()
-                      ? registeredPlayers.find((p) => p.free_fire_uid?.trim() === newMemberUid.trim())
-                      : null
+                              <select
+                                value={selectedHonorPlayerId}
+                                onChange={(e) => handleSelectHonorPlayer(e.target.value)}
+                                className="field text-xs font-semibold"
+                              >
+                                <option value="">
+                                  {matchingPlayers.length === 0
+                                    ? '-- No matching registered players --'
+                                    : `-- Choose Registered Player (${matchingPlayers.length}) --`}
+                                </option>
+                                {matchingPlayers.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.ign}{p.full_name && p.full_name !== p.ign ? ` (${p.full_name})` : ''} • UID: {p.free_fire_uid || 'N/A'} • {p.player_id || 'ID N/A'}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
 
-                    if (sel) {
-                      return (
-                        <div className="mt-1 flex items-center gap-3 border-t border-rule pt-3">
-                          <UserAvatar src={sel.avatar_url} name={newMemberName || sel.ign || sel.username} size="sm" />
+                            {q && matchingPlayers.length > 0 && (
+                              <div className="max-h-36 divide-y divide-rule overflow-y-auto border border-ink bg-paper">
+                                {matchingPlayers.slice(0, 8).map((p) => {
+                                  const isSelected = selectedHonorPlayerId === p.id
+                                  return (
+                                    <button
+                                      key={p.id}
+                                      type="button"
+                                      onClick={() => handleSelectHonorPlayer(p.id)}
+                                      className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${isSelected ? 'bg-ink text-paper' : 'text-ink hover:bg-surface'
+                                        }`}
+                                    >
+                                      <div className="flex min-w-0 items-center gap-2">
+                                        <UserAvatar
+                                          src={p.avatar_url || (p.free_fire_uid ? avatarMap.get(p.free_fire_uid.trim().toLowerCase()) : undefined)}
+                                          name={p.ign}
+                                          size="sm"
+                                          className="shrink-0"
+                                        />
+                                        <span className="truncate font-bold">{p.ign}</span>
+                                        {p.full_name && p.full_name !== p.ign && (
+                                          <span className={`hidden truncate text-[11px] sm:inline ${isSelected ? 'text-paper/75' : 'text-muted'}`}>
+                                            ({p.full_name})
+                                          </span>
+                                        )}
+                                      </div>
+                                      <span className={`shrink-0 font-mono text-[11px] font-bold ${isSelected ? 'text-paper' : 'text-cobalt'}`}>
+                                        UID: {p.free_fire_uid || 'N/A'}
+                                      </span>
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })()}
+
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Category *
+                          </label>
+                          <select
+                            value={honorCategory}
+                            onChange={(e) => setHonorCategory(e.target.value as any)}
+                            className="field text-xs"
+                          >
+                            <option value="gun_gods">1. GUN GODS (Weapon Mastery)</option>
+                            <option value="movement_gods">2. MOVEMENT GODS (Reflex &amp; Speed)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-brand-red">
+                            Player game UID *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. 1928374650"
+                            value={honorPlayerUid}
+                            onChange={(e) => handleUidSearch(e.target.value)}
+                            className="field font-mono text-xs font-bold text-cobalt"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Player name (IGN)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder={searchingUid ? 'Searching UID...' : 'e.g. PlayerName'}
+                            value={honorPlayerName}
+                            onChange={(e) => setHonorPlayerName(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            {honorCategory === 'gun_gods' ? 'Gun name / title *' : 'Movement style / title *'}
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder={honorCategory === 'gun_gods' ? 'e.g. M1887 One-Tap King' : 'e.g. 360 Gloo Wall Fast Dash'}
+                            value={honorTitleName}
+                            onChange={(e) => setHonorTitleName(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                      </div>
+
+                      {honorPlayerName && (
+                        <div className="flex items-center gap-3 border border-ink border-l-4 border-l-cobalt bg-surface p-3">
+                          <UserAvatar
+                            src={honorPlayerAvatar || avatarMap.get(honorPlayerUid.trim().toLowerCase())}
+                            name={honorPlayerName}
+                            size="md"
+                          />
                           <div>
                             <p className="text-xs font-bold text-ink">
-                              ✓ Registered Player Found: {sel.ign || sel.username}
+                              Player detected: <span className="text-cobalt">{honorPlayerName}</span>
                             </p>
-                            <p className="text-xs text-muted">
-                              ID: {sel.player_id || 'N/A'} • Free Fire UID: {sel.free_fire_uid || newMemberUid || 'N/A'} • Level: {sel.level || 1}
-                            </p>
+                            <p className="font-mono text-xs text-muted">UID: {honorPlayerUid}</p>
                           </div>
                         </div>
-                      )
-                    }
+                      )}
 
-                    if (newMemberUid.trim()) {
-                      return (
-                        <div className="mt-1 border-t border-rule pt-3">
-                          <p className="text-xs font-semibold text-cobalt">
-                            New Player UID ({newMemberUid.trim()}) — will be automatically registered to the application and added to {guildInfo?.name || 'the guild'} as &ldquo;{newMemberName.trim() || 'Player'}&rdquo;.
-                          </p>
-                        </div>
-                      )
-                    }
+                      <div>
+                        <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                          Description / playstyle details
+                        </label>
+                        <textarea
+                          rows={2}
+                          placeholder="e.g. Unstoppable close-range headshot accuracy in 1v1 custom rooms."
+                          value={honorDescription}
+                          onChange={(e) => setHonorDescription(e.target.value)}
+                          className="field min-h-[72px] py-2 text-xs"
+                        />
+                      </div>
 
-                    return null
-                  })()}
-                </div>
+                      <button type="submit" className="btn-primary">
+                        Add to {honorCategory === 'gun_gods' ? 'Gun Gods' : 'Movement Gods'}
+                      </button>
+                    </form>
 
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
-                      2. Assign ranking *
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      required
-                      placeholder="e.g. 1"
-                      value={newMemberRanking}
-                      onChange={(e) => setNewMemberRanking(e.target.value)}
-                      className="field font-bold text-brand-red"
-                    />
-                    <span className="mt-1 block text-[11px] text-muted">Roster position (#1, #2...)</span>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                      3. Initial glory points *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      value={newMemberGlory}
-                      onChange={(e) => setNewMemberGlory(e.target.value)}
-                      className="field"
-                    />
-                    <span className="mt-1 block text-[11px] text-muted">Guild glory points</span>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
-                      4. Guild role
-                    </label>
-                    <select
-                      value={newMemberRank}
-                      onChange={(e) => setNewMemberRank(e.target.value)}
-                      className="field text-xs"
-                    >
-                      {GUILD_ROLES.map((r) => (
-                        <option key={r.rank} value={r.name}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="mt-1 block text-[11px] text-muted">Member squad rank</span>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={addingGuildMember}
-                  className="btn-primary"
-                >
-                  {addingGuildMember ? 'Registering & adding...' : `Add player to ${guildInfo?.name || 'guild'}`}
-                </button>
-              </form>
-
-              {/* Members List */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
-                    {guildInfo?.name || 'Guild'} roster (ordered by assigned ranking)
-                  </h4>
-                  <span className="badge badge-ink">{guildMembers.length} active</span>
-                </div>
-
-                <div className="divide-y divide-rule border border-ink bg-paper">
-                  {guildMembers.length === 0 ? (
-                    <div className="p-8 text-center text-xs text-muted">
-                      No members added to {guildInfo?.name || 'this guild'} yet. Use the form above to add registered players!
+                    {/* Gun Gods List */}
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-brand-red">
+                        Gun Gods leaderboard honors ({gunGodsList.length})
+                      </h4>
+                      <div className="divide-y divide-rule border border-ink bg-paper">
+                        {gunGodsList.map((h, idx) => (
+                          <div key={h.id || idx} className="flex items-center justify-between gap-3 border-l-4 border-l-brand-red p-3.5 sm:p-4">
+                            <div className="flex min-w-0 flex-1 items-center gap-3">
+                              <span className="shrink-0 font-display text-sm text-brand-red">
+                                #{String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <UserAvatar
+                                src={h.avatar_url || avatarMap.get((h.player_uid || '').trim().toLowerCase())}
+                                name={h.player_name}
+                                size="sm"
+                                className="shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className="max-w-[160px] truncate text-sm font-bold text-ink sm:max-w-none">
+                                    {h.player_name}
+                                  </span>
+                                  <span className="font-mono text-xs font-semibold text-cobalt">
+                                    UID: {h.player_uid}
+                                  </span>
+                                  <span className="badge badge-brand max-w-[180px] truncate sm:max-w-none">
+                                    {h.title_name}
+                                  </span>
+                                </div>
+                                {h.description && (
+                                  <p className="mt-1 line-clamp-1 font-mono text-xs italic text-muted">
+                                    &ldquo;{h.description}&rdquo;
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePlayerHonor(h.id)}
+                              className="btn-danger btn-icon !h-8 !w-8 shrink-0"
+                              title="Remove Title"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  ) : (
-                    guildMembers.map((m, idx) => {
-                      const assignedRank = m.ranking || idx + 1
-                      const roleRank = getGuildRoleRank(m.guild_role)
-                      const tierTheme = getGuildTierTheme(roleRank, assignedRank)
-                      return (
-                        <div
-                          key={m.id || idx}
-                          className={`flex flex-row items-center justify-between gap-2 px-3 py-2.5 transition-colors sm:px-4 sm:py-3 ${tierTheme.adminCardClass}`}
-                        >
-                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                            <span className={tierTheme.rankPillClass}>
-                              #{String(assignedRank).padStart(2, '0')}
-                            </span>
-                            <UserAvatar
-                              src={m.profiles?.avatar_url}
-                              name={m.player_name || m.profiles?.ign}
-                              size="sm"
-                              className={`shrink-0 ${tierTheme.avatarRingClass}`}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <p className="min-w-0 truncate text-xs font-bold leading-tight text-ink sm:text-sm">
-                                  {m.player_name || m.profiles?.ign || 'ELITE_PLAYER'}
+
+                    {/* Movement Gods List */}
+                    <div className="space-y-3 border-t border-rule pt-4">
+                      <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-cobalt">
+                        Movement Gods leaderboard honors ({movementGodsList.length})
+                      </h4>
+                      <div className="divide-y divide-rule border border-ink bg-paper">
+                        {movementGodsList.map((h, idx) => (
+                          <div key={h.id || idx} className="flex items-center justify-between gap-3 border-l-4 border-l-cobalt p-3.5 sm:p-4">
+                            <div className="flex min-w-0 flex-1 items-center gap-3">
+                              <span className="shrink-0 font-display text-sm text-cobalt">
+                                #{String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <UserAvatar
+                                src={h.avatar_url || avatarMap.get((h.player_uid || '').trim().toLowerCase())}
+                                name={h.player_name}
+                                size="sm"
+                                className="shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className="max-w-[160px] truncate text-sm font-bold text-ink sm:max-w-none">
+                                    {h.player_name}
+                                  </span>
+                                  <span className="font-mono text-xs font-semibold text-cobalt">
+                                    UID: {h.player_uid}
+                                  </span>
+                                  <span className="badge badge-ink max-w-[180px] truncate sm:max-w-none">
+                                    {h.title_name}
+                                  </span>
+                                </div>
+                                {h.description && (
+                                  <p className="mt-1 line-clamp-1 font-mono text-xs italic text-muted">
+                                    &ldquo;{h.description}&rdquo;
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePlayerHonor(h.id)}
+                              className="btn-danger btn-icon !h-8 !w-8 shrink-0"
+                              title="Remove Title"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ============================================================ */}
+                {/* 4. MULTI-GUILD MANAGEMENT TAB */}
+                {/* ============================================================ */}
+                {activeTab === 'GUILD' && (
+                  <div className="space-y-6">
+                    {/* Sub-tab Switcher: Guilds & Roster vs Guild Test & Spin Wheel */}
+                    <div className="flex flex-wrap items-center gap-2 border border-ink bg-paper p-2">
+                      <button
+                        type="button"
+                        onClick={() => setGuildAdminView('ROSTER')}
+                        className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${guildAdminView === 'ROSTER'
+                          ? 'bg-ink text-paper'
+                          : 'bg-surface text-ink hover:bg-[#FDF5F5]'
+                          }`}
+                      >
+                        <ShieldCheck size={15} />
+                        <span>Guilds &amp; Roster</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGuildAdminView('GUILD_TEST')}
+                        className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${guildAdminView === 'GUILD_TEST'
+                          ? 'bg-brand-red text-paper'
+                          : 'bg-surface text-ink hover:bg-[#FDF5F5]'
+                          }`}
+                      >
+                        <Dices size={15} />
+                        <span>Guild Test &amp; Spin Wheel</span>
+                      </button>
+                    </div>
+
+                    {guildAdminView === 'GUILD_TEST' ? (
+                      <GuildTestManager guilds={allGuilds} onNotify={showNotification} />
+                    ) : (
+                      <>
+                        {/* 1. DIRECT INLINE FORM: CREATE A NEW GUILD */}
+                        <div className="space-y-4 border border-ink bg-surface p-5">
+                          <div className="flex flex-col justify-between gap-3 border-b border-rule pb-3 sm:flex-row sm:items-center">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="grid h-9 w-9 shrink-0 place-items-center border border-ink bg-brand-red text-paper">
+                                <ShieldCheck size={18} />
+                              </span>
+                              <div className="min-w-0">
+                                <h4 className="truncate font-sans text-lg font-bold uppercase tracking-tight text-ink">
+                                  Create a new guild
+                                </h4>
+                                <p className="text-xs text-muted">
+                                  Register a new official competitive guild. Once created, you can insert players into this guild below.
                                 </p>
-                                <span
-                                  className={`shrink-0 border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider leading-none sm:px-2 sm:text-[10px] ${tierTheme.badgeClass}`}
+                              </div>
+                            </div>
+                            <span className="badge badge-brand self-start sm:self-auto">
+                              Admin squad setup
+                            </span>
+                          </div>
+
+                          <form onSubmit={handleCreateGuild} className="space-y-4">
+                            <div className="grid gap-4 sm:grid-cols-3">
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                                  1. Guild name *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  placeholder="e.g. ELITE TITANS"
+                                  value={newGuildName}
+                                  onChange={(e) => setNewGuildName(e.target.value)}
+                                  className="field font-bold"
+                                />
+                                <span className="mt-1 block text-[11px] text-muted">Unique squad title</span>
+                              </div>
+
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  2. Initial glory points
+                                </label>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  placeholder="0"
+                                  value={newGuildGlory}
+                                  onChange={(e) => setNewGuildGlory(e.target.value)}
+                                  className="field font-mono"
+                                />
+                                <span className="mt-1 block text-[11px] text-muted">Starting squad glory</span>
+                              </div>
+
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                  3. Description (optional)
+                                </label>
+                                <input
+                                  type="text"
+                                  placeholder="Official tournament squad..."
+                                  value={newGuildDesc}
+                                  onChange={(e) => setNewGuildDesc(e.target.value)}
+                                  className="field"
+                                />
+                                <span className="mt-1 block text-[11px] text-muted">Guild overview or bio</span>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                              <button
+                                type="submit"
+                                disabled={creatingGuild}
+                                className="btn-primary"
+                              >
+                                <Plus size={16} />
+                                {creatingGuild ? 'Creating guild...' : 'Create new guild now'}
+                              </button>
+                              {newGuildName && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewGuildName('')
+                                    setNewGuildDesc('')
+                                    setNewGuildGlory('0')
+                                  }}
+                                  className="btn-secondary btn-sm"
                                 >
-                                  {normalizeGuildRole(m.guild_role)}
+                                  Clear Form
+                                </button>
+                              )}
+                            </div>
+                          </form>
+                        </div>
+
+                        {/* 2. SELECT & MANAGE EXISTING GUILDS */}
+                        <div className="space-y-4 border border-ink border-l-4 border-l-brand-red bg-surface p-5">
+                          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                            <div className="flex items-center gap-3">
+                              <ShieldCheck className="shrink-0 text-brand-red" size={22} />
+                              <div className="min-w-0">
+                                <h4 className="truncate font-sans text-lg font-bold uppercase text-ink">
+                                  Active squad management
+                                </h4>
+                                <p className="truncate text-xs font-bold uppercase tracking-[0.1em] text-cobalt">
+                                  Manage Hall of Fame &amp; roster ({allGuilds.length} guilds)
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Actions & Guild Visibility */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setShowCreateGuildModal(true)}
+                                className="btn-primary btn-sm"
+                              >
+                                <Plus size={14} /> Create guild
+                              </button>
+
+                              {guildInfo && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={handleOpenEditGuild}
+                                    className="btn-secondary btn-sm"
+                                  >
+                                    <Edit2 size={13} /> Edit active guild
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteGuild(guildInfo.id, guildInfo.name)}
+                                    className="btn-danger btn-sm"
+                                    title="Delete active guild"
+                                  >
+                                    <Trash2 size={13} /> Delete guild
+                                  </button>
+                                </>
+                              )}
+
+                              <div className="flex items-center gap-2 border border-ink bg-paper px-3 py-1.5">
+                                <span className={`text-xs font-bold uppercase tracking-wider ${showGuildSection ? 'text-cobalt' : 'text-brand-red'}`}>
+                                  {showGuildSection ? 'Visible' : 'Hidden'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={handleToggleGuildSection}
+                                  className="border border-ink bg-surface px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink transition-colors hover:bg-ink hover:text-paper"
+                                >
+                                  {showGuildSection ? 'Hide' : 'Show'}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Guild Selector Bar */}
+                          <div className="flex flex-col justify-between gap-3 border-t border-rule pt-3 sm:flex-row sm:items-center">
+                            <div className="flex flex-1 items-center gap-3">
+                              <label className="shrink-0 text-xs font-bold uppercase tracking-wider text-brand-red">
+                                Active guild:
+                              </label>
+                              <select
+                                value={selectedGuildId}
+                                onChange={(e) => handleSelectGuild(e.target.value)}
+                                className="field text-xs font-bold sm:max-w-md"
+                              >
+                                {allGuilds.map((g) => (
+                                  <option key={g.id} value={g.id}>
+                                    {g.name} ({g.member_count || 0} members • {(g.glory_points || 0).toLocaleString()} GP)
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <span className="text-xs text-muted">
+                              Total Guilds: <strong className="text-ink">{allGuilds.length}</strong>
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Active Guild Info Banner */}
+                        {guildInfo && (
+                          <div className="flex flex-col justify-between gap-4 border border-ink bg-paper p-5 md:flex-row md:items-center">
+                            <div className="flex min-w-0 items-center gap-3.5">
+                              <div className="grid h-12 w-12 shrink-0 place-items-center border border-ink bg-brand-red font-display text-lg text-paper">
+                                {guildInfo.name ? guildInfo.name.substring(0, 2).toUpperCase() : 'GD'}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="truncate font-sans text-xl font-bold text-ink">{guildInfo.name}</h3>
+                                  <span className="badge badge-cobalt">Selected</span>
+                                </div>
+                                <p className="mt-0.5 line-clamp-1 text-xs text-muted">
+                                  {guildInfo.description || 'Official squad roster and ranking ladder.'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-4 border-t border-rule pt-3 text-center md:border-l md:border-t-0 md:pl-6 md:pt-0">
+                              <div>
+                                <p className="text-[10px] font-bold uppercase text-muted">Members</p>
+                                <p className="text-base font-bold text-ink tabular-nums">{guildMembers.length}</p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase text-muted">Kills</p>
+                                <p className="text-base font-bold text-brand-red tabular-nums">
+                                  {guildMembers.reduce((acc, m) => acc + (m.kills || 0), 0).toLocaleString()}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold uppercase text-muted">Glory</p>
+                                <p className="text-base font-bold text-ink tabular-nums">
+                                  {(guildInfo.glory_points || 0).toLocaleString()}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* RANKING PRIORITY & HIERARCHY REFERENCE */}
+                        <div className="space-y-3 border border-ink bg-surface p-4 sm:p-5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Trophy className="shrink-0 text-brand-red" size={16} />
+                              <span className="truncate text-xs font-bold uppercase tracking-wider text-ink">
+                                Ranking priority ({guildInfo?.name || 'Current guild'})
+                              </span>
+                            </div>
+                            <span className="badge badge-ink">8-Tier Priority</span>
+                          </div>
+
+                          {/* 8 Priority Tiers */}
+                          <div className="grid grid-cols-2 gap-2 xs:grid-cols-4 lg:grid-cols-8">
+                            {GUILD_RANK_TIERS.map((tier) => (
+                              <div
+                                key={tier.rank}
+                                className="flex flex-col items-center justify-center border border-ink bg-paper p-2 text-center"
+                              >
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-red">
+                                  #{tier.rank} Priority
+                                </span>
+                                <span className="mt-0.5 w-full truncate text-xs font-bold text-ink" title={tier.fullRole}>
+                                  {tier.fullRole}
                                 </span>
                               </div>
-                              <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold text-muted sm:text-xs">
-                                <span className="hidden sm:inline">ID: {m.profiles?.player_id || 'N/A'} •</span>
-                                <span>UID: {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}</span>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Add Guild Member to Selected Guild */}
+                        <form onSubmit={handleAddGuildPlayer} className="space-y-4 border border-ink bg-paper p-5">
+                          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                            <Plus size={14} className="text-brand-red" /> Add player to {guildInfo?.name || 'selected guild'}
+                          </h4>
+
+                          {/* Registered Player Quick Select + Direct UID & Player Name Fields */}
+                          <div className="space-y-3 border border-rule bg-surface p-4">
+                            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                              <label className="text-xs font-bold uppercase tracking-wider text-ink">
+                                1. Select registered player (optional) or enter UID &amp; name below
+                              </label>
+                              <span className="text-xs font-medium text-muted">
+                                Total Registered: {registeredPlayers.length} Players
+                              </span>
+                            </div>
+
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <input
+                                type="text"
+                                placeholder="Search registered player by IGN, UID, or ID..."
+                                value={playerSearchQuery}
+                                onChange={(e) => setPlayerSearchQuery(e.target.value)}
+                                className="field text-xs"
+                              />
+
+                              <select
+                                value={selectedPlayerId}
+                                onChange={(e) => handleSelectRegisteredPlayer(e.target.value)}
+                                className="field text-xs"
+                              >
+                                <option value="">-- Choose Registered Player (Optional) --</option>
+                                {registeredPlayers
+                                  .filter((p) => {
+                                    if (!playerSearchQuery.trim()) return true
+                                    const q = playerSearchQuery.toLowerCase()
+                                    return (
+                                      (p.ign && p.ign.toLowerCase().includes(q)) ||
+                                      (p.username && p.username.toLowerCase().includes(q)) ||
+                                      (p.player_id && p.player_id.toLowerCase().includes(q)) ||
+                                      (p.free_fire_uid && p.free_fire_uid.toLowerCase().includes(q))
+                                    )
+                                  })
+                                  .map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                      {p.ign || p.username} ({p.player_id || 'ID N/A'} • UID: {p.free_fire_uid || 'N/A'})
+                                    </option>
+                                  ))}
+                              </select>
+                            </div>
+
+                            {/* Direct UID & Name of the Player Inputs */}
+                            <div className="grid gap-3 border-t border-rule pt-3 sm:grid-cols-2">
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                                  Free Fire UID {!selectedPlayerId ? '*' : ''}
+                                </label>
+                                <input
+                                  type="text"
+                                  required={!selectedPlayerId}
+                                  placeholder="e.g. 1928374650"
+                                  value={newMemberUid}
+                                  onChange={(e) => handleGuildUidChange(e.target.value)}
+                                  className="field font-mono text-xs"
+                                />
+                                <span className="mt-1 block text-[11px] text-muted">
+                                  If not registered yet, this UID will be registered automatically
+                                </span>
+                              </div>
+
+                              <div>
+                                <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                                  Name of the player *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  placeholder="Enter player name (shown in Guild section)..."
+                                  value={newMemberName}
+                                  onChange={(e) => setNewMemberName(e.target.value)}
+                                  className="field text-xs font-semibold"
+                                />
+                                <span className="mt-1 block text-[11px] text-muted">
+                                  Target Guild: <strong>{guildInfo?.name || 'Selected Guild'}</strong>
+                                </span>
                               </div>
                             </div>
+
+                            {/* Match / Auto-Register Status Preview */}
+                            {(() => {
+                              const sel = selectedPlayerId
+                                ? registeredPlayers.find((p) => p.id === selectedPlayerId)
+                                : newMemberUid.trim()
+                                  ? registeredPlayers.find((p) => p.free_fire_uid?.trim() === newMemberUid.trim())
+                                  : null
+
+                              if (sel) {
+                                return (
+                                  <div className="mt-1 flex items-center gap-3 border-t border-rule pt-3">
+                                    <UserAvatar src={sel.avatar_url} name={newMemberName || sel.ign || sel.username} size="sm" />
+                                    <div>
+                                      <p className="text-xs font-bold text-ink">
+                                        ✓ Registered Player Found: {sel.ign || sel.username}
+                                      </p>
+                                      <p className="text-xs text-muted">
+                                        ID: {sel.player_id || 'N/A'} • Free Fire UID: {sel.free_fire_uid || newMemberUid || 'N/A'} • Level: {sel.level || 1}
+                                      </p>
+                                    </div>
+                                  </div>
+                                )
+                              }
+
+                              if (newMemberUid.trim()) {
+                                return (
+                                  <div className="mt-1 border-t border-rule pt-3">
+                                    <p className="text-xs font-semibold text-cobalt">
+                                      New Player UID ({newMemberUid.trim()}) — will be automatically registered to the application and added to {guildInfo?.name || 'the guild'} as &ldquo;{newMemberName.trim() || 'Player'}&rdquo;.
+                                    </p>
+                                  </div>
+                                )
+                              }
+
+                              return null
+                            })()}
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                            <div className="flex flex-col items-end text-right sm:flex-row sm:items-center sm:gap-3">
-                              <span className="order-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand-red tabular-nums sm:order-1 sm:border sm:border-rule sm:bg-surface sm:px-2 sm:py-0.5 sm:text-xs">
-                                <Swords size={10} /> {(m.kills || 0).toLocaleString()}
-                                <span className="hidden sm:inline">KILLS</span>
-                              </span>
-                              <span className="order-1 text-xs font-bold text-ink tabular-nums sm:order-2 sm:min-w-[4.5rem]">
-                                {(m.glory_contributed ?? 0).toLocaleString()} GP
-                              </span>
+                          <div className="grid gap-4 sm:grid-cols-3">
+                            <div>
+                              <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-brand-red">
+                                2. Assign ranking *
+                              </label>
+                              <input
+                                type="number"
+                                min="1"
+                                required
+                                placeholder="e.g. 1"
+                                value={newMemberRanking}
+                                onChange={(e) => setNewMemberRanking(e.target.value)}
+                                className="field font-bold text-brand-red"
+                              />
+                              <span className="mt-1 block text-[11px] text-muted">Roster position (#1, #2...)</span>
                             </div>
 
-                            <div className="flex items-center gap-1">
+                            <div>
+                              <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                3. Initial glory points *
+                              </label>
+                              <input
+                                type="number"
+                                required
+                                value={newMemberGlory}
+                                onChange={(e) => setNewMemberGlory(e.target.value)}
+                                className="field"
+                              />
+                              <span className="mt-1 block text-[11px] text-muted">Guild glory points</span>
+                            </div>
+
+                            <div>
+                              <label className="mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-muted">
+                                4. Guild role
+                              </label>
+                              <select
+                                value={newMemberRank}
+                                onChange={(e) => setNewMemberRank(e.target.value)}
+                                className="field text-xs"
+                              >
+                                {GUILD_ROLES.map((r) => (
+                                  <option key={r.rank} value={r.name}>
+                                    {r.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="mt-1 block text-[11px] text-muted">Member squad rank</span>
+                            </div>
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={addingGuildMember}
+                            className="btn-primary"
+                          >
+                            {addingGuildMember ? 'Registering & adding...' : `Add player to ${guildInfo?.name || 'guild'}`}
+                          </button>
+                        </form>
+
+                        {/* Members List */}
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                              {guildInfo?.name || 'Guild'} roster (ordered by assigned ranking)
+                            </h4>
+                            <span className="badge badge-ink">{guildMembers.length} active</span>
+                          </div>
+
+                          <div className="divide-y divide-rule border border-ink bg-paper">
+                            {guildMembers.length === 0 ? (
+                              <div className="p-8 text-center text-xs text-muted">
+                                No members added to {guildInfo?.name || 'this guild'} yet. Use the form above to add registered players!
+                              </div>
+                            ) : (
+                              guildMembers.map((m, idx) => {
+                                const assignedRank = m.ranking || idx + 1
+                                const roleRank = getGuildRoleRank(m.guild_role)
+                                const tierTheme = getGuildTierTheme(roleRank, assignedRank)
+                                return (
+                                  <div
+                                    key={m.id || idx}
+                                    className={`flex flex-row items-center justify-between gap-2 px-3 py-2.5 transition-colors sm:px-4 sm:py-3 ${tierTheme.adminCardClass}`}
+                                  >
+                                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                                      <span className={tierTheme.rankPillClass}>
+                                        #{String(assignedRank).padStart(2, '0')}
+                                      </span>
+                                      <UserAvatar
+                                        src={m.profiles?.avatar_url}
+                                        name={m.player_name || m.profiles?.ign}
+                                        size="sm"
+                                        className={`shrink-0 ${tierTheme.avatarRingClass}`}
+                                      />
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <p className="min-w-0 truncate text-xs font-bold leading-tight text-ink sm:text-sm">
+                                            {m.player_name || m.profiles?.ign || 'ELITE_PLAYER'}
+                                          </p>
+                                          <span
+                                            className={`shrink-0 border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider leading-none sm:px-2 sm:text-[10px] ${tierTheme.badgeClass}`}
+                                          >
+                                            {normalizeGuildRole(m.guild_role)}
+                                          </span>
+                                        </div>
+                                        <div className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold text-muted sm:text-xs">
+                                          <span className="hidden sm:inline">ID: {m.profiles?.player_id || 'N/A'} •</span>
+                                          <span>UID: {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                                      <div className="flex flex-col items-end text-right sm:flex-row sm:items-center sm:gap-3">
+                                        <span className="order-2 inline-flex items-center gap-1 text-[10px] font-bold text-brand-red tabular-nums sm:order-1 sm:border sm:border-rule sm:bg-surface sm:px-2 sm:py-0.5 sm:text-xs">
+                                          <Swords size={10} /> {(m.kills || 0).toLocaleString()}
+                                          <span className="hidden sm:inline">KILLS</span>
+                                        </span>
+                                        <span className="order-1 text-xs font-bold text-ink tabular-nums sm:order-2 sm:min-w-[4.5rem]">
+                                          {(m.glory_contributed ?? 0).toLocaleString()} GP
+                                        </span>
+                                      </div>
+
+                                      <div className="flex items-center gap-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => setEditingMember(m)}
+                                          className="grid h-8 w-8 place-items-center border border-transparent text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
+                                          title="Edit Member Ranking, Kills & Role"
+                                        >
+                                          <Edit2 size={13} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
+                                          className="grid h-8 w-8 place-items-center border border-transparent text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
+                                          title="Remove Player from Guild"
+                                        >
+                                          <Trash2 size={13} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )
+                              })
+                            )}
+                          </div>
+                        </div>
+
+                        {/* ELITE HALL OF FAME Management */}
+                        {guildInfo && (
+                          <GuildHallOfFameManager
+                            variant="inline"
+                            guildId={guildInfo.id}
+                            guildName={guildInfo.name}
+                            members={guildMembers}
+                            entries={guildHallOfFame}
+                            onUpdated={async () => {
+                              const list = await fetchGuildHallOfFame(guildInfo.id)
+                              setGuildHallOfFame(list)
+                            }}
+                            notify={showNotification}
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* ============================================================ */}
+                {/* 5. ACHIEVEMENTS TAB */}
+                {/* ============================================================ */}
+                {activeTab === 'ACHIEVEMENTS' && (
+                  <div className="space-y-6">
+                    <form onSubmit={handleAddAchievement} className="space-y-4 border border-ink bg-surface p-5">
+                      <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                        <Plus size={14} className="text-brand-red" /> Add new achievement card
+                      </h4>
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Achievement title *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. SQUAD SLAYER"
+                            value={achTitle}
+                            onChange={(e) => setAchTitle(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Player name / IGN
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. PlayerName"
+                            value={achPlayerName}
+                            onChange={(e) => setAchPlayerName(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-brand-red">
+                            Player Free Fire UID
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. 9876543210"
+                            value={achPlayerUid}
+                            onChange={(e) => setAchPlayerUid(e.target.value)}
+                            className="field font-mono text-cobalt"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Description
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Wipe an entire enemy squad solo"
+                            value={achDesc}
+                            onChange={(e) => setAchDesc(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            Image / badge icon URL
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. https://..."
+                            value={achBadge}
+                            onChange={(e) => setAchBadge(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                            XP reward
+                          </label>
+                          <input
+                            type="number"
+                            value={achXp}
+                            onChange={(e) => setAchXp(e.target.value)}
+                            className="field"
+                          />
+                        </div>
+                      </div>
+                      <button type="submit" className="btn-primary">
+                        Save achievement card
+                      </button>
+                    </form>
+
+                    {/* Achievements Grid with Edit Button */}
+                    <div className="space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                        Existing achievements ({achievements.length})
+                      </h4>
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {achievements.map((a) => (
+                          <div key={a.id} className="flex items-start justify-between gap-3 border border-ink bg-paper p-5">
+                            <div className="flex min-w-0 items-start gap-3">
+                              <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-surface">
+                                {a.icon_url ? (
+                                  <img src={a.icon_url} alt={a.name} className="h-7 w-7 object-contain" />
+                                ) : (
+                                  <Award size={20} className="text-brand-red" />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <h5 className="truncate font-sans text-base font-bold text-ink">{a.name}</h5>
+                                {(a.player_name || a.player_uid) && (
+                                  <p className="mt-0.5 truncate text-xs font-bold text-cobalt">
+                                    {a.player_name || 'N/A'} {a.player_uid ? `(UID: ${a.player_uid})` : ''}
+                                  </p>
+                                )}
+                                <p className="mt-1 text-xs text-muted">{a.description}</p>
+                                <p className="mt-2 text-xs font-bold text-brand-red">+{a.xp_reward} XP REWARD</p>
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 gap-1">
                               <button
                                 type="button"
-                                onClick={() => setEditingMember(m)}
-                                className="grid h-8 w-8 place-items-center border border-transparent text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
-                                title="Edit Member Ranking, Kills & Role"
+                                onClick={() => setEditingAch(a)}
+                                className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
+                                title="Edit Card"
                               >
-                                <Edit2 size={13} />
+                                <Edit2 size={14} />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
-                                className="grid h-8 w-8 place-items-center border border-transparent text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
-                                title="Remove Player from Guild"
+                                onClick={() => handleDeleteAchievement(a.id)}
+                                className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
+                                title="Delete Card"
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={14} />
                               </button>
                             </div>
                           </div>
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              </div>
-
-              {/* ELITE HALL OF FAME Management */}
-              {guildInfo && (
-                <GuildHallOfFameManager
-                  variant="inline"
-                  guildId={guildInfo.id}
-                  guildName={guildInfo.name}
-                  members={guildMembers}
-                  entries={guildHallOfFame}
-                  onUpdated={async () => {
-                    const list = await fetchGuildHallOfFame(guildInfo.id)
-                    setGuildHallOfFame(list)
-                  }}
-                  notify={showNotification}
-                />
-              )}
-                </>
-              )}
-            </div>
-          )}
-
-          {/* ============================================================ */}
-          {/* 5. ACHIEVEMENTS TAB */}
-          {/* ============================================================ */}
-          {activeTab === 'ACHIEVEMENTS' && (
-            <div className="space-y-6">
-              <form onSubmit={handleAddAchievement} className="space-y-4 border border-ink bg-surface p-5">
-                <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
-                  <Plus size={14} className="text-brand-red" /> Add new achievement card
-                </h4>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Achievement title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. SQUAD SLAYER"
-                      value={achTitle}
-                      onChange={(e) => setAchTitle(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Player name / IGN
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. PlayerName"
-                      value={achPlayerName}
-                      onChange={(e) => setAchPlayerName(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-brand-red">
-                      Player Free Fire UID
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 9876543210"
-                      value={achPlayerUid}
-                      onChange={(e) => setAchPlayerUid(e.target.value)}
-                      className="field font-mono text-cobalt"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Description
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Wipe an entire enemy squad solo"
-                      value={achDesc}
-                      onChange={(e) => setAchDesc(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      Image / badge icon URL
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. https://..."
-                      value={achBadge}
-                      onChange={(e) => setAchBadge(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                      XP reward
-                    </label>
-                    <input
-                      type="number"
-                      value={achXp}
-                      onChange={(e) => setAchXp(e.target.value)}
-                      className="field"
-                    />
-                  </div>
-                </div>
-                <button type="submit" className="btn-primary">
-                  Save achievement card
-                </button>
-              </form>
-
-              {/* Achievements Grid with Edit Button */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-                  Existing achievements ({achievements.length})
-                </h4>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {achievements.map((a) => (
-                    <div key={a.id} className="flex items-start justify-between gap-3 border border-ink bg-paper p-5">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center border border-ink bg-surface">
-                          {a.icon_url ? (
-                            <img src={a.icon_url} alt={a.name} className="h-7 w-7 object-contain" />
-                          ) : (
-                            <Award size={20} className="text-brand-red" />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <h5 className="truncate font-sans text-base font-bold text-ink">{a.name}</h5>
-                          {(a.player_name || a.player_uid) && (
-                            <p className="mt-0.5 truncate text-xs font-bold text-cobalt">
-                              {a.player_name || 'N/A'} {a.player_uid ? `(UID: ${a.player_uid})` : ''}
-                            </p>
-                          )}
-                          <p className="mt-1 text-xs text-muted">{a.description}</p>
-                          <p className="mt-2 text-xs font-bold text-brand-red">+{a.xp_reward} XP REWARD</p>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setEditingAch(a)}
-                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
-                          title="Edit Card"
-                        >
-                          <Edit2 size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAchievement(a.id)}
-                          className="grid h-8 w-8 place-items-center border border-rule text-muted transition-colors hover:border-brand-red hover:bg-brand-red hover:text-paper"
-                          title="Delete Card"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        ))}
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+                  </div>
+                )}
 
-          {/* ============================================================ */}
-          {/* 6. ANNOUNCEMENTS — SEASON DRAW & RESULTS */}
-          {/* ============================================================ */}
-          {activeTab === 'ANNOUNCEMENTS' && <AnnouncementsTab showNotification={showNotification} />}
+                {/* ============================================================ */}
+                {/* 6. ANNOUNCEMENTS — SEASON DRAW & RESULTS */}
+                {/* ============================================================ */}
+                {activeTab === 'ANNOUNCEMENTS' && <AnnouncementsTab showNotification={showNotification} />}
 
-          {/* ============================================================ */}
-          {/* 7. COMMUNITY CLIPS MODERATION TAB */}
-          {/* ============================================================ */}
-          {activeTab === 'CLIPS' && (
-            <div className="space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
-                Pending community clips moderation
-              </h4>
-              {pendingClips.length === 0 ? (
-                <div className="border border-rule bg-surface p-8 text-center text-sm text-muted">
-                  No pending clips moderation right now. All clear!
-                </div>
-              ) : (
-                <div className="divide-y divide-rule border border-ink bg-paper">
-                  {pendingClips.map((clip) => (
-                    <div
-                      key={clip.id}
-                      className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5"
-                    >
-                      <div className="min-w-0">
-                        <h5 className="truncate font-sans text-base font-bold text-ink sm:text-lg">{clip.title}</h5>
-                        <p className="mt-0.5 truncate text-xs text-muted">
-                          By: <strong className="text-ink">{clip.player_name}</strong> • {clip.category}
-                        </p>
-                        <a
-                          href={clip.video_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-cobalt underline"
-                        >
-                          <Eye size={12} /> Watch video clip
-                        </a>
+                {/* ============================================================ */}
+                {/* 7. COMMUNITY CLIPS MODERATION TAB */}
+                {/* ============================================================ */}
+                {activeTab === 'CLIPS' && (
+                  <div className="space-y-4">
+                    <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                      Pending community clips moderation
+                    </h4>
+                    {pendingClips.length === 0 ? (
+                      <div className="border border-rule bg-surface p-8 text-center text-sm text-muted">
+                        No pending clips moderation right now. All clear!
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleModerateClip(clip.id, 'approved')}
-                          className="btn-primary btn-sm flex-1 sm:flex-initial"
-                        >
-                          <Check size={13} /> Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleModerateClip(clip.id, 'rejected')}
-                          className="btn-danger btn-sm flex-1 sm:flex-initial"
-                        >
-                          <X size={13} /> Reject
-                        </button>
+                    ) : (
+                      <div className="divide-y divide-rule border border-ink bg-paper">
+                        {pendingClips.map((clip) => (
+                          <div
+                            key={clip.id}
+                            className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5"
+                          >
+                            <div className="min-w-0">
+                              <h5 className="truncate font-sans text-base font-bold text-ink sm:text-lg">{clip.title}</h5>
+                              <p className="mt-0.5 truncate text-xs text-muted">
+                                By: <strong className="text-ink">{clip.player_name}</strong> • {clip.category}
+                              </p>
+                              <a
+                                href={clip.video_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-cobalt underline"
+                              >
+                                <Eye size={12} /> Watch video clip
+                              </a>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleModerateClip(clip.id, 'approved')}
+                                className="btn-primary btn-sm flex-1 sm:flex-initial"
+                              >
+                                <Check size={13} /> Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleModerateClip(clip.id, 'rejected')}
+                                className="btn-danger btn-sm flex-1 sm:flex-initial"
+                              >
+                                <X size={13} /> Reject
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                    )}
+                  </div>
+                )}
               </div>
             </main>
           </div>
@@ -4725,21 +4662,18 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                       return (
                         <div
                           key={r.id || i}
-                          className={`space-y-3 border p-4 ${
-                            isElim
-                              ? 'border-2 border-brand-red bg-red-50/90'
-                              : 'border-ink bg-paper'
-                          }`}
+                          className={`space-y-3 border p-4 ${isElim
+                            ? 'border-2 border-brand-red bg-red-50/90'
+                            : 'border-ink bg-paper'
+                            }`}
                         >
                           <div
-                            className={`flex flex-wrap items-center justify-between gap-2 border-b pb-2 ${
-                              isElim ? 'border-brand-red/30' : 'border-rule'
-                            }`}
+                            className={`flex flex-wrap items-center justify-between gap-2 border-b pb-2 ${isElim ? 'border-brand-red/30' : 'border-rule'
+                              }`}
                           >
                             <span
-                              className={`min-w-0 truncate font-sans text-base font-bold ${
-                                isElim ? 'text-brand-red line-through' : 'text-ink'
-                              }`}
+                              className={`min-w-0 truncate font-sans text-base font-bold ${isElim ? 'text-brand-red line-through' : 'text-ink'
+                                }`}
                             >
                               #{i + 1} {r.team_name || r.captain_name}
                             </span>
@@ -4756,9 +4690,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                               <button
                                 type="button"
                                 onClick={() => handleToggleEliminateReg(r, selectedTourneyId)}
-                                className={`btn-sm !min-h-7 !px-2 !text-[10px] ${
-                                  isElim ? 'btn-secondary' : 'btn-danger'
-                                }`}
+                                className={`btn-sm !min-h-7 !px-2 !text-[10px] ${isElim ? 'btn-secondary' : 'btn-danger'
+                                  }`}
                                 title={
                                   isElim
                                     ? 'Restore team to active competition'
@@ -4794,49 +4727,49 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             </div>
                           </div>
 
-                      <div className="space-y-1.5 border border-rule bg-surface p-3 text-xs">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-brand-red">1. Leader: <strong className="text-ink">{r.captain_name}</strong></span>
-                          <span className="font-mono text-xs text-cobalt">UID: {r.captain_free_fire_uid || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
-                          <span className="text-ink">2. 2nd Player: <strong>{r.teammate_names?.[0] || 'N/A'}</strong></span>
-                          <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[0] || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
-                          <span className="text-ink">3. 3rd Player: <strong>{r.teammate_names?.[1] || 'N/A'}</strong></span>
-                          <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[1] || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
-                          <span className="text-ink">4. 4th Player: <strong>{r.teammate_names?.[2] || 'N/A'}</strong></span>
-                          <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[2] || 'N/A'}</span>
-                        </div>
-                      </div>
+                          <div className="space-y-1.5 border border-rule bg-surface p-3 text-xs">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-bold text-brand-red">1. Leader: <strong className="text-ink">{r.captain_name}</strong></span>
+                              <span className="font-mono text-xs text-cobalt">UID: {r.captain_free_fire_uid || 'N/A'}</span>
+                            </div>
+                            <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
+                              <span className="text-ink">2. 2nd Player: <strong>{r.teammate_names?.[0] || 'N/A'}</strong></span>
+                              <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[0] || 'N/A'}</span>
+                            </div>
+                            <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
+                              <span className="text-ink">3. 3rd Player: <strong>{r.teammate_names?.[1] || 'N/A'}</strong></span>
+                              <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[1] || 'N/A'}</span>
+                            </div>
+                            <div className="flex items-center justify-between border-t border-rule pt-1 text-xs">
+                              <span className="text-ink">4. 4th Player: <strong>{r.teammate_names?.[2] || 'N/A'}</strong></span>
+                              <span className="font-mono text-xs text-cobalt">UID: {r.teammate_uids?.[2] || 'N/A'}</span>
+                            </div>
+                          </div>
 
-                      <div className="flex items-center justify-between border-t border-rule pt-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-muted">PLACE:</span>
-                          <input
-                            type="number"
-                            placeholder="#"
-                            defaultValue={r.placement || ''}
-                            onBlur={(e) => handleSaveResults(r.id, Number(e.target.value), r.kills || 0)}
-                            className="field w-16 !px-2 !py-1 text-center text-xs font-bold"
-                          />
+                          <div className="flex items-center justify-between border-t border-rule pt-3">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-muted">PLACE:</span>
+                              <input
+                                type="number"
+                                placeholder="#"
+                                defaultValue={r.placement || ''}
+                                onBlur={(e) => handleSaveResults(r.id, Number(e.target.value), r.kills || 0)}
+                                className="field w-16 !px-2 !py-1 text-center text-xs font-bold"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-muted">KILLS:</span>
+                              <input
+                                type="number"
+                                placeholder="Kills"
+                                defaultValue={r.kills || 0}
+                                onBlur={(e) => handleSaveResults(r.id, r.placement || 0, Number(e.target.value))}
+                                className="field w-16 !px-2 !py-1 text-center text-xs font-bold text-brand-red"
+                              />
+                            </div>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-muted">KILLS:</span>
-                          <input
-                            type="number"
-                            placeholder="Kills"
-                            defaultValue={r.kills || 0}
-                            onBlur={(e) => handleSaveResults(r.id, r.placement || 0, Number(e.target.value))}
-                            className="field w-16 !px-2 !py-1 text-center text-xs font-bold text-brand-red"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )
+                      )
                     })}
                 </div>
               )}
@@ -4981,7 +4914,7 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                         alt="Champions Preview"
                         className="h-full w-full object-cover"
                         onError={(e) => {
-                          ;(e.target as HTMLElement).style.display = 'none'
+                          ; (e.target as HTMLElement).style.display = 'none'
                         }}
                       />
                       <div className="absolute bottom-1.5 right-1.5 z-10 flex items-center gap-1">

@@ -16,6 +16,7 @@ import {
   Sparkles,
   ChevronRight,
   Shield,
+  Star,
 } from 'lucide-react'
 import type { Tournament, TournamentRegistration, Profile } from '../../lib/types'
 import { fetchTournaments, fetchTournamentRegistrationsForAdmin, fetchSiteSettingText } from '../../lib/supabase'
@@ -292,38 +293,50 @@ export function LiveTournamentSection({
   return (
     <div className="space-y-6">
       {/* 1. Header Banner & Tournament Switcher */}
-      <div className="hero-frame bg-paper p-5 sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.06)] sm:p-6">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#b40e15] via-[#ed1c24] to-[#2b59ff]"
+        />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="badge badge-brand">
-                <span className="h-2 w-2 bg-paper" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#b40e15] to-[#ed1c24] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-xs">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-white" aria-hidden="true" />
                 LIVE ARENA
               </span>
               {selectedTournament?.status === 'registration_open' && (
-                <span className="badge badge-brand">Reg open</span>
+                <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#d91c24]">
+                  Reg Open
+                </span>
               )}
               {selectedTournament?.status === 'live' && (
-                <span className="badge badge-cobalt">Live now</span>
+                <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2563eb]">
+                  Live Now
+                </span>
               )}
             </div>
 
-            <h3 className="font-sans text-xl font-bold uppercase tracking-tight text-ink sm:text-2xl">
+            <h3 className="font-sans text-2xl font-black italic uppercase tracking-tight text-ink sm:text-3xl">
               {selectedTournament?.title || 'TOURNAMENT LIVE'}
             </h3>
-            <p className="mt-1 text-xs text-muted">
-              Mode: <span className="font-bold text-ink">{selectedTournament?.game_mode}</span> • Prize:{' '}
-              <span className="font-bold text-brand-red">{selectedTournament?.prize_pool}</span>
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 font-semibold text-neutral-600">
+                Mode: <strong className="text-ink">{selectedTournament?.game_mode}</strong>
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md border border-red-200/80 bg-red-50/70 px-2 py-0.5 font-semibold text-neutral-600">
+                Prize: <strong className="text-[#d91c24]">{selectedTournament?.prize_pool}</strong>
+              </span>
+            </div>
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:items-end">
             {/* Tournament Selector */}
             {tournaments.length > 1 && (
               <select
                 value={selectedTourneyId}
                 onChange={(e) => setSelectedTourneyId(e.target.value)}
-                className="field w-full text-xs font-bold sm:w-auto sm:min-w-[200px]"
+                className="w-full cursor-pointer rounded-xl border border-neutral-300 bg-[#f8f9fc] px-3.5 py-2 text-xs font-extrabold text-ink outline-none transition-colors hover:border-neutral-400 focus:border-[#d91c24] sm:w-auto sm:min-w-[230px]"
               >
                 {tournaments.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -339,7 +352,7 @@ export function LiveTournamentSection({
                 type="button"
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="btn-secondary btn-sm flex-1 sm:flex-initial"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-ink shadow-2xs transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:opacity-50 sm:flex-initial"
                 title="Refresh live points & matches"
               >
                 <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
@@ -352,11 +365,7 @@ export function LiveTournamentSection({
                 <button
                   type="button"
                   onClick={() => setRegisterModalOpen(true)}
-                  className={
-                    currentUserProfile?.role === 'admin' && selectedTournament?.status !== 'registration_open'
-                      ? 'btn-primary btn-sm flex-1 sm:flex-initial'
-                      : 'btn-brand btn-sm flex-1 sm:flex-initial'
-                  }
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#b40e15] to-[#e01e26] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-sm transition-all hover:brightness-110 sm:flex-initial"
                   title={currentUserProfile?.role === 'admin' ? 'Admin team registration' : 'Register for tournament'}
                 >
                   {currentUserProfile?.role === 'admin' && selectedTournament?.status !== 'registration_open'
@@ -368,53 +377,77 @@ export function LiveTournamentSection({
             </div>
 
             {userRegistration && (
-              <span className="badge badge-ink w-full truncate sm:w-auto">
-                ✓ Registered: {userRegistration.team_name || userRegistration.captain_name}
+              <span className="inline-flex w-full items-center justify-center gap-1.5 truncate rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-extrabold text-emerald-700 sm:w-auto">
+                <CheckCircle2 size={12} />
+                Registered: {userRegistration.team_name || userRegistration.captain_name}
               </span>
             )}
           </div>
         </div>
 
         {/* Quick Stats Grid */}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-rule pt-4 sm:grid-cols-4">
-          <div className="min-w-0 border border-rule bg-surface p-3">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
-              <span className="sm:hidden">Squads</span>
-              <span className="hidden sm:inline">Registered squads</span>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-neutral-200/80 pt-4 sm:grid-cols-4">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-[#f8f9fc] p-3.5">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-neutral-500">
+                <span className="sm:hidden">Squads</span>
+                <span className="hidden sm:inline">Registered squads</span>
+              </span>
+              <p className="mt-0.5 truncate font-sans text-lg font-black text-ink tabular-nums sm:text-xl">
+                {registeredTeams.length}
+                {selectedTournament?.max_slots ? (
+                  <span className="text-xs font-semibold text-neutral-500"> / {selectedTournament.max_slots}</span>
+                ) : null}
+              </p>
+            </div>
+            <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-[#2563eb] sm:grid">
+              <Users size={16} />
             </span>
-            <p className="mt-1 truncate font-sans text-lg font-bold text-ink tabular-nums">
-              {registeredTeams.length}
-              {selectedTournament?.max_slots ? (
-                <span className="text-xs font-medium text-muted"> / {selectedTournament.max_slots}</span>
-              ) : null}
-            </p>
           </div>
-          <div className="min-w-0 border border-rule bg-surface p-3">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
-              <span className="sm:hidden">Season</span>
-              <span className="hidden sm:inline">Active season</span>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-[#f8f9fc] p-3.5">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-neutral-500">
+                <span className="sm:hidden">Season</span>
+                <span className="hidden sm:inline">Active season</span>
+              </span>
+              <p className="mt-0.5 truncate font-sans text-lg font-black text-[#d91c24] sm:text-xl">
+                {activeSeason?.name || (seasons.length > 0 ? seasons[0].name : 'Pending draw')}
+              </p>
+            </div>
+            <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-50 text-[#d91c24] sm:grid">
+              <Trophy size={16} />
             </span>
-            <p className="mt-1 truncate font-sans text-lg font-bold text-brand-red">
-              {activeSeason?.name || (seasons.length > 0 ? seasons[0].name : 'Pending draw')}
-            </p>
           </div>
-          <div className="min-w-0 border border-rule bg-surface p-3">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
-              <span className="sm:hidden">Played</span>
-              <span className="hidden sm:inline">Matches played</span>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-[#f8f9fc] p-3.5">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-neutral-500">
+                <span className="sm:hidden">Played</span>
+                <span className="hidden sm:inline">Matches played</span>
+              </span>
+              <p className="mt-0.5 truncate font-sans text-lg font-black text-ink tabular-nums sm:text-xl">
+                {leagueData?.results?.length || 0}
+              </p>
+            </div>
+            <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600 sm:grid">
+              <Swords size={16} />
             </span>
-            <p className="mt-1 truncate font-sans text-lg font-bold text-ink tabular-nums">
-              {leagueData?.results?.length || 0}
-            </p>
           </div>
-          <div className="min-w-0 border border-rule bg-surface p-3">
-            <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
-              <span className="sm:hidden">Tie-break</span>
-              <span className="hidden sm:inline">Tie-breaker rule</span>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-[#f8f9fc] p-3.5">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-neutral-500">
+                <span className="sm:hidden">Tie-break</span>
+                <span className="hidden sm:inline">Tie-breaker rule</span>
+              </span>
+              <p className="mt-1 truncate text-xs font-extrabold leading-snug text-ink">
+                PTS → fewer R. lost
+              </p>
+            </div>
+            <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 sm:grid">
+              <Shield size={16} />
             </span>
-            <p className="mt-1 truncate text-xs font-bold leading-snug text-ink">
-              PTS → fewer R. lost
-            </p>
           </div>
         </div>
       </div>
@@ -422,14 +455,18 @@ export function LiveTournamentSection({
       {/* 2. Season Selector if multiple seasons exist */}
       {seasons.length > 1 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-[0.1em] text-muted">Select season:</span>
+          <span className="text-xs font-extrabold uppercase tracking-[0.1em] text-neutral-500">Select season:</span>
           <div className="flex flex-wrap gap-2">
             {seasons.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setSelectedSeasonId(s.id)}
-                className={selectedSeasonId === s.id ? 'chip-active' : 'chip'}
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider transition-all ${
+                  selectedSeasonId === s.id
+                    ? 'bg-gradient-to-r from-[#b40e15] to-[#e01e26] text-white shadow-xs'
+                    : 'border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300'
+                }`}
               >
                 {s.name}
               </button>
@@ -440,12 +477,14 @@ export function LiveTournamentSection({
 
       {/* Playoff / Points Table View Selector */}
       {playoffData && (
-        <div className="flex border border-ink bg-paper p-1">
+        <div className="flex gap-1.5 rounded-xl border border-neutral-200 bg-neutral-100/90 p-1.5">
           <button
             type="button"
             onClick={() => setViewMode('standings')}
-            className={`flex-1 py-2.5 text-xs font-bold uppercase tracking-[0.1em] transition-colors ${
-              viewMode === 'standings' ? 'bg-ink text-paper' : 'text-muted hover:text-ink'
+            className={`flex-1 cursor-pointer rounded-lg py-2.5 text-xs font-extrabold uppercase tracking-[0.1em] transition-all ${
+              viewMode === 'standings'
+                ? 'bg-white text-ink shadow-xs'
+                : 'text-neutral-500 hover:text-ink'
             }`}
           >
             Points table &amp; results
@@ -453,15 +492,15 @@ export function LiveTournamentSection({
           <button
             type="button"
             onClick={() => setViewMode('playoffs')}
-            className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-xs font-bold uppercase tracking-[0.1em] transition-colors ${
+            className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-extrabold uppercase tracking-[0.1em] transition-all ${
               viewMode === 'playoffs'
-                ? 'bg-cobalt text-paper'
-                : 'text-muted hover:text-ink'
+                ? 'bg-[#2563eb] text-white shadow-xs'
+                : 'text-neutral-500 hover:text-ink'
             }`}
           >
             <Trophy size={13} /> IPL Playoffs ({isTop10Bracket(playoffData) ? 'Top 10' : 'Top 6'})
             {playoffData.champion && (
-              <span className="border border-paper/40 bg-brand-red px-1.5 py-0.5 text-[10px] font-bold uppercase text-paper">
+              <span className="rounded-full bg-[#ed1c24] px-2 py-0.5 text-[10px] font-black uppercase text-white">
                 Won
               </span>
             )}
@@ -491,169 +530,122 @@ export function LiveTournamentSection({
             </div>
 
             {standings.length > 0 ? (
-              <div>
-                {/* Desktop / Tablet Full Table */}
-                <div className="hidden overflow-x-auto border border-ink bg-paper md:block">
-                  <table className="data-table min-w-[720px]">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Team name</th>
-                        <th className="text-center">P</th>
-                        <th className="text-center">W</th>
-                        <th className="text-center">L</th>
-                        <th
-                          className="text-center text-brand-red"
-                          title="Total Rounds Lost (Tie-breaker: team with fewer lost rounds ranks higher)"
-                        >
-                          R. LOST
-                        </th>
-                        <th className="text-center">DIFF</th>
-                        <th className="text-center">PTS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {standings.map((row) => {
-                        const isEliminated = Boolean(row.isEliminated)
-                        const isUserTeam =
-                          userRegistration &&
-                          (userRegistration.team_name === row.teamName ||
-                            userRegistration.captain_name === row.teamName)
+              <div className="space-y-1.5">
+                {standings.map((row) => {
+                  const isEliminated = Boolean(row.isEliminated)
+                  const isUserTeam =
+                    userRegistration &&
+                    (userRegistration.team_name === row.teamName ||
+                      userRegistration.captain_name === row.teamName)
 
-                        return (
-                          <tr
-                            key={row.teamId}
-                            className={
-                              isEliminated
-                                ? 'border-l-4 border-l-brand-red bg-red-50/90'
-                                : isUserTeam
-                                  ? 'border-l-4 border-l-brand-red bg-surface'
-                                  : row.rank === 1
-                                    ? 'bg-surface'
-                                    : ''
-                            }
+                  const cardStyle = isEliminated
+                    ? 'border-red-300 bg-gradient-to-r from-red-50/90 via-white to-red-50/50 shadow-[0_1px_4px_rgba(237,28,36,0.08)]'
+                    : row.rank === 1
+                      ? 'border-amber-400/90 bg-gradient-to-r from-[#fff8dc] via-[#fffdf2] to-[#fff5cc] shadow-[0_2px_10px_rgba(245,158,11,0.12)]'
+                      : row.rank === 2
+                        ? 'border-slate-300 bg-gradient-to-r from-[#f1f5f9] via-[#f8fafc] to-[#eef2f6] shadow-[0_2px_8px_rgba(100,116,139,0.09)]'
+                        : row.rank === 3
+                          ? 'border-orange-300 bg-gradient-to-r from-[#fff3eb] via-[#fff9f5] to-[#ffede0] shadow-[0_2px_8px_rgba(234,88,12,0.09)]'
+                          : isUserTeam
+                            ? 'border-brand-red/70 bg-red-50/30 shadow-[0_1px_4px_rgba(237,28,36,0.08)]'
+                            : 'border-neutral-200 bg-white hover:border-neutral-300 shadow-[0_1px_3px_rgba(0,0,0,0.04)]'
+
+                  const initials = (row.teamName || 'SQ')
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((w) => w[0]?.toUpperCase() || '')
+                    .join('')
+
+                  const emblemPalette =
+                    row.rank === 1
+                      ? { stroke: '#d97706', fill: '#f59e0b', text: '#92400e' }
+                      : row.rank === 2
+                        ? { stroke: '#64748b', fill: '#94a3b8', text: '#334155' }
+                        : { stroke: '#c2410c', fill: '#ea580c', text: '#9a3412' }
+
+                  return (
+                    <div
+                      key={row.teamId}
+                      className={`relative flex flex-row items-center justify-between gap-2 overflow-hidden rounded-xl border px-2 py-1.5 transition-all sm:px-3.5 sm:py-2 ${cardStyle}`}
+                    >
+                      {!isEliminated && row.rank === 1 && (
+                        <Crown
+                          size={44}
+                          className="pointer-events-none absolute left-[52%] top-1/2 hidden -translate-y-1/2 text-amber-400/20 sm:block"
+                        />
+                      )}
+
+                      {/* Left: Rank Emblem + Team Avatar + Name & Qualification Badges */}
+                      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+                        {isEliminated ? (
+                          <span className="inline-flex h-6 min-w-[2.15rem] shrink-0 items-center justify-center rounded-md bg-brand-red px-1.5 font-sans text-[10px] font-black uppercase tracking-wider text-white sm:h-7 sm:min-w-[2.5rem]">
+                            ELIM
+                          </span>
+                        ) : row.rank >= 1 && row.rank <= 3 ? (
+                          <div
+                            className="relative flex h-7 w-9 shrink-0 items-center justify-center sm:h-8 sm:w-10"
+                            title={`Rank #${row.rank}`}
                           >
-                            <td>
-                              {isEliminated ? (
-                                <span className="inline-flex h-7 items-center justify-center bg-brand-red px-2 font-display text-[11px] tracking-wider text-paper">
-                                  ELIM
-                                </span>
-                              ) : (
-                                <span
-                                  className={`inline-flex h-7 w-7 items-center justify-center font-display text-xs tracking-wider ${
-                                    row.rank === 1
-                                      ? 'bg-brand-red text-paper'
-                                      : row.rank === 2
-                                        ? 'bg-cobalt text-paper'
-                                        : row.rank === 3
-                                          ? 'bg-ink text-paper'
-                                          : 'border border-rule bg-surface text-ink'
-                                  }`}
-                                >
-                                  {String(row.rank).padStart(2, '0')}
-                                </span>
+                            <svg viewBox="0 0 44 36" className="h-full w-full" aria-hidden="true">
+                              {row.rank === 1 && (
+                                <path
+                                  d="M16 7 L19 3 L22 6.5 L25 3 L28 7 L27 9.5 H17 Z"
+                                  fill={emblemPalette.fill}
+                                />
                               )}
-                            </td>
-                            <td>
-                              <div className="flex items-center gap-2.5">
-                                <span
-                                  className={`max-w-[260px] truncate text-sm font-bold ${
-                                    isEliminated
-                                      ? 'text-brand-red line-through'
-                                      : isUserTeam
-                                        ? 'text-brand-red'
-                                        : 'text-ink'
-                                  }`}
-                                >
-                                  {row.teamName}
-                                </span>
-                                {isEliminated && (
-                                  <span className="shrink-0 bg-brand-red px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-paper">
-                                    Eliminated
-                                  </span>
-                                )}
-                                {!isEliminated && row.rank > 0 && row.rank <= 2 && (
-                                  <span className="shrink-0 border border-ink bg-[#FFF8DC] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#8C6900]">
-                                    Top 2 • QF
-                                  </span>
-                                )}
-                                {!isEliminated && row.rank > 2 && row.rank <= 6 && (
-                                  <span className="shrink-0 bg-ink px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-paper">
-                                    Direct QF
-                                  </span>
-                                )}
-                                {!isEliminated && row.rank > 6 && row.rank <= 10 && (
-                                  <span className="shrink-0 border border-ink bg-surface px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-ink">
-                                    Prelim
-                                  </span>
-                                )}
-                                {isUserTeam && (
-                                  <span className="badge badge-brand">Your squad</span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="text-center font-medium text-muted tabular-nums">{row.played}</td>
-                            <td className="text-center font-bold text-ink tabular-nums">{row.wins}</td>
-                            <td className="text-center font-medium text-muted tabular-nums">{row.losses}</td>
-                            <td className="text-center font-mono font-bold text-brand-red tabular-nums">
-                              {row.roundsLost}
-                            </td>
-                            <td className="text-center font-medium text-ink tabular-nums">
-                              {row.diff > 0 ? `+${row.diff}` : row.diff}
-                            </td>
-                            <td
-                              className={`text-center font-sans text-base font-bold tabular-nums ${
-                                isEliminated ? 'text-brand-red line-through' : 'text-cobalt'
-                              }`}
-                            >
-                              {row.points}
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Mobile Zero-Scroll Card View */}
-                <div className="block space-y-2 md:hidden">
-                  {standings.map((row) => {
-                    const isEliminated = Boolean(row.isEliminated)
-                    const isUserTeam =
-                      userRegistration &&
-                      (userRegistration.team_name === row.teamName ||
-                        userRegistration.captain_name === row.teamName)
-
-                    return (
-                      <div
-                        key={row.teamId}
-                        className={`border p-3 ${
-                          isEliminated
-                            ? 'border-2 border-brand-red bg-red-50'
-                            : isUserTeam
-                              ? 'border-ink border-l-4 border-l-brand-red bg-surface'
-                              : row.rank === 1
-                                ? 'border-ink bg-surface'
-                                : 'border-rule bg-paper'
-                        }`}
-                      >
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2">
-                            {isEliminated ? (
-                              <span className="inline-flex h-6 shrink-0 items-center justify-center bg-brand-red px-1.5 font-display text-[10px] tracking-wider text-paper">
-                                ELIM
-                              </span>
-                            ) : (
-                              <span
-                                className={`inline-flex h-6 w-6 shrink-0 items-center justify-center font-display text-xs ${
-                                  row.rank === 1 ? 'bg-brand-red text-paper' : 'border border-ink bg-paper text-ink'
-                                }`}
-                              >
-                                {String(row.rank).padStart(2, '0')}
-                              </span>
-                            )}
+                              <path
+                                d="M12 29 C6 25, 4 17, 7 10 C8 14, 9 16, 11 18 C8 19, 8 23, 12 29 Z"
+                                fill="none"
+                                stroke={emblemPalette.stroke}
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M15 31 C10 29, 7 25, 6 20 M11 26 C8 24, 6 21, 6 17 M11 20 C8 18, 7 15, 8 12"
+                                fill="none"
+                                stroke={emblemPalette.fill}
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M32 29 C38 25, 40 17, 37 10 C36 14, 35 16, 33 18 C36 19, 36 23, 32 29 Z"
+                                fill="none"
+                                stroke={emblemPalette.stroke}
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                              <path
+                                d="M29 31 C34 29, 37 25, 38 20 M33 26 C36 24, 38 21, 38 17 M33 20 C36 18, 37 15, 36 12"
+                                fill="none"
+                                stroke={emblemPalette.fill}
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                              />
+                            </svg>
                             <span
-                              className={`truncate text-xs font-bold ${
+                              className="absolute inset-0 flex items-center justify-center pt-1 font-sans text-xs font-black tracking-tight sm:text-sm"
+                              style={{ color: emblemPalette.text }}
+                            >
+                              #{row.rank}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="inline-flex h-6 min-w-[2.15rem] shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 px-1.5 font-sans text-[11px] font-extrabold tracking-tight text-ink sm:h-7 sm:min-w-[2.5rem] sm:text-xs">
+                            #{row.rank}
+                          </span>
+                        )}
+
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-neutral-200 bg-[#cc182b] font-sans text-[11px] font-bold tracking-wide text-white shadow-xs sm:h-9 sm:w-9 sm:text-xs">
+                          {initials}
+                        </span>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5">
+                            <h3
+                              className={`min-w-0 truncate text-xs font-extrabold leading-tight sm:text-[13px] ${
                                 isEliminated
                                   ? 'text-brand-red line-through'
                                   : isUserTeam
@@ -662,55 +654,101 @@ export function LiveTournamentSection({
                               }`}
                             >
                               {row.teamName}
-                            </span>
+                            </h3>
                             {isEliminated && (
-                              <span className="shrink-0 bg-brand-red px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-paper">
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-transparent bg-[#e11d48] px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap text-white sm:px-2.5 sm:py-[3px] sm:text-[10px]">
                                 Eliminated
                               </span>
                             )}
-                            {isUserTeam && <span className="badge badge-brand shrink-0">You</span>}
+                            {!isEliminated && row.rank > 0 && row.rank <= 2 && (
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-transparent bg-[#e11d48] px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap text-white sm:px-2.5 sm:py-[3px] sm:text-[10px]">
+                                Top 2 • QF
+                              </span>
+                            )}
+                            {!isEliminated && row.rank > 2 && row.rank <= 6 && (
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-transparent bg-[#2563eb] px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap text-white sm:px-2.5 sm:py-[3px] sm:text-[10px]">
+                                Direct QF
+                              </span>
+                            )}
+                            {!isEliminated && row.rank > 6 && row.rank <= 10 && (
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-neutral-400/70 bg-neutral-100 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap text-neutral-900 sm:px-2.5 sm:py-[3px] sm:text-[10px]">
+                                Prelim
+                              </span>
+                            )}
+                            {isUserTeam && (
+                              <span className="inline-flex shrink-0 items-center rounded-full border border-brand-red/40 bg-red-50 px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap text-brand-red sm:px-2.5 sm:py-[3px] sm:text-[10px]">
+                                Your Squad
+                              </span>
+                            )}
                           </div>
-                          <span
-                            className={`shrink-0 tabular-nums ${
-                              isEliminated ? 'badge border-brand-red bg-brand-red text-paper' : 'badge badge-cobalt'
-                            }`}
-                          >
-                            {isEliminated ? 'OUT' : `${row.points} PTS`}
-                          </span>
-                        </div>
-
-                        <div
-                          className={`grid grid-cols-4 gap-1 border p-2 text-center text-[11px] ${
-                            isEliminated ? 'border-brand-red/30 bg-white/70' : 'border-rule bg-surface'
-                          }`}
-                        >
-                          <div>
-                            <span className="block text-[9px] font-bold uppercase text-muted">M</span>
-                            <span className="text-xs font-bold text-ink tabular-nums">{row.played}</span>
-                          </div>
-                          <div>
-                            <span className="block text-[9px] font-bold uppercase text-muted">W-L</span>
-                            <span className="text-xs font-bold text-ink tabular-nums">{row.wins}-{row.losses}</span>
-                          </div>
-                          <div>
-                            <span className="block text-[9px] font-bold uppercase text-brand-red" title="Rounds Lost Tie-breaker">
-                              R.LOST
-                            </span>
-                            <span className="font-mono text-xs font-bold text-brand-red tabular-nums">
-                              {row.roundsLost}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="block text-[9px] font-bold uppercase text-muted">DIFF</span>
-                            <span className="text-xs font-bold text-ink tabular-nums">
-                              {row.diff > 0 ? `+${row.diff}` : row.diff}
-                            </span>
-                          </div>
+                          <p className="mt-0.5 truncate text-[10px] leading-tight text-neutral-500 sm:text-[11px]">
+                            <span className="hidden sm:inline">{row.played} {row.played === 1 ? 'match' : 'matches'} · </span>
+                            {row.wins}W – {row.losses}L
+                            <span className="sm:hidden"> · {row.roundsLost} RL</span>
+                          </p>
                         </div>
                       </div>
-                    )
-                  })}
-                </div>
+
+                      {/* Right: Match Stats & Points Columns (Exact Guild Members Proportions) */}
+                      <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-3">
+                        <div className="hidden border-l border-neutral-200 pl-3 text-right sm:block sm:pl-3.5">
+                          <p className="text-xs font-extrabold leading-tight text-ink tabular-nums">
+                            {row.played}
+                          </p>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500">
+                            P
+                          </p>
+                        </div>
+
+                        <div className="hidden border-l border-neutral-200 pl-3 text-right sm:block sm:pl-3.5">
+                          <p className="text-xs font-extrabold leading-tight text-ink tabular-nums">
+                            {row.wins}-{row.losses}
+                          </p>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500">
+                            W-L
+                          </p>
+                        </div>
+
+                        <div className="hidden border-l border-neutral-200 pl-3 text-right sm:block sm:pl-3.5">
+                          <p className="font-mono text-xs font-extrabold leading-tight text-[#e11d48] tabular-nums">
+                            {row.roundsLost}
+                          </p>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500">
+                            R. Lost
+                          </p>
+                        </div>
+
+                        <div className="hidden border-l border-neutral-200 pl-3 text-right sm:block sm:pl-3.5">
+                          <p className="text-xs font-extrabold leading-tight text-ink tabular-nums">
+                            {row.diff > 0 ? `+${row.diff}` : row.diff}
+                          </p>
+                          <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500">
+                            Diff
+                          </p>
+                        </div>
+
+                        <div className="border-neutral-200 text-right sm:min-w-[4.5rem] sm:border-l sm:pl-3.5">
+                          <p
+                            className={`flex items-center justify-end gap-1 text-xs font-extrabold leading-tight tabular-nums ${
+                              isEliminated ? 'text-brand-red line-through' : 'text-ink'
+                            }`}
+                          >
+                            {!isEliminated && (
+                              <span className="hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-600 sm:inline-flex">
+                                <Star size={9} className="fill-current" />
+                              </span>
+                            )}
+                            {isEliminated ? 'OUT' : row.points}
+                            <span className="ml-0.5 text-[9px] font-semibold text-neutral-500 sm:hidden">PTS</span>
+                          </p>
+                          <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500 sm:block">
+                            Points
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             ) : selectedTournament?.status !== 'completed' && registeredTeams.length > 0 ? (
               <div className="space-y-3">

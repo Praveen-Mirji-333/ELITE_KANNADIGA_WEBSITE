@@ -3378,16 +3378,6 @@ const DEFAULT_FALLBACK_GUILD: Guild = {
   created_at: '2026-01-01T00:00:00Z',
 }
 
-const GUILD_LEADER_VIDEOS_KEY = 'guild_leader_videos'
-
-type GuildLeaderVideoMap = Record<
-  string,
-  {
-    video_url: string
-    updated_at?: string
-  }
->
-
 export async function fetchAllGuilds(): Promise<Guild[]> {
   try {
     const { data: dbGuilds } = await supabase
@@ -3398,9 +3388,6 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
 
     const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
     const safeCustom = Array.isArray(customGuilds) ? customGuilds : []
-    const rawVideos = await fetchSiteSettingJson<GuildLeaderVideoMap>(GUILD_LEADER_VIDEOS_KEY, {})
-    const leaderVideos: GuildLeaderVideoMap =
-      rawVideos && typeof rawVideos === 'object' && !Array.isArray(rawVideos) ? rawVideos : {}
 
     const guildMap = new Map<string, Guild>()
 
@@ -3409,7 +3396,6 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
       for (const g of dbGuilds) {
         guildMap.set(g.id, {
           ...g,
-          leader_video_url: leaderVideos[g.id]?.video_url || g.leader_video_url || '',
           glory_points: g.glory_points || 0,
           member_count: 0,
           total_kills: 0,
@@ -3422,7 +3408,6 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
       if (cg && cg.id && !guildMap.has(cg.id)) {
         guildMap.set(cg.id, {
           ...cg,
-          leader_video_url: leaderVideos[cg.id]?.video_url || cg.leader_video_url || '',
           glory_points: cg.glory_points || 0,
           member_count: 0,
           total_kills: 0,
@@ -3434,7 +3419,6 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
     if (guildMap.size === 0) {
       guildMap.set(DEFAULT_FALLBACK_GUILD.id, {
         ...DEFAULT_FALLBACK_GUILD,
-        leader_video_url: leaderVideos[DEFAULT_FALLBACK_GUILD.id]?.video_url || '',
       })
     }
 
@@ -3624,106 +3608,6 @@ export async function updateGuild(
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message || 'Failed to update guild.' }
-  }
-}
-
-export async function saveGuildLeaderVideo(
-  guildId: string,
-  videoUrl: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    const cleanUrl = videoUrl.trim()
-    const rawVideos = await fetchSiteSettingJson<GuildLeaderVideoMap>(GUILD_LEADER_VIDEOS_KEY, {})
-    const nextMap: GuildLeaderVideoMap =
-      rawVideos && typeof rawVideos === 'object' && !Array.isArray(rawVideos) ? { ...rawVideos } : {}
-
-    if (cleanUrl) {
-      nextMap[guildId] = {
-        video_url: cleanUrl,
-        updated_at: new Date().toISOString(),
-      }
-    } else {
-      delete nextMap[guildId]
-    }
-
-    const res = await updateSiteSettingJson(GUILD_LEADER_VIDEOS_KEY, nextMap)
-    if (!res.success) {
-      return { success: false, error: res.error || 'Failed to save guild leader video.' }
-    }
-
-    // Also mirror into custom_guilds if present
-    const customGuilds = await fetchSiteSettingJson<Guild[]>('custom_guilds', [])
-    if (Array.isArray(customGuilds)) {
-      const idx = customGuilds.findIndex((g) => g.id === guildId)
-      if (idx !== -1) {
-        customGuilds[idx] = { ...customGuilds[idx], leader_video_url: cleanUrl }
-        await updateSiteSettingJson('custom_guilds', customGuilds)
-      }
-    }
-
-    return { success: true }
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to save guild leader video.' }
-  }
-}
-
-export async function uploadGuildLeaderVideo(
-  file: File,
-  guildId: string
-): Promise<{ success: boolean; url?: string; error?: string }> {
-  try {
-    const maxBytes = 50 * 1024 * 1024
-    if (file.size > maxBytes) {
-      return { success: false, error: 'Video file must be under 50MB.' }
-    }
-
-    const rawExt = file.name.split('.').pop()?.toLowerCase() || 'mp4'
-    const cleanExt = rawExt.replace(/[^a-z0-9]/g, '') || 'mp4'
-    const mimeType = file.type || (cleanExt === 'webm' ? 'video/webm' : cleanExt === 'mov' ? 'video/quicktime' : 'video/mp4')
-    const storagePath = `guild-videos/${guildId}_${Date.now()}.${cleanExt}`
-
-    // 1. Prefer Supabase Storage public buckets so uploaded videos persist across Vercel/devices
-    const candidateBuckets = ['videos', 'clips', 'media', 'uploads', 'avatars']
-    let lastStorageError = ''
-    for (const bucket of candidateBuckets) {
-      const { data, error } = await supabase.storage.from(bucket).upload(storagePath, file, {
-        contentType: mimeType,
-        cacheControl: '3600',
-        upsert: true,
-      })
-      if (!error && data) {
-        const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storagePath)
-        if (urlData?.publicUrl) {
-          return { success: true, url: urlData.publicUrl }
-        }
-      } else if (error?.message) {
-        lastStorageError = error.message
-      }
-    }
-
-    // 2. Fallback to local Next.js /api/upload endpoint
-    try {
-      const fd = new FormData()
-      fd.append('file', file)
-      fd.append('type', 'video')
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: fd,
-      })
-      const json = await res.json()
-      if (res.ok && json.success && json.url) {
-        return { success: true, url: json.url }
-      }
-    } catch {
-      // Ignore if /api/upload cannot write (e.g. serverless read-only fs)
-    }
-
-    return {
-      success: false,
-      error: lastStorageError || 'Could not upload video file to storage. Check bucket policies or paste a direct MP4 URL below.',
-    }
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Failed to upload guild leader video.' }
   }
 }
 

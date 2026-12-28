@@ -526,6 +526,7 @@ iframe {
 }
 
 @media (min-width: 640px) {
+
   .btn,
   .btn-primary,
   .btn-secondary,
@@ -856,13 +857,33 @@ iframe {
   transition: border-color 180ms var(--ease-editorial);
 }
 
-.field.pl-8 { padding-left: 34px; }
-.field.pl-9 { padding-left: 38px; }
-.field.pl-10 { padding-left: 42px; }
-.field.pl-11 { padding-left: 44px; }
-.field.pr-8 { padding-right: 34px; }
-.field.pr-9 { padding-right: 38px; }
-.field.pr-10 { padding-right: 42px; }
+.field.pl-8 {
+  padding-left: 34px;
+}
+
+.field.pl-9 {
+  padding-left: 38px;
+}
+
+.field.pl-10 {
+  padding-left: 42px;
+}
+
+.field.pl-11 {
+  padding-left: 44px;
+}
+
+.field.pr-8 {
+  padding-right: 34px;
+}
+
+.field.pr-9 {
+  padding-right: 38px;
+}
+
+.field.pr-10 {
+  padding-right: 42px;
+}
 
 .field::placeholder {
   color: var(--color-placeholder);
@@ -995,4 +1016,270 @@ select.field {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+/* ============================================================
+   ADMIN COMMAND CENTER — CLEAN LIGHT SAAS THEME
+   ============================================================ */
+
+.admin-dashboard-root {
+  color-scheme: light;
+  --color-paper: #ffffff;
+  --color-ink: #0f172a;
+  --color-surface: #f8fafc;
+  --color-muted: #64748b;
+  --color-rule: #e2e8f0;
+  --color-rule-box: #e2e8f0;
+  --color-input-border: #cbd5e1;
+  --color-placeholder: #94a3b8;
+  --color-background: #f4f6fa;
+  --color-foreground: #0f172a;
+}
+
+.admin-dashboard-root .border-ink {
+  border-color: #cbd5e1;
+}
+
+.admin-dashboard-root .border-rule {
+  border-color: #e2e8f0;
+}
+
+.admin-dashboard-root .btn-primary,
+.admin-dashboard-root .btn-secondary,
+.admin-dashboard-root .btn-brand,
+.admin-dashboard-root .btn-cobalt,
+.admin-dashboard-root .btn-danger,
+.admin-dashboard-root .btn-ghost {
+  border-radius: 0.5rem;
+}
+
+.admin-dashboard-root .btn-primary {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-primary:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-secondary {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .btn-secondary:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .btn-brand {
+  border-color: #ed1c24;
+  background: #ed1c24;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-brand:hover {
+  background: #c8141b;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-cobalt {
+  border-color: #2b59ff;
+  background: #2b59ff;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-cobalt:hover {
+  background: #1e46d8;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-danger {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.admin-dashboard-root .btn-danger:hover {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .badge {
+  border-radius: 9999px;
+}
+
+.admin-dashboard-root .field {
+  border-radius: 0.5rem;
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .field:focus {
+  border-color: #2b59ff;
+  outline: 2px solid rgba(43, 89, 255, 0.2);
+}
+
+.admin-dashboard-root .data-table thead th {
+  border-top-color: #e2e8f0;
+  border-bottom-color: #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.admin-dashboard-root .data-table tbody td {
+  border-bottom-color: #f1f5f9;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .data-table tbody tr:hover td {
+  background: #f8fafc;
+}
+
+.admin-dashboard-root .modal-panel {
+  border-radius: 1rem;
+  border-color: #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+
+/* ============================================================
+   ADMIN COMMAND CENTER — CLEAN LIGHT SAAS THEME
+   ============================================================ */
+
+.admin-dashboard-root {
+  color-scheme: light;
+  --color-paper: #ffffff;
+  --color-ink: #0f172a;
+  --color-surface: #f8fafc;
+  --color-muted: #64748b;
+  --color-rule: #e2e8f0;
+  --color-rule-box: #e2e8f0;
+  --color-input-border: #cbd5e1;
+  --color-placeholder: #94a3b8;
+  --color-background: #f4f6fa;
+  --color-foreground: #0f172a;
+}
+
+.admin-dashboard-root .border-ink {
+  border-color: #cbd5e1;
+}
+
+.admin-dashboard-root .border-rule {
+  border-color: #e2e8f0;
+}
+
+.admin-dashboard-root .btn-primary,
+.admin-dashboard-root .btn-secondary,
+.admin-dashboard-root .btn-brand,
+.admin-dashboard-root .btn-cobalt,
+.admin-dashboard-root .btn-danger,
+.admin-dashboard-root .btn-ghost {
+  border-radius: 0.5rem;
+}
+
+.admin-dashboard-root .btn-primary {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-primary:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-secondary {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .btn-secondary:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .btn-brand {
+  border-color: #ed1c24;
+  background: #ed1c24;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-brand:hover {
+  background: #c8141b;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-cobalt {
+  border-color: #2b59ff;
+  background: #2b59ff;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-cobalt:hover {
+  background: #1e46d8;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .btn-danger {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.admin-dashboard-root .btn-danger:hover {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.admin-dashboard-root .badge {
+  border-radius: 9999px;
+}
+
+.admin-dashboard-root .field {
+  border-radius: 0.5rem;
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .field:focus {
+  border-color: #2b59ff;
+  outline: 2px solid rgba(43, 89, 255, 0.2);
+}
+
+.admin-dashboard-root .data-table thead th {
+  border-top-color: #e2e8f0;
+  border-bottom-color: #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.admin-dashboard-root .data-table tbody td {
+  border-bottom-color: #f1f5f9;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.admin-dashboard-root .data-table tbody tr:hover td {
+  background: #f8fafc;
+}
+
+.admin-dashboard-root .modal-panel {
+  border-radius: 1rem;
+  border-color: #e2e8f0;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
 }

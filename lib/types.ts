@@ -242,7 +242,6 @@ export interface Guild {
   logo_url?: string
   banner_url?: string
   leader_id?: string
-  leader_video_url?: string
   glory_points: number
   member_count?: number
   total_kills?: number
