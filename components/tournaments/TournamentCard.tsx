@@ -28,6 +28,7 @@ interface TournamentCardProps {
   onOpenResults: (tournament: Tournament) => void
   onOpenMyTeam: (tournament: Tournament, registration: TournamentRegistration | null) => void
   onRegister: (tournament: Tournament) => void
+  compact?: boolean
 }
 
 type CardTheme = 'clash' | 'br' | 'guild' | 'trophy'
@@ -150,6 +151,7 @@ export function TournamentCard({
   onOpenResults,
   onOpenMyTeam,
   onRegister,
+  compact = false,
 }: TournamentCardProps) {
   const isCompleted = t.status === 'completed'
   const isLive = t.status === 'live'
@@ -181,49 +183,65 @@ export function TournamentCard({
 
   return (
     <article
-      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border-2 bg-paper transition-all duration-200 hover:-translate-y-0.5 ${frameBorderClass}`}
+      className={`group relative flex h-full flex-col justify-between overflow-hidden border-2 bg-paper transition-all duration-200 hover:-translate-y-0.5 ${
+        compact ? 'rounded-2xl sm:rounded-3xl' : 'rounded-2xl'
+      } ${frameBorderClass}`}
     >
       <div>
         {/* Top Meta Bar */}
-        <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2">
+        <div
+          className={`flex items-center justify-between gap-1 ${
+            compact ? 'px-2 py-1.5 sm:px-3.5 sm:py-2' : 'gap-2 px-4 py-3 sm:px-5'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
             {isCompleted ? (
               <span
-                className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-brand-red text-paper"
+                className="grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full bg-brand-red text-paper sm:h-4 sm:w-4"
                 aria-hidden="true"
               >
-                <Check size={10} strokeWidth={3} />
+                <Check size={9} strokeWidth={3} />
               </span>
             ) : isLive ? (
-              <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+              <span className="relative flex h-2 w-2 shrink-0 sm:h-2.5 sm:w-2.5" aria-hidden="true">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cobalt opacity-75" />
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cobalt" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-cobalt sm:h-2.5 sm:w-2.5" />
               </span>
             ) : isRegistrationClosed ? (
-              <Lock size={13} className="shrink-0 text-muted" aria-hidden="true" />
+              <Lock size={compact ? 10 : 13} className="shrink-0 text-muted" aria-hidden="true" />
             ) : (
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand-red" aria-hidden="true" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-brand-red sm:h-2.5 sm:w-2.5" aria-hidden="true" />
             )}
 
-            <span className="truncate text-[11px] font-extrabold uppercase tracking-[0.06em] text-ink">
+            <span
+              className={`truncate font-extrabold uppercase tracking-[0.06em] text-ink ${
+                compact ? 'text-[7px] xs:text-[8px] sm:text-[10px]' : 'text-[11px]'
+              }`}
+            >
               {statusLabel}
             </span>
-            <span className="text-[11px] font-bold text-muted/60" aria-hidden="true">
-              ·
-            </span>
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-ink">
-              {t.entry_type}
-            </span>
+            {!compact && (
+              <>
+                <span className="text-[11px] font-bold text-muted/60" aria-hidden="true">
+                  ·
+                </span>
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-ink">
+                  {t.entry_type}
+                </span>
+              </>
+            )}
           </div>
 
           <button
             type="button"
             onClick={() => onOpenRules(t)}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-[#FDF5F5] hover:text-brand-red"
+            className={`inline-flex shrink-0 items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-[#FDF5F5] hover:text-brand-red ${
+              compact ? 'h-5 w-5 sm:h-6 sm:w-6' : 'h-7 w-7'
+            }`}
             title="View tournament rules"
             aria-label="View tournament rules"
           >
-            <MoreHorizontal size={18} />
+            <MoreHorizontal size={compact ? 13 : 18} />
           </button>
         </div>
 
@@ -240,52 +258,62 @@ export function TournamentCard({
           )}
 
           {/* Bottom-left map tag */}
-          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-md bg-ink/85 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-paper backdrop-blur-sm">
+          <span
+            className={`absolute inline-flex items-center gap-1 rounded-full bg-ink/85 font-bold uppercase tracking-[0.08em] text-paper backdrop-blur-sm ${
+              compact
+                ? 'bottom-1 left-1 px-1.5 py-0.5 text-[6px] sm:bottom-2 sm:left-2 sm:px-2.5 sm:py-0.5 sm:text-[9px]'
+                : 'bottom-2.5 left-2.5 rounded-md px-2.5 py-1 text-[10px]'
+            }`}
+          >
             {theme === 'clash' ? (
-              <Swords size={11} className="text-brand-red" aria-hidden="true" />
+              <Swords size={compact ? 8 : 11} className="text-brand-red" aria-hidden="true" />
             ) : theme === 'br' ? (
-              <Crosshair size={11} className="text-brand-red" aria-hidden="true" />
+              <Crosshair size={compact ? 8 : 11} className="text-brand-red" aria-hidden="true" />
             ) : theme === 'guild' ? (
-              <Shield size={11} className="text-brand-red" aria-hidden="true" />
+              <Shield size={compact ? 8 : 11} className="text-brand-red" aria-hidden="true" />
             ) : (
-              <Trophy size={11} className="text-brand-red" aria-hidden="true" />
+              <Trophy size={compact ? 8 : 11} className="text-brand-red" aria-hidden="true" />
             )}
             <span>{t.map || 'BERMUDA'}</span>
           </span>
         </div>
 
         {/* 3-Column Telemetry Strip (CLOSES | STARTS | SLOTS) */}
-        <div className="grid grid-cols-3 divide-x divide-[#E5DADF] border-b border-[#E5DADF] bg-paper">
-          <div className="px-3 py-3 sm:px-3.5">
-            <p className="flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-muted sm:text-[10px]">
-              <CalendarCheck2 size={12} className="shrink-0 text-brand-red" aria-hidden="true" />
+        <div
+          className={`divide-x divide-[#E5DADF] border-b border-[#E5DADF] bg-paper ${
+            compact ? 'hidden sm:grid sm:grid-cols-3' : 'grid grid-cols-3'
+          }`}
+        >
+          <div className={compact ? 'px-2 py-2' : 'px-3 py-3 sm:px-3.5'}>
+            <p className="flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-muted">
+              <CalendarCheck2 size={compact ? 10 : 12} className="shrink-0 text-brand-red" aria-hidden="true" />
               <span>Closes</span>
             </p>
-            <p className="mt-1 truncate text-[11px] font-extrabold text-ink sm:text-xs">
+            <p className={`mt-0.5 truncate font-extrabold text-ink ${compact ? 'text-[10px]' : 'mt-1 text-[11px] sm:text-xs'}`}>
               {formatDateTime(t.registration_end)}
             </p>
           </div>
 
-          <div className="px-3 py-3 sm:px-3.5">
-            <p className="flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-muted sm:text-[10px]">
-              <Calendar size={12} className="shrink-0 text-brand-red" aria-hidden="true" />
+          <div className={compact ? 'px-2 py-2' : 'px-3 py-3 sm:px-3.5'}>
+            <p className="flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-muted">
+              <Calendar size={compact ? 10 : 12} className="shrink-0 text-brand-red" aria-hidden="true" />
               <span>Starts</span>
             </p>
-            <p className="mt-1 truncate text-[11px] font-extrabold text-ink sm:text-xs">
+            <p className={`mt-0.5 truncate font-extrabold text-ink ${compact ? 'text-[10px]' : 'mt-1 text-[11px] sm:text-xs'}`}>
               {formatDateTime(t.tournament_start)}
             </p>
           </div>
 
-          <div className="px-3 py-3 sm:px-3.5">
-            <p className="flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-muted sm:text-[10px]">
-              <Users size={12} className="shrink-0 text-brand-red" aria-hidden="true" />
+          <div className={compact ? 'px-2 py-2' : 'px-3 py-3 sm:px-3.5'}>
+            <p className="flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-[0.08em] text-muted">
+              <Users size={compact ? 10 : 12} className="shrink-0 text-brand-red" aria-hidden="true" />
               <span>Slots</span>
             </p>
-            <p className="mt-1 truncate text-[11px] font-extrabold text-ink tabular-nums sm:text-xs">
+            <p className={`mt-0.5 truncate font-extrabold text-ink tabular-nums ${compact ? 'text-[10px]' : 'mt-1 text-[11px] sm:text-xs'}`}>
               {slotsFilled} / {t.max_slots}{' '}
-              <span className="font-semibold text-muted">({slotsPercent}%)</span>
+              {!compact && <span className="font-semibold text-muted">({slotsPercent}%)</span>}
             </p>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#EFE6E8]">
+            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#EFE6E8]">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${isLive ? 'bg-cobalt' : 'bg-brand-red'
                   }`}
@@ -297,7 +325,11 @@ export function TournamentCard({
       </div>
 
       {/* Lower Prize Showcase + CTA + Bottom Utility Row */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-paper via-[#FDF8F8] to-[#FAF2F2] px-4 pb-3.5 pt-4 sm:px-5 sm:pb-4">
+      <div
+        className={`relative overflow-hidden bg-gradient-to-b from-paper via-[#FDF8F8] to-[#FAF2F2] ${
+          compact ? 'px-2 pb-2 pt-2 sm:px-3.5 sm:pb-3 sm:pt-3' : 'px-4 pb-3.5 pt-4 sm:px-5 sm:pb-4'
+        }`}
+      >
         {/* Creative esports geometric facets, thin diagonal edge accents & faint crown watermark */}
         <svg
           aria-hidden="true"
@@ -343,9 +375,13 @@ export function TournamentCard({
 
         {/* Centered Title & Map */}
         <div className="relative z-10 text-center">
-          <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
+          <p
+            className={`truncate font-extrabold uppercase tracking-[0.08em] text-ink ${
+              compact ? 'text-[8px] xs:text-[9px] sm:text-[11px]' : 'text-[11px]'
+            }`}
+          >
             {t.title}
-            {t.map && (
+            {t.map && !compact && (
               <span className="ml-1.5 inline-flex items-center gap-0.5 text-cobalt">
                 · <MapPin size={10} aria-hidden="true" /> {t.map}
               </span>
@@ -354,84 +390,104 @@ export function TournamentCard({
         </div>
 
         {/* Centered Prize Pool with Diagonal Red Slashes */}
-        <div className="relative z-10 mt-2.5 text-center">
-          <p className="inline-flex items-center justify-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted">
-            <Trophy size={12} className="text-brand-red" aria-hidden="true" />
+        <div className={`relative z-10 text-center ${compact ? 'mt-1 sm:mt-2' : 'mt-2.5'}`}>
+          <p
+            className={`inline-flex items-center justify-center gap-1 font-extrabold uppercase tracking-[0.12em] text-muted ${
+              compact ? 'text-[6.5px] sm:text-[9px]' : 'text-[10px]'
+            }`}
+          >
+            <Trophy size={compact ? 9 : 12} className="text-brand-red" aria-hidden="true" />
             <span>Prize pool</span>
           </p>
 
-          <div className="mt-1 flex items-center justify-center gap-2.5">
-            <span className="flex gap-1" aria-hidden="true">
-              <span className="h-4 w-1 -skew-x-[22deg] bg-brand-red" />
-              <span className="h-4 w-1 -skew-x-[22deg] bg-brand-red" />
+          <div className="mt-0.5 flex items-center justify-center gap-1.5 sm:mt-1 sm:gap-2.5">
+            <span className="hidden gap-1 sm:flex" aria-hidden="true">
+              <span className="h-3.5 w-1 -skew-x-[22deg] bg-brand-red" />
+              <span className="h-3.5 w-1 -skew-x-[22deg] bg-brand-red" />
             </span>
             <p
-              className="max-w-[210px] truncate text-[22px] font-extrabold uppercase leading-none tracking-[-0.02em] text-ink sm:text-[24px]"
+              className={`max-w-[210px] truncate font-extrabold uppercase leading-none tracking-[-0.02em] text-ink ${
+                compact ? 'text-[11px] xs:text-xs sm:text-lg' : 'text-[22px] sm:text-[24px]'
+              }`}
               title={t.prize_pool}
             >
               {t.prize_pool}
             </p>
-            <span className="flex gap-1" aria-hidden="true">
-              <span className="h-4 w-1 -skew-x-[22deg] bg-brand-red" />
-              <span className="h-4 w-1 -skew-x-[22deg] bg-brand-red" />
+            <span className="hidden gap-1 sm:flex" aria-hidden="true">
+              <span className="h-3.5 w-1 -skew-x-[22deg] bg-brand-red" />
+              <span className="h-3.5 w-1 -skew-x-[22deg] bg-brand-red" />
             </span>
           </div>
         </div>
 
         {/* Primary Action CTA Button (role & registration-state aware) */}
-        <div className="relative z-10 mt-4 space-y-2">
+        <div className={`relative z-10 space-y-1.5 ${compact ? 'mt-2 sm:mt-3' : 'mt-4 space-y-2'}`}>
           {isCompleted ? (
             <button
               type="button"
               onClick={() => onOpenResults(t)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-brand-red/80 bg-ink px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(237,28,36,0.28)] transition-all duration-[180ms] hover:bg-brand-red"
+              className={`inline-flex w-full items-center justify-center gap-1.5 border border-brand-red/80 bg-ink font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(237,28,36,0.28)] transition-all duration-[180ms] hover:bg-brand-red ${
+                compact
+                  ? 'min-h-[26px] rounded-lg px-2 py-1 text-[7px] xs:text-[8px] sm:min-h-[36px] sm:rounded-xl sm:px-3 sm:text-[11px]'
+                  : 'min-h-[44px] rounded-xl px-4 py-2.5 text-xs'
+              }`}
             >
-              <Trophy size={15} />
-              <span>View results</span>
-              <ArrowRight
-                size={14}
-                className="transition-transform duration-[180ms] group-hover:translate-x-0.5"
-              />
+              <Trophy size={compact ? 10 : 15} />
+              <span>Results</span>
+              {!compact && <ArrowRight size={14} />}
             </button>
           ) : isRegistered ? (
             <button
               type="button"
               onClick={() => onOpenMyTeam(t, userRegistration || null)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-cobalt bg-cobalt px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(43,89,255,0.28)] transition-all duration-[180ms] hover:bg-ink"
+              className={`inline-flex w-full items-center justify-center gap-1.5 border border-cobalt bg-cobalt font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(43,89,255,0.28)] transition-all duration-[180ms] hover:bg-ink ${
+                compact
+                  ? 'min-h-[26px] rounded-lg px-2 py-1 text-[7px] xs:text-[8px] sm:min-h-[36px] sm:rounded-xl sm:px-3 sm:text-[11px]'
+                  : 'min-h-[44px] rounded-xl px-4 py-2.5 text-xs'
+              }`}
             >
-              <CheckCircle2 size={15} />
+              <CheckCircle2 size={compact ? 10 : 15} />
               <span>My team</span>
-              <ArrowRight size={14} />
+              {!compact && <ArrowRight size={14} />}
             </button>
           ) : isOpenForUser ? (
             <button
               type="button"
               onClick={() => onRegister(t)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-brand-red bg-brand-red px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(237,28,36,0.34)] transition-all duration-[180ms] hover:bg-ink"
+              className={`inline-flex w-full items-center justify-center gap-1.5 border border-brand-red bg-brand-red font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(237,28,36,0.34)] transition-all duration-[180ms] hover:bg-ink ${
+                compact
+                  ? 'min-h-[26px] rounded-lg px-2 py-1 text-[7px] xs:text-[8px] sm:min-h-[36px] sm:rounded-xl sm:px-3 sm:text-[11px]'
+                  : 'min-h-[44px] rounded-xl px-4 py-2.5 text-xs'
+              }`}
             >
-              <span>Register now</span>
-              <ArrowRight
-                size={14}
-                className="transition-transform duration-[180ms] group-hover:translate-x-0.5"
-              />
+              <span>{compact ? 'Register' : 'Register now'}</span>
+              <ArrowRight size={compact ? 10 : 14} />
             </button>
           ) : isAdmin ? (
             <button
               type="button"
               onClick={() => onRegister(t)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-brand-red/80 bg-ink px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(237,28,36,0.24)] transition-all duration-[180ms] hover:bg-brand-red"
+              className={`inline-flex w-full items-center justify-center gap-1.5 border border-brand-red/80 bg-ink font-extrabold uppercase tracking-[0.08em] text-paper shadow-[0_4px_16px_rgba(237,28,36,0.24)] transition-all duration-[180ms] hover:bg-brand-red ${
+                compact
+                  ? 'min-h-[26px] rounded-lg px-2 py-1 text-[7px] xs:text-[8px] sm:min-h-[36px] sm:rounded-xl sm:px-3 sm:text-[11px]'
+                  : 'min-h-[44px] rounded-xl px-4 py-2.5 text-xs'
+              }`}
             >
-              <span>Admin register</span>
-              <ArrowRight size={14} />
+              <span>{compact ? 'Register' : 'Admin register'}</span>
+              <ArrowRight size={compact ? 10 : 14} />
             </button>
           ) : (
             <button
               type="button"
               disabled
-              className="inline-flex min-h-[44px] w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#D8CFD1] bg-[#EFE9EA] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.08em] text-muted"
+              className={`inline-flex w-full cursor-not-allowed items-center justify-center gap-1 border border-[#D8CFD1] bg-[#EFE9EA] font-extrabold uppercase tracking-[0.08em] text-muted ${
+                compact
+                  ? 'min-h-[26px] rounded-lg px-1.5 py-1 text-[7px] xs:text-[8px] sm:min-h-[36px] sm:rounded-xl sm:px-3 sm:text-[11px]'
+                  : 'min-h-[44px] rounded-xl px-4 py-2.5 text-xs'
+              }`}
             >
-              <Lock size={14} />
-              <span>{isLive ? 'Match in progress' : 'Registration closed'}</span>
+              <Lock size={compact ? 9 : 14} />
+              <span>{isLive ? 'Live' : compact ? 'Closed' : 'Registration closed'}</span>
             </button>
           )}
 
@@ -439,23 +495,32 @@ export function TournamentCard({
             <button
               type="button"
               onClick={() => onOpenResults(t)}
-              className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg border border-ink/20 bg-paper px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
+              className={`inline-flex w-full items-center justify-center gap-1 border border-ink/20 bg-paper font-extrabold uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper ${
+                compact
+                  ? 'min-h-[22px] rounded-lg px-2 py-0.5 text-[7px] sm:min-h-[30px] sm:rounded-xl sm:px-3 sm:text-[10px]'
+                  : 'min-h-[36px] rounded-lg px-3 py-1.5 text-[11px]'
+              }`}
             >
-              <Trophy size={13} className="text-brand-red" />
-              <span>View results</span>
+              <Trophy size={compact ? 9 : 13} className="text-brand-red" />
+              <span>{compact ? 'Results' : 'View results'}</span>
             </button>
           )}
         </div>
 
         {/* Bottom 2-Column Utility Row (RULES | + ADD TEAM / MY TEAM) */}
-        <div className="relative z-10 mt-3.5 grid grid-cols-2 divide-x divide-[#E5DADF] border-t border-[#E5DADF] pt-3">
+        <div
+          className={`relative z-10 grid grid-cols-2 divide-x divide-[#E5DADF] border-t border-[#E5DADF] ${
+            compact ? 'mt-1.5 pt-1.5 sm:mt-2.5 sm:pt-2' : 'mt-3.5 pt-3'
+          }`}
+        >
           <button
             type="button"
             onClick={() => onOpenRules(t)}
-            className={`inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink transition-colors hover:text-brand-red ${!isAdmin && !(isCompleted && isRegistered) ? 'col-span-2' : ''
-              }`}
+            className={`inline-flex items-center justify-center gap-1 font-extrabold uppercase tracking-[0.08em] text-ink transition-colors hover:text-brand-red ${
+              compact ? 'text-[7px] sm:gap-1.5 sm:text-[10px]' : 'gap-1.5 text-[11px]'
+            } ${!isAdmin && !(isCompleted && isRegistered) ? 'col-span-2' : ''}`}
           >
-            <FileText size={13} className="text-brand-red" />
+            <FileText size={compact ? 9 : 13} className="text-brand-red" />
             <span>Rules</span>
           </button>
 
@@ -463,19 +528,23 @@ export function TournamentCard({
             <button
               type="button"
               onClick={() => onRegister(t)}
-              className="inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink transition-colors hover:text-brand-red"
+              className={`inline-flex items-center justify-center gap-1 font-extrabold uppercase tracking-[0.08em] text-ink transition-colors hover:text-brand-red ${
+                compact ? 'text-[7px] sm:gap-1.5 sm:text-[10px]' : 'gap-1.5 text-[11px]'
+              }`}
               title="Admin can add or register teams anytime"
             >
-              <PlusCircle size={13} className="text-brand-red" />
+              <PlusCircle size={compact ? 9 : 13} className="text-brand-red" />
               <span>Add team</span>
             </button>
           ) : isCompleted && isRegistered ? (
             <button
               type="button"
               onClick={() => onOpenMyTeam(t, userRegistration || null)}
-              className="inline-flex items-center justify-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-cobalt transition-colors hover:text-ink"
+              className={`inline-flex items-center justify-center gap-1 font-extrabold uppercase tracking-[0.08em] text-cobalt transition-colors hover:text-ink ${
+                compact ? 'text-[7px] sm:gap-1.5 sm:text-[10px]' : 'gap-1.5 text-[11px]'
+              }`}
             >
-              <CheckCircle2 size={13} />
+              <CheckCircle2 size={compact ? 9 : 13} />
               <span>My team</span>
             </button>
           ) : null}

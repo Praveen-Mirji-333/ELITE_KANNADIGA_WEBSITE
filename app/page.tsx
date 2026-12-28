@@ -22,6 +22,7 @@ import {
   Server,
   Shield,
   ShieldCheck,
+  Star,
   Swords,
   Trophy,
   Tv,
@@ -38,6 +39,7 @@ import { TournamentCard } from '../components/tournaments/TournamentCard'
 import {
   fetchEliteArmyGuild,
   fetchFeaturedArenaSlides,
+  fetchGuildHallOfFame,
   fetchHeroShowcaseConfig,
   fetchHeroShowcaseSlides,
   fetchRankings,
@@ -142,19 +144,19 @@ const navCards: ArenaNavCard[] = [
 
 function renderArenaCardIcon(icon?: ArenaNavCard['icon'], isLive?: boolean) {
   if (isLive) {
-    return <span className="h-2.5 w-2.5 shrink-0 bg-brand-red" aria-hidden="true" />
+    return <span className="h-1.5 w-1.5 shrink-0 bg-brand-red sm:h-2.5 sm:w-2.5" aria-hidden="true" />
   }
   switch (icon) {
     case 'trophy':
-      return <Trophy size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+      return <Trophy className="h-2.5 w-2.5 shrink-0 text-brand-red sm:h-[15px] sm:w-[15px]" aria-hidden="true" />
     case 'chart':
-      return <BarChart2 size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+      return <BarChart2 className="h-2.5 w-2.5 shrink-0 text-brand-red sm:h-[15px] sm:w-[15px]" aria-hidden="true" />
     case 'users':
-      return <Users size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+      return <Users className="h-2.5 w-2.5 shrink-0 text-brand-red sm:h-[15px] sm:w-[15px]" aria-hidden="true" />
     case 'user':
-      return <User size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
+      return <User className="h-2.5 w-2.5 shrink-0 text-brand-red sm:h-[15px] sm:w-[15px]" aria-hidden="true" />
     default:
-      return <span className="h-2.5 w-2.5 shrink-0 bg-ink" aria-hidden="true" />
+      return <span className="h-1.5 w-1.5 shrink-0 bg-ink sm:h-2.5 sm:w-2.5" aria-hidden="true" />
   }
 }
 
@@ -167,7 +169,7 @@ function ArenaWatermark({ kind }: { kind?: ArenaCardWatermark }) {
         aria-hidden="true"
         viewBox="0 0 64 56"
         fill="none"
-        className="pointer-events-none absolute right-5 top-1/2 h-14 w-16 -translate-y-1/2 text-brand-red/[0.12]"
+        className="pointer-events-none absolute bottom-1.5 right-1.5 h-6 w-7 text-brand-red/[0.09] sm:bottom-auto sm:right-5 sm:top-1/2 sm:h-12 sm:w-14 sm:-translate-y-1/2"
       >
         <path
           d="M8 42L4 14L20 26L32 8L44 26L60 14L56 42H8ZM8 48H56"
@@ -186,7 +188,7 @@ function ArenaWatermark({ kind }: { kind?: ArenaCardWatermark }) {
         aria-hidden="true"
         viewBox="0 0 64 64"
         fill="currentColor"
-        className="pointer-events-none absolute right-5 top-1/2 h-14 w-14 -translate-y-1/2 text-brand-red/[0.12]"
+        className="pointer-events-none absolute bottom-1.5 right-1.5 h-6 w-6 text-brand-red/[0.09] sm:bottom-auto sm:right-5 sm:top-1/2 sm:h-12 sm:w-12 sm:-translate-y-1/2"
       >
         <path d="M16 10H48V24C48 33 41 40 32 40C23 40 16 33 16 24V10ZM10 14H16V24H12C9 24 8 22 8 19V16C8 14.9 8.9 14 10 14ZM48 14H54C55.1 14 56 14.9 56 16V19C56 22 55 24 52 24H48V14ZM29 40H35V49H43V54H21V49H29V40Z" />
       </svg>
@@ -198,7 +200,7 @@ function ArenaWatermark({ kind }: { kind?: ArenaCardWatermark }) {
       aria-hidden="true"
       viewBox="0 0 64 52"
       fill="none"
-      className="pointer-events-none absolute right-5 top-1/2 h-12 w-16 -translate-y-1/2 text-brand-red/[0.12]"
+      className="pointer-events-none absolute bottom-1.5 right-1.5 h-5 w-7 text-brand-red/[0.09] sm:bottom-auto sm:right-5 sm:top-1/2 sm:h-10 sm:w-14 sm:-translate-y-1/2"
     >
       <rect x="4" y="6" width="56" height="40" stroke="currentColor" strokeWidth="3.5" />
       <circle cx="20" cy="24" r="6" fill="currentColor" />
@@ -225,6 +227,7 @@ export default function HomePage() {
   const [heroSlidesLoaded, setHeroSlidesLoaded] = useState(false)
   const [arenaSlides, setArenaSlides] = useState<FeaturedArenaSlide[]>([])
   const [activeArenaSlideIndex, setActiveArenaSlideIndex] = useState(0)
+  const [hofPodiumImages, setHofPodiumImages] = useState<string[]>([])
 
   const loadHeroSlides = useCallback(async () => {
     try {
@@ -263,10 +266,11 @@ export default function HomePage() {
     loadFeaturedArenaSlides()
     async function loadData() {
       try {
-        const [fetchedTournaments, fetchedRankings, fetchedGuild] = await Promise.all([
+        const [fetchedTournaments, fetchedRankings, fetchedGuild, fetchedHof] = await Promise.all([
           fetchTournaments(),
           fetchRankings(),
           fetchEliteArmyGuild(),
+          fetchGuildHallOfFame(),
         ])
 
         setAllTournaments(fetchedTournaments || [])
@@ -276,6 +280,18 @@ export default function HomePage() {
         setDbTournaments((upcomingOrActive.length > 0 ? upcomingOrActive : fetchedTournaments || []).slice(0, 3))
         setRankings(fetchedRankings || [])
         setGuildSummary(fetchedGuild || { guild: null, members: [] })
+
+        const validHofUrls = (fetchedHof || [])
+          .map((e) => e.image_url?.trim())
+          .filter((url): url is string => Boolean(url))
+        const shuffled = [...validHofUrls]
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          const tmp = shuffled[i]
+          shuffled[i] = shuffled[j]
+          shuffled[j] = tmp
+        }
+        setHofPodiumImages(shuffled.slice(0, 3))
       } catch {
         // Keep clean empty defaults on error
       }
@@ -519,7 +535,7 @@ export default function HomePage() {
             description="Jump straight to tournaments, live standings, state rankings, or your player profile."
           />
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6">
             {navCards.map((card) => {
               const isAction = Boolean(card.action)
 
@@ -528,20 +544,16 @@ export default function HomePage() {
                   <Link
                     key={card.title}
                     href={card.href!}
-                    className="group relative flex min-h-[363px] flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-5 transition-colors duration-[180ms] sm:min-h-[388px] sm:p-6 md:min-h-0 md:p-8 lg:col-span-2 lg:row-span-2 lg:p-10"
+                    className="group relative col-span-2 row-span-2 flex min-h-[168px] flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-2.5 transition-colors duration-[180ms] sm:min-h-[280px] sm:p-6 md:min-h-0 md:p-8 lg:p-10"
                     data-reveal
                   >
                     {/* Top metadata strip: labels above character (z-30), rule line behind character (z-10) */}
-                    <div className="relative flex items-center justify-between gap-3 pb-3.5 md:pb-4">
-                      <span className="relative z-30 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-ink">
+                    <div className="relative flex items-center justify-between gap-1.5 pb-1.5 sm:gap-3 sm:pb-3.5 md:pb-4">
+                      <span className="relative z-30 inline-flex items-center gap-1 text-[7px] font-bold uppercase tracking-[0.06em] text-ink xs:text-[8px] sm:gap-2 sm:text-xs sm:tracking-[0.08em]">
                         {renderArenaCardIcon(card.icon, card.isLive)}
-                        <span>{card.tag}</span>
+                        <span className="truncate">{card.tag}</span>
                       </span>
-                      <span
-                        className="relative z-30 h-5 w-px shrink-0 bg-[#DFD2D4] md:hidden"
-                        aria-hidden="true"
-                      />
-                      <span className="font-kannada relative z-30 text-xs font-bold text-ink sm:text-sm">
+                      <span className="font-kannada relative z-30 hidden text-[8px] font-bold text-ink sm:inline sm:text-sm">
                         {card.kannadaTitle}
                       </span>
                       <span
@@ -550,39 +562,27 @@ export default function HomePage() {
                       />
                     </div>
 
-                    {/* Desktop transparent foreground character & lightning sits IN FRONT of the z-10 divider line */}
+                    {/* Foreground character & lightning */}
                     <img
                       src="/images/arena-tournaments-promo.png"
                       alt=""
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 z-20 hidden h-full w-full object-cover object-right transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] md:block"
+                      className="pointer-events-none absolute inset-0 z-20 h-full w-full object-cover object-right transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
                     />
 
-                    {/* Mobile bottom-right foreground character positioned cleanly beside lower CTA */}
-                    <img
-                      src="/images/arena-tournaments-promo.png"
-                      alt=""
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-4 bottom-0 z-20 h-[198px] w-auto max-w-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] sm:h-[239px] md:hidden"
-                    />
-
-                    {/* Body copy & CTA */}
-                    <div className="relative z-30 mt-4 flex flex-1 flex-col justify-between md:mt-8 md:max-w-[390px] lg:mt-10">
-                      <div>
-                        <h3 className="text-[38px] font-extrabold leading-[0.98] tracking-[-0.03em] text-ink sm:text-[46px] lg:text-[54px]">
+                    {/* Body copy & desktop CTA (entire card is clickable) */}
+                    <div className="relative z-30 mt-2 flex flex-1 flex-col justify-between sm:mt-6 md:mt-8 md:max-w-[390px] lg:mt-10">
+                      <div className="max-w-[62%] sm:max-w-[65%] md:max-w-none">
+                        <h3 className="text-[14px] font-extrabold leading-[1.0] tracking-[-0.03em] text-ink xs:text-[17px] sm:text-[34px] lg:text-[54px]">
                           {card.title}
                         </h3>
-                        <span
-                          className="mt-2.5 block h-[3.5px] w-14 bg-brand-red md:mt-3 md:hidden"
-                          aria-hidden="true"
-                        />
-                        <p className="mt-3.5 max-w-[225px] text-[14.5px] leading-[1.52] text-muted sm:max-w-[290px] sm:text-[15.5px] md:mt-4 md:max-w-none md:text-[16px]">
+                        <p className="mt-1.5 line-clamp-3 text-[8px] leading-[1.35] text-muted xs:text-[9px] sm:mt-3 sm:line-clamp-none sm:text-[14px] md:mt-4 md:text-[16px] md:leading-[1.52]">
                           {card.description}
                         </p>
                       </div>
 
-                      <div className="mt-auto pb-1.5 pt-5 md:mt-8 md:border-t md:border-[#E5DADF] md:pb-0 md:pt-5 lg:mt-10">
-                        <span className="inline-flex items-center gap-2 border border-ink bg-ink px-3.5 py-2.5 text-[12.5px] font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red sm:gap-3 sm:px-6 sm:py-3 sm:text-base">
+                      <div className="mt-auto hidden pt-5 md:mt-8 md:block md:border-t md:border-[#E5DADF] lg:mt-10">
+                        <span className="inline-flex items-center gap-3 border border-ink bg-ink px-6 py-3 text-base font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red">
                           <span>{card.actionText}</span>
                           <ArrowRight size={15} />
                         </span>
@@ -593,108 +593,43 @@ export default function HomePage() {
               }
 
               const tileBody = (
-                <>
-                  {/* Mobile-only redesigned editorial showcase card (0px sharp geometry) */}
-                  <div className="relative flex min-h-[292px] flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-4 transition-colors duration-[180ms] sm:min-h-[315px] sm:p-5 md:hidden">
-                    <div className="relative flex items-center justify-between gap-3 pb-3">
-                      <span className="relative z-30 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.08em] text-ink">
-                        {card.isLive ? (
-                          <Radio size={15} className="shrink-0 text-brand-red" aria-hidden="true" />
-                        ) : (
-                          renderArenaCardIcon(card.icon, card.isLive)
-                        )}
-                        <span>{card.tag}</span>
+                <div className="relative flex h-full min-h-[80px] flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-2 transition-colors duration-[180ms] group-hover:bg-[#FAF0EE] sm:min-h-[130px] sm:p-4 md:p-6">
+                  <ArenaWatermark kind={card.watermark} />
+
+                  <div className="relative z-10">
+                    <div className="flex items-center justify-between gap-1 border-b border-[#E5DADF] pb-1 sm:gap-3 sm:pb-3">
+                      <span className="inline-flex min-w-0 items-center gap-1 text-[6.5px] font-bold uppercase tracking-[0.04em] text-ink xs:text-[7.5px] sm:gap-2 sm:text-[11px] sm:tracking-[0.08em]">
+                        {renderArenaCardIcon(card.icon, card.isLive)}
+                        <span className="truncate">{card.tag}</span>
                       </span>
-                      <span
-                        className="relative z-30 h-4 w-px shrink-0 bg-[#DFD2D4]"
-                        aria-hidden="true"
-                      />
-                      <span className="font-kannada relative z-30 text-xs font-bold text-ink sm:text-sm">
+                      <span className="font-kannada hidden shrink-0 text-[9px] font-bold text-ink/75 sm:inline sm:text-xs">
                         {card.kannadaTitle}
                       </span>
-                      <span
-                        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-px bg-[#E5DADF]"
-                        aria-hidden="true"
-                      />
                     </div>
 
-                    {card.mobileImage && (
-                      <img
-                        src={card.mobileImage}
-                        alt=""
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute z-20 w-auto max-w-none transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] ${
-                          card.mobileImgClass || 'bottom-0 right-0 h-[176px]'
-                        }`}
-                      />
-                    )}
+                    <h3 className="mt-1.5 truncate text-[10px] font-extrabold leading-[1.1] tracking-[-0.02em] text-ink xs:text-[11px] sm:mt-3 sm:text-[20px] md:mt-3.5 md:text-[26px]">
+                      {card.title}
+                    </h3>
 
-                    <div className="relative z-30 mt-3 flex flex-1 flex-col justify-between">
-                      <div>
-                        <h3 className="text-[30px] font-extrabold leading-[1.0] tracking-[-0.03em] text-ink sm:text-[34px]">
-                          {card.title}
-                        </h3>
-                        <span
-                          className="mt-2 block h-[3.5px] w-14 bg-brand-red"
-                          aria-hidden="true"
-                        />
-                        <p className="mt-2.5 max-w-[172px] text-[13.5px] leading-[1.45] text-muted sm:max-w-[250px] sm:text-[14.5px]">
-                          {card.description}
-                        </p>
-                      </div>
-
-                      <div className="mt-auto pb-1 pt-4">
-                        <span className="inline-flex items-center gap-2 border border-ink bg-ink px-3.5 py-2 text-[12.5px] font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red sm:px-5 sm:py-2.5 sm:text-sm">
-                          <span>{card.actionText}</span>
-                          <ArrowRight size={15} />
-                        </span>
-                      </div>
-                    </div>
+                    <p
+                      className={`mt-1 line-clamp-2 text-[7px] leading-[1.3] text-muted xs:text-[8px] sm:mt-2 sm:line-clamp-none sm:text-[12.5px] md:mt-2.5 md:text-[14px] md:leading-[1.5] ${
+                        card.watermark ? 'md:max-w-[82%]' : ''
+                      }`}
+                    >
+                      {card.description}
+                    </p>
                   </div>
 
-                  {/* Desktop/Tablet card (md+) — Cream, Red & Black editorial tile */}
-                  <div className="relative hidden h-full flex-col justify-between overflow-hidden border border-ink bg-[#FDF5F5] p-5 transition-colors duration-[180ms] group-hover:bg-[#FAF0EE] sm:p-6 md:flex">
-                    <ArenaWatermark kind={card.watermark} />
-
-                    <div className="relative z-10">
-                      <div className="flex items-center justify-between gap-3 border-b border-[#E5DADF] pb-3">
-                        <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-ink">
-                          {renderArenaCardIcon(card.icon, card.isLive)}
-                          <span>{card.tag}</span>
-                        </span>
-                        <span className="font-kannada text-xs font-bold text-ink/75">
-                          {card.kannadaTitle}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-3.5 text-[24px] font-extrabold leading-[1.12] tracking-[-0.02em] text-ink sm:text-[26px]">
-                        {card.title}
-                      </h3>
-                      <span
-                        className="mt-2 block h-[3px] w-10 bg-brand-red"
-                        aria-hidden="true"
+                  <div className="relative z-10 mt-4 hidden items-center justify-between border-t border-[#E5DADF] pt-3.5 md:flex">
+                    <span className="inline-flex items-center gap-2 border border-ink bg-ink px-3.5 py-1.5 text-xs font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red">
+                      <span>{card.actionText}</span>
+                      <ArrowRight
+                        size={14}
+                        className="transition-transform duration-[180ms] group-hover:translate-x-0.5"
                       />
-
-                      <p
-                        className={`mt-2.5 text-[13.5px] leading-[1.5] text-muted sm:text-[14px] ${
-                          card.watermark ? 'max-w-[82%]' : ''
-                        }`}
-                      >
-                        {card.description}
-                      </p>
-                    </div>
-
-                    <div className="relative z-10 mt-5 flex items-center justify-between border-t border-[#E5DADF] pt-3.5">
-                      <span className="inline-flex items-center gap-2 border border-ink bg-ink px-3.5 py-1.5 text-xs font-bold text-paper transition-colors duration-[180ms] group-hover:border-brand-red group-hover:bg-brand-red">
-                        <span>{card.actionText}</span>
-                        <ArrowRight
-                          size={14}
-                          className="transition-transform duration-[180ms] group-hover:translate-x-0.5"
-                        />
-                      </span>
-                    </div>
+                    </span>
                   </div>
-                </>
+                </div>
               )
 
               if (isAction) {
@@ -788,7 +723,7 @@ export default function HomePage() {
                 <span className="h-[1.5px] w-14 bg-brand-red/50" aria-hidden="true" />
               </div>
 
-              <h2 className="mt-2 text-[32px] font-extrabold uppercase italic leading-[1.0] tracking-[-0.03em] text-ink sm:text-[42px] lg:text-[46px]">
+              <h2 className="display-section mt-2 text-left text-ink">
                 Featured <span className="text-brand-red">Arena Match</span>
               </h2>
 
@@ -1167,13 +1102,14 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6">
               {filteredTournaments.map((tournament) => (
                 <TournamentCard
                   key={tournament.id}
                   tournament={tournament}
                   isRegistered={false}
                   isAdmin={false}
+                  compact={true}
                   onOpenRules={() => router.push('/tournaments')}
                   onOpenResults={() => router.push('/tournaments')}
                   onOpenMyTeam={() => router.push('/tournaments')}
@@ -1251,7 +1187,7 @@ export default function HomePage() {
                   </span>
                   <span className="h-[1.5px] w-16 bg-brand-red/40" aria-hidden="true" />
                 </div>
-                <h2 className="mt-2.5 text-[42px] font-extrabold uppercase italic leading-[0.94] tracking-[-0.03em] text-ink sm:text-[54px] lg:text-[62px] xl:text-[68px]">
+                <h2 className="display-section mt-2.5 text-left text-ink">
                   Top Ranked
                   <br />
                   <span className="text-brand-red">Competitors</span>
@@ -1272,31 +1208,49 @@ export default function HomePage() {
             </>
           ) : (
             <div className="grid items-end gap-8 lg:grid-cols-[1.06fr_1.14fr] lg:gap-8">
-              {/* LEFT COLUMN: Header + Tall Top 3 Champions Podium */}
+              {/* LEFT COLUMN: Header + Chamfered Glowing Top 3 Champions Podium */}
               <div className="flex flex-col justify-between" data-reveal>
-                <div className="mb-5 sm:mb-6">
+                {/* Reference Header: Crown + State Hall of Fame + TOP 3 RANKED + Red Banner COMPETITORS */}
+                <div className="mb-5 flex flex-col items-center text-center sm:mb-7">
+                  <Crown size={20} className="mb-1 text-[#d91c24]" strokeWidth={2.4} />
                   <div className="flex items-center gap-2.5">
-                    <span className="h-2.5 w-2.5 bg-brand-red" aria-hidden="true" />
-                    <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink">
+                    <span className="h-px w-8 bg-neutral-300 sm:w-12" aria-hidden="true" />
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-ink sm:text-[11px]">
                       State hall of fame
                     </span>
-                    <span className="h-[1.5px] w-16 bg-brand-red/40" aria-hidden="true" />
+                    <span className="h-px w-8 bg-neutral-300 sm:w-12" aria-hidden="true" />
                   </div>
 
-                  <h2 className="mt-2.5 text-[42px] font-extrabold uppercase italic leading-[0.94] tracking-[-0.03em] text-ink sm:text-[54px] lg:text-[62px] xl:text-[68px]">
-                    Top Ranked
-                    <br />
-                    <span className="text-brand-red">Competitors</span>
+                  <h2 className="mt-2 font-sans text-3xl font-black italic uppercase leading-none tracking-tight text-ink sm:text-4xl lg:text-[42px]">
+                    TOP <span className="text-[#d91c24]">3</span> RANKED
                   </h2>
 
-                  <p className="mt-3 max-w-xl text-sm text-muted sm:text-base">
-                    Current top fraggers, login streak leaders, and level rankings across Karnataka.
+                  <div className="mt-1.5 flex items-center justify-center gap-2 sm:gap-3">
+                    {/* Left Red Laurel */}
+                    <svg viewBox="0 0 28 48" className="h-8 w-5 shrink-0 text-[#d91c24] sm:h-10 sm:w-6" fill="currentColor" aria-hidden="true">
+                      <path d="M22 44C11 39 5 29 5 18c0-5 1.5-9.5 4-13 .5-.8 1.7-.6 1.9.3.7 2.8 2.2 5.3 4.3 7.2.4.4.1 1.1-.5 1.2-2.2.5-4.2 1.8-5.7 3.6-.3.4 0 1 .5 1 2.3.1 4.6 1.1 6.2 2.9.4.4.1 1.1-.5 1.2-2.1.5-4 1.8-5.3 3.5-.3.4 0 1 .5 1 2.2.1 4.3 1.2 5.9 2.8.5.5.1 1.4-.6 1.3-1.4-.1-2.8.3-4 1 1.3 1.7 3.1 3.1 5.1 4 .8.3.4 1.4-.4 1.4-.2 0-.5-.1-.6-.4z" />
+                    </svg>
+
+                    <div className="-skew-x-12 bg-gradient-to-r from-[#a60c13] via-[#e01e26] to-[#a60c13] px-5 py-1.5 shadow-[0_6px_20px_rgba(224,30,38,0.35)] sm:px-7 sm:py-2">
+                      <span className="block skew-x-12 font-sans text-xl font-black italic uppercase leading-none tracking-wider !text-white sm:text-2xl lg:text-[28px]">
+                        COMPETITORS
+                      </span>
+                    </div>
+
+                    {/* Right Red Laurel */}
+                    <svg viewBox="0 0 28 48" className="h-8 w-5 shrink-0 -scale-x-100 text-[#d91c24] sm:h-10 sm:w-6" fill="currentColor" aria-hidden="true">
+                      <path d="M22 44C11 39 5 29 5 18c0-5 1.5-9.5 4-13 .5-.8 1.7-.6 1.9.3.7 2.8 2.2 5.3 4.3 7.2.4.4.1 1.1-.5 1.2-2.2.5-4.2 1.8-5.7 3.6-.3.4 0 1 .5 1 2.3.1 4.6 1.1 6.2 2.9.4.4.1 1.1-.5 1.2-2.1.5-4 1.8-5.3 3.5-.3.4 0 1 .5 1 2.2.1 4.3 1.2 5.9 2.8.5.5.1 1.4-.6 1.3-1.4-.1-2.8.3-4 1 1.3 1.7 3.1 3.1 5.1 4 .8.3.4 1.4-.4 1.4-.2 0-.5-.1-.6-.4z" />
+                    </svg>
+                  </div>
+
+                  <p className="mt-2.5 max-w-md text-xs text-muted sm:text-sm">
+                    Current top fraggers, login streak leaders, and level rankings across{' '}
+                    <strong className="font-extrabold text-[#d91c24]">Karnataka.</strong>
                   </p>
-                  <span className="mt-2.5 block h-[3px] w-12 bg-brand-red" aria-hidden="true" />
                 </div>
 
-                {/* Tall Top 3 Champions Podium (2nd | 1st | 3rd) */}
-                <div className="grid grid-cols-3 items-end gap-2.5 pt-6 sm:gap-4 sm:pt-8">
+                {/* Chamfered Glowing Top 3 Champions Podium (2nd | 1st | 3rd) */}
+                <div className="grid grid-cols-3 items-end gap-2 pt-7 sm:gap-3.5 sm:pt-9">
                   {[
                     { idx: 1, place: 2 },
                     { idx: 0, place: 1 },
@@ -1310,132 +1264,131 @@ export default function HomePage() {
                     const isFirst = place === 1
                     const isSecond = place === 2
 
-                    const cardTheme = isFirst
-                      ? 'min-h-[270px] sm:min-h-[325px] lg:min-h-[340px] border-2 border-[#F5B82E] bg-gradient-to-b from-[#4a2c08] via-[#221205] to-[#0e0803] shadow-[0_18px_44px_rgba(245,184,46,0.30)] pb-4 pt-7 sm:pb-5 sm:pt-8'
+                    const outerBorderGradient = isFirst
+                      ? 'bg-gradient-to-b from-[#FFE58F] via-[#F59E0B] to-[#92400E] shadow-[0_0_28px_rgba(245,158,11,0.42)]'
                       : isSecond
-                        ? 'min-h-[235px] sm:min-h-[275px] lg:min-h-[285px] border-2 border-[#C4C9D2] bg-gradient-to-b from-[#2b2f38] via-[#17191f] to-[#0c0d10] shadow-[0_12px_30px_rgba(0,0,0,0.22)] pb-3.5 pt-6 sm:pb-4 sm:pt-7'
-                        : 'min-h-[225px] sm:min-h-[260px] lg:min-h-[272px] border-2 border-[#CD7F32] bg-gradient-to-b from-[#3a1d11] via-[#1e0f09] to-[#0e0704] shadow-[0_12px_30px_rgba(205,127,50,0.22)] pb-3.5 pt-6 sm:pb-4 sm:pt-7'
+                        ? 'bg-gradient-to-b from-[#F8FAFC] via-[#94A3B8] to-[#475569] shadow-[0_0_20px_rgba(148,163,184,0.28)]'
+                        : 'bg-gradient-to-b from-[#FDBA74] via-[#EA580C] to-[#7C2D12] shadow-[0_0_20px_rgba(234,88,12,0.30)]'
+
+                    const innerShieldBg = isFirst
+                      ? 'min-h-[220px] sm:min-h-[275px] lg:min-h-[295px] bg-gradient-to-b from-[#4a2b07] via-[#1f1205] to-[#0c0702]'
+                      : isSecond
+                        ? 'min-h-[190px] sm:min-h-[235px] lg:min-h-[250px] bg-gradient-to-b from-[#2f3540] via-[#171a21] to-[#0a0c10]'
+                        : 'min-h-[180px] sm:min-h-[222px] lg:min-h-[236px] bg-gradient-to-b from-[#422010] via-[#1e0f08] to-[#0b0603]'
 
                     const badgeBg = isFirst
-                      ? 'bg-gradient-to-b from-[#FFE07D] to-[#D9910D] text-[#1a0f00] border-[#FFF2B2]'
+                      ? 'bg-gradient-to-b from-[#FFE07D] to-[#D97706] text-[#1a0f00] border-[#FFF2B2]'
                       : isSecond
-                        ? 'bg-gradient-to-b from-[#F1F5F9] to-[#94A3B8] text-[#0f172a] border-[#FFFFFF]'
-                        : 'bg-gradient-to-b from-[#F3B079] to-[#9C5221] text-[#1c0c04] border-[#FFD3AC]'
+                        ? 'bg-gradient-to-b from-[#F1F5F9] to-[#64748B] text-[#0f172a] border-[#FFFFFF]'
+                        : 'bg-gradient-to-b from-[#FDBA74] to-[#9A3412] text-[#1c0c04] border-[#FFEDD5]'
 
                     const crownColor = isFirst
-                      ? 'text-[#F5C542]'
+                      ? 'text-[#FBBF24] drop-shadow-[0_2px_8px_rgba(251,191,36,0.7)]'
                       : isSecond
-                        ? 'text-[#D6DCE5]'
-                        : 'text-[#D98A4E]'
+                        ? 'text-[#E2E8F0] drop-shadow-[0_2px_6px_rgba(226,232,240,0.5)]'
+                        : 'text-[#FB923C] drop-shadow-[0_2px_6px_rgba(251,146,60,0.55)]'
 
-                    const tierTextColor = isFirst
-                      ? 'text-[#F5C542]'
+                    const tierRibbonClass = isFirst
+                      ? 'border-[#F59E0B]/70 bg-gradient-to-r from-[#7a120d] via-[#b45309] to-[#7a120d] text-[#FEF08A]'
                       : isSecond
-                        ? 'text-[#CBD5E1]'
-                        : 'text-[#E39A64]'
+                        ? 'border-slate-300/60 bg-gradient-to-r from-slate-700 via-slate-500 to-slate-700 text-white'
+                        : 'border-orange-400/60 bg-gradient-to-r from-[#6c2710] via-[#b45309] to-[#6c2710] text-orange-100'
 
-                    const scorePillClass = isFirst
-                      ? 'bg-gradient-to-r from-[#FFF0C2] via-[#FFFFFF] to-[#FFF0C2] text-brand-red border-[#F5B82E]'
+                    const pedestalClass = isFirst
+                      ? 'h-8 sm:h-11 border-t-2 border-[#ed1c24] bg-gradient-to-b from-[#2b090c] via-[#120406] to-[#080203] shadow-[0_6px_24px_rgba(237,28,36,0.45)]'
                       : isSecond
-                        ? 'bg-paper text-ink border-[#CBD5E1]'
-                        : 'bg-gradient-to-r from-[#FFF5EC] to-[#FFFFFF] text-[#9C4A1A] border-[#CD7F32]'
+                        ? 'h-6 sm:h-8 border-t-2 border-slate-300/80 bg-gradient-to-b from-[#2a2f3a] via-[#161920] to-[#0a0c10] shadow-[0_4px_16px_rgba(0,0,0,0.3)]'
+                        : 'h-6 sm:h-8 border-t-2 border-orange-400/80 bg-gradient-to-b from-[#33180c] via-[#190c06] to-[#0a0503] shadow-[0_4px_16px_rgba(0,0,0,0.3)]'
+
+                    const podiumImg =
+                      hofPodiumImages[idx] ||
+                      (p.avatar_url && !p.avatar_url.includes('/logo.png') ? p.avatar_url : '')
 
                     return (
                       <div
                         key={`${place}-${p.ign}`}
-                        className={`group relative flex flex-col items-center justify-between rounded-2xl px-2 text-center transition-transform duration-200 hover:-translate-y-1 sm:px-3.5 ${cardTheme}`}
+                        className="group relative flex flex-col items-center transition-transform duration-200 hover:-translate-y-1"
                       >
-                        {/* Top Metallic Crown */}
-                        <div
-                          className={`absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-ink/95 p-1.5 shadow-lg ring-1 ring-paper/20 sm:-top-5 sm:p-2 ${crownColor}`}
-                          aria-hidden="true"
-                        >
-                          <Crown size={isFirst ? 22 : 17} fill="currentColor" />
+                        {/* Floating Metallic Crown above Shield */}
+                        <div className={`relative z-20 -mb-2.5 sm:-mb-3.5 ${crownColor}`} aria-hidden="true">
+                          <Crown size={isFirst ? 28 : 21} className="sm:h-8 sm:w-8" fill="currentColor" />
                         </div>
 
-                        {/* Upper Framed Portrait with Laurel Wreaths */}
-                        <div className="relative flex w-full flex-1 items-center justify-center">
-                          {/* Left Laurel Accent */}
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 64"
-                            fill="none"
-                            className={`hidden h-20 w-5 opacity-60 sm:block ${crownColor}`}
+                        {/* Outer Chamfered Glowing Shield Frame */}
+                        <div
+                          className={`relative w-full p-[2px] ${outerBorderGradient}`}
+                          style={{ clipPath: 'polygon(12% 0, 88% 0, 100% 7%, 100% 100%, 0 100%, 0 7%)' }}
+                        >
+                          <div
+                            className={`relative flex w-full flex-col items-center justify-end overflow-hidden px-1.5 pb-2.5 pt-20 text-center sm:px-3 sm:pb-3.5 sm:pt-28 ${innerShieldBg}`}
+                            style={{ clipPath: 'polygon(12% 0, 88% 0, 100% 7%, 100% 100%, 0 100%, 0 7%)' }}
                           >
-                            <path
-                              d="M18 56C10 46 8 32 14 10M14 48C8 44 6 38 6 32M12 36C6 32 5 26 6 20M13 24C8 20 8 15 10 10"
-                              stroke="currentColor"
-                              strokeWidth="2.2"
-                              strokeLinecap="round"
-                            />
-                          </svg>
+                            {/* Full-Size Hall of Fame Image Inside Podium Card */}
+                            {podiumImg ? (
+                              <img
+                                src={podiumImg}
+                                alt={p.ign}
+                                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                              />
+                            ) : (
+                              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#b40e15]/40 via-[#12090b] to-black pb-16 text-2xl font-black uppercase text-white/35 sm:text-4xl">
+                                {p.ign.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
 
-                          <div className="relative flex flex-col items-center">
+                            {/* Bottom Contrast Scrim over Full-Size Image */}
                             <div
-                              className={`overflow-hidden rounded-xl border-2 shadow-lg ${
-                                isFirst
-                                  ? 'h-20 w-20 border-[#FFE07D] sm:h-28 sm:w-28 lg:h-32 lg:w-32'
-                                  : 'h-16 w-16 border-[#E2E8F0]/70 sm:h-22 sm:w-22 lg:h-24 lg:w-24'
-                              }`}
-                            >
-                              {p.avatar_url && !p.avatar_url.includes('/logo.png') ? (
-                                <img
-                                  src={p.avatar_url}
-                                  alt={p.ign}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <div className="grid h-full w-full place-items-center bg-gradient-to-br from-brand-red/30 via-ink to-ink text-lg font-black uppercase text-paper sm:text-2xl">
-                                  {p.ign.slice(0, 2).toUpperCase()}
-                                </div>
-                              )}
-                            </div>
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/15"
+                            />
 
-                            {/* Shield Rank Number */}
+                            {/* Top-Left Corner Rank Number */}
                             <span
-                              className={`-mt-3.5 grid h-7 w-7 place-items-center rounded-md border text-xs font-black shadow-md sm:h-8 sm:w-8 sm:text-sm ${badgeBg}`}
+                              className={`absolute left-2 top-2.5 z-20 grid h-5 w-5 place-items-center rounded border text-[10px] font-black shadow-md sm:left-3 sm:top-3.5 sm:h-7 sm:w-7 sm:text-xs ${badgeBg}`}
                             >
                               {place}
                             </span>
-                          </div>
 
-                          {/* Right Laurel Accent */}
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 64"
-                            fill="none"
-                            className={`hidden h-20 w-5 -scale-x-100 opacity-60 sm:block ${crownColor}`}
-                          >
-                            <path
-                              d="M18 56C10 46 8 32 14 10M14 48C8 44 6 38 6 32M12 36C6 32 5 26 6 20M13 24C8 20 8 15 10 10"
-                              stroke="currentColor"
-                              strokeWidth="2.2"
-                              strokeLinecap="round"
-                            />
-                          </svg>
+                            {/* Player Name, Tier Ribbon & Score Box */}
+                            <div className="relative z-10 flex w-full min-w-0 flex-col items-center">
+
+                              <p className="w-full truncate font-sans text-[10px] font-black italic tracking-tight !text-white sm:text-sm lg:text-base">
+                                {p.ign}
+                              </p>
+
+                              <div className="mt-1 flex w-full justify-center">
+                                <span
+                                  className={`inline-flex max-w-full items-center gap-1 truncate rounded-sm border px-1.5 py-0.5 text-[7px] font-extrabold uppercase tracking-wider sm:px-2.5 sm:text-[9px] ${tierRibbonClass}`}
+                                >
+                                  {isFirst && <Crown size={9} className="hidden shrink-0 sm:inline" />}
+                                  <span className="truncate">{p.kd}</span>
+                                  {isFirst && <Crown size={9} className="hidden shrink-0 sm:inline" />}
+                                </span>
+                              </div>
+
+                              <div className="mt-1.5 w-full rounded-md border border-white/20 bg-black/75 px-1.5 py-1 shadow-inner backdrop-blur-xs sm:mt-2 sm:px-2.5 sm:py-1.5">
+                                <span
+                                  className={`text-xs font-black tabular-nums sm:text-lg lg:text-xl ${
+                                    isFirst ? 'text-[#FFE07D]' : '!text-white'
+                                  }`}
+                                >
+                                  {p.score}
+                                </span>
+                                <span className="ml-0.5 text-[8px] font-extrabold uppercase tracking-wider text-neutral-300 sm:ml-1 sm:text-[10px]">
+                                  {p.label}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
                         </div>
 
-                        {/* Player Name, Tier & Score Pill */}
-                        <div className="mt-2 w-full min-w-0">
-                          <p className="truncate text-xs font-extrabold text-paper sm:text-base lg:text-[17px]">
-                            {p.ign}
-                          </p>
-                          <p
-                            className={`mt-0.5 truncate text-[9px] font-extrabold uppercase tracking-[0.08em] sm:text-[10.5px] ${tierTextColor}`}
-                          >
-                            {p.kd}
-                          </p>
-
-                          <div
-                            className={`mt-2.5 w-full rounded-lg border px-1.5 py-1.5 shadow-inner sm:mt-3 sm:px-2.5 sm:py-2 ${scorePillClass}`}
-                          >
-                            <span className="text-sm font-black tabular-nums sm:text-lg lg:text-[20px]">
-                              {p.score}
-                            </span>
-                            <span className="ml-1 text-[9px] font-extrabold uppercase tracking-[0.06em] sm:text-[10.5px]">
-                              {p.label}
-                            </span>
-                          </div>
+                        {/* Glowing Podium Base Pedestal */}
+                        <div
+                          className={`flex w-[104%] items-center justify-center rounded-b-xl ${pedestalClass}`}
+                        >
+                          {isFirst && (
+                            <Crown size={14} className="text-[#FFE07D] sm:h-4 sm:w-4" />
+                          )}
                         </div>
                       </div>
                     )
@@ -1484,72 +1437,137 @@ export default function HomePage() {
                       <span>{activeLeaderboardTab} Score</span>
                     </div>
 
-                    <div className="divide-y divide-[#EFE8EA] p-2">
+                    <div className="space-y-1.5 p-2.5 sm:p-3">
                       {sortedTopPlayers.slice(0, 4).map((player) => {
-                        const isFirst = player.rank === 1
+                        const cardStyle =
+                          player.rank === 1
+                            ? 'border-amber-400/90 bg-gradient-to-r from-[#fff8dc] via-[#fffdf2] to-[#fff5cc] shadow-[0_2px_10px_rgba(245,158,11,0.12)]'
+                            : player.rank === 2
+                              ? 'border-slate-300 bg-gradient-to-r from-[#f1f5f9] via-[#f8fafc] to-[#eef2f6] shadow-[0_2px_8px_rgba(100,116,139,0.09)]'
+                              : player.rank === 3
+                                ? 'border-orange-300 bg-gradient-to-r from-[#fff3eb] via-[#fff9f5] to-[#ffede0] shadow-[0_2px_8px_rgba(234,88,12,0.09)]'
+                                : 'border-neutral-200 bg-white hover:border-neutral-300 shadow-[0_1px_3px_rgba(0,0,0,0.04)]'
+
+                        const tierPillStyle =
+                          player.rank === 1
+                            ? 'bg-[#e11d48] text-white'
+                            : player.rank === 2
+                              ? 'bg-[#2563eb] text-white'
+                              : player.rank === 3
+                                ? 'bg-[#7c3aed] text-white'
+                                : 'border border-neutral-300 bg-neutral-100 text-neutral-800'
+
+                        const emblemPalette =
+                          player.rank === 1
+                            ? { stroke: '#d97706', fill: '#f59e0b', text: '#92400e' }
+                            : player.rank === 2
+                              ? { stroke: '#64748b', fill: '#94a3b8', text: '#334155' }
+                              : { stroke: '#c2410c', fill: '#ea580c', text: '#9a3412' }
+
                         return (
                           <div
                             key={`${player.rank}-${player.ign}`}
-                            className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors sm:px-4 sm:py-3 ${
-                              isFirst
-                                ? 'border border-brand-red/60 bg-[#FDF2F2] shadow-[0_2px_10px_rgba(237,28,36,0.08)]'
-                                : 'border border-transparent bg-paper hover:bg-[#FAF6F2]'
-                            }`}
+                            className={`relative flex items-center justify-between gap-2 overflow-hidden rounded-xl border px-2.5 py-2 transition-all sm:px-3.5 sm:py-2.5 ${cardStyle}`}
                           >
-                            <div className="flex min-w-0 items-center gap-3 sm:gap-3.5">
-                              <span
-                                className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-black tabular-nums ${
-                                  isFirst
-                                    ? 'bg-brand-red text-paper shadow-sm'
-                                    : 'border border-ink/20 bg-[#FAF6F2] text-ink'
-                                }`}
-                              >
-                                {String(player.rank).padStart(2, '0')}
-                              </span>
+                            {player.rank === 1 && (
+                              <Crown
+                                size={40}
+                                className="pointer-events-none absolute left-[52%] top-1/2 hidden -translate-y-1/2 text-amber-400/20 sm:block"
+                              />
+                            )}
+
+                            <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                              {player.rank >= 1 && player.rank <= 3 ? (
+                                <div
+                                  className="relative flex h-7 w-9 shrink-0 items-center justify-center sm:h-8 sm:w-10"
+                                  title={`Rank #${player.rank}`}
+                                >
+                                  <svg viewBox="0 0 44 36" className="h-full w-full" aria-hidden="true">
+                                    {player.rank === 1 && (
+                                      <path
+                                        d="M16 7 L19 3 L22 6.5 L25 3 L28 7 L27 9.5 H17 Z"
+                                        fill={emblemPalette.fill}
+                                      />
+                                    )}
+                                    <path
+                                      d="M12 29 C6 25, 4 17, 7 10 C8 14, 9 16, 11 18 C8 19, 8 23, 12 29 Z"
+                                      fill="none"
+                                      stroke={emblemPalette.stroke}
+                                      strokeWidth="1.8"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
+                                    <path
+                                      d="M15 31 C10 29, 7 25, 6 20 M11 26 C8 24, 6 21, 6 17 M11 20 C8 18, 7 15, 8 12"
+                                      fill="none"
+                                      stroke={emblemPalette.fill}
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                    />
+                                    <path
+                                      d="M32 29 C38 25, 40 17, 37 10 C36 14, 35 16, 33 18 C36 19, 36 23, 32 29 Z"
+                                      fill="none"
+                                      stroke={emblemPalette.stroke}
+                                      strokeWidth="1.8"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                    />
+                                    <path
+                                      d="M29 31 C34 29, 37 25, 38 20 M33 26 C36 24, 38 21, 38 17 M33 20 C36 18, 37 15, 36 12"
+                                      fill="none"
+                                      stroke={emblemPalette.fill}
+                                      strokeWidth="2"
+                                      strokeLinecap="round"
+                                    />
+                                  </svg>
+                                  <span
+                                    className="absolute inset-0 flex items-center justify-center pt-1 font-sans text-xs font-black tracking-tight sm:text-sm"
+                                    style={{ color: emblemPalette.text }}
+                                  >
+                                    #{player.rank}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="inline-flex h-6 min-w-[2.15rem] shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 px-1.5 font-sans text-[11px] font-extrabold tracking-tight text-ink sm:h-7 sm:min-w-[2.5rem] sm:text-xs">
+                                  #{player.rank}
+                                </span>
+                              )}
 
                               <UserAvatar
                                 src={player.avatar_url}
                                 name={player.ign}
                                 size="sm"
-                                className="rounded-lg border border-ink/15"
+                                fallbackToneClass="!bg-[#cc182b] !text-white font-bold"
+                                className="!h-8 !w-8 shrink-0 !rounded-lg !border-neutral-200 shadow-xs sm:!h-9 sm:!w-9"
                               />
 
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-extrabold text-ink sm:text-[15px]">
-                                  {player.ign}
-                                </p>
-                                <p className="mt-0.5 inline-flex items-center gap-1 truncate text-[10px] font-bold uppercase tracking-[0.06em] text-muted">
-                                  {player.rank === 1 ? (
-                                    <Crown size={11} className="shrink-0 text-[#D9910D]" aria-hidden="true" />
-                                  ) : player.rank === 2 ? (
-                                    <Shield size={11} className="shrink-0 text-[#64748B]" aria-hidden="true" />
-                                  ) : player.rank === 3 ? (
-                                    <Medal size={11} className="shrink-0 text-[#B45309]" aria-hidden="true" />
-                                  ) : (
-                                    <Award size={11} className="shrink-0 text-brand-red/75" aria-hidden="true" />
-                                  )}
-                                  <span>Tier: {player.kd}</span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-nowrap items-center gap-1.5">
+                                  <p className="min-w-0 truncate text-xs font-extrabold leading-tight text-ink sm:text-[14px]">
+                                    {player.ign}
+                                  </p>
+                                  <span
+                                    className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-[0.05em] leading-none whitespace-nowrap sm:px-2.5 sm:text-[10px] ${tierPillStyle}`}
+                                  >
+                                    {player.kd}
+                                  </span>
+                                </div>
+                                <p className="mt-0.5 truncate text-[10px] font-medium text-neutral-500 sm:text-[11px]">
+                                  Rank #{player.rank} · Karnataka State
                                 </p>
                               </div>
                             </div>
 
-                            <div
-                              className={`shrink-0 rounded-lg border px-3 py-1.5 text-right ${
-                                isFirst
-                                  ? 'border-brand-red/30 bg-paper'
-                                  : 'border-[#E5DADF] bg-[#FAF6F2]'
-                              }`}
-                            >
-                              <span
-                                className={`text-sm font-black tabular-nums sm:text-base ${
-                                  isFirst ? 'text-brand-red' : 'text-ink'
-                                }`}
-                              >
+                            <div className="relative z-10 shrink-0 border-l border-neutral-200 pl-3 text-right sm:min-w-[5rem] sm:pl-3.5">
+                              <p className="flex items-center justify-end gap-1 text-xs font-black leading-tight text-ink tabular-nums sm:text-sm">
+                                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-600">
+                                  <Star size={9} className="fill-current" />
+                                </span>
                                 {player.score}
-                              </span>
-                              <span className="ml-1 text-[10px] font-extrabold uppercase tracking-[0.06em] text-muted">
+                              </p>
+                              <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500">
                                 {player.label}
-                              </span>
+                              </p>
                             </div>
                           </div>
                         )
@@ -1614,7 +1632,7 @@ export default function HomePage() {
                 <span className="h-[1.5px] w-16 bg-brand-red/40" aria-hidden="true" />
               </div>
 
-              <h2 className="mt-2.5 text-[36px] font-extrabold uppercase italic leading-[0.96] tracking-[-0.03em] text-ink sm:text-[46px] lg:text-[54px]">
+              <h2 className="display-section mt-2.5 text-left text-ink">
                 Elite Army &amp;
                 <br />
                 <span className="text-brand-red">Champions</span>
@@ -1628,26 +1646,37 @@ export default function HomePage() {
           </div>
 
           <div className="grid items-stretch gap-6 lg:grid-cols-[1.22fr_1fr] lg:gap-7">
-            {/* LEFT CARD: Dark Charcoal & Crimson ELITE ARMY GUILD */}
+            {/* LEFT CARD: Light Editorial ELITE ARMY GUILD */}
             <div
-              className="relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-brand-red/85 bg-gradient-to-br from-[#160a0c] via-[#0d0b0d] to-[#080709] text-paper shadow-[0_16px_40px_rgba(237,28,36,0.20)]"
+              className="relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-brand-red/75 bg-gradient-to-br from-white via-[#FDF7F7] to-[#FAF0F2] text-ink shadow-sm"
               data-reveal
             >
-              {/* Subtle Character Watermark on Right Edge */}
+              {/* Clear Character Artwork on Right Edge */}
               <img
                 src="/images/arena-tournaments-promo.png"
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-10 h-[260px] w-auto object-contain opacity-[0.10]"
+                className="pointer-events-none absolute right-0 top-10 h-[260px] w-auto object-contain opacity-90"
               />
 
-              {/* Dark Top Header Strip */}
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-brand-red/35 bg-[#090709]/90 px-4 py-3 sm:px-6">
-                <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em] text-paper">
+              {/* Soft Inner Border Vignette */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-[5] rounded-[14px]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at center, transparent 62%, rgba(237, 28, 36, 0.06) 86%, rgba(15, 10, 12, 0.14) 100%)',
+                  boxShadow: 'inset 0 0 28px rgba(15, 10, 12, 0.10)',
+                }}
+              />
+
+              {/* Light Top Header Strip */}
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-brand-red/20 bg-[#FAF2F3] px-4 py-3 sm:px-6">
+                <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em] text-ink">
                   <Crown size={14} className="text-brand-red" aria-hidden="true" />
                   <span>Official Unit · Tier 1 Pro</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-brand-red/60 bg-brand-red px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-paper shadow-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-brand-red/60 bg-brand-red px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-paper shadow-2xs">
                   <ShieldCheck size={12} aria-hidden="true" />
                   <span>Verified Guild</span>
                 </span>
@@ -1658,7 +1687,7 @@ export default function HomePage() {
                 <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
                   {/* Custom Shield Crest SVG Emblem */}
                   <div className="relative grid h-28 w-28 shrink-0 place-items-center self-center sm:h-32 sm:w-32 sm:self-auto">
-                    <svg viewBox="0 0 120 120" fill="none" className="h-full w-full drop-shadow-[0_6px_18px_rgba(237,28,36,0.35)]">
+                    <svg viewBox="0 0 120 120" fill="none" className="h-full w-full drop-shadow-[0_4px_10px_rgba(237,28,36,0.18)]">
                       {/* Laurel Wreath */}
                       <path
                         d="M24 88C12 74 10 50 18 28M18 76C10 70 8 60 10 52M15 58C8 52 8 42 12 34M96 88C108 74 110 50 102 28M102 76C110 70 112 60 110 52M105 58C112 52 112 42 108 34"
@@ -1669,20 +1698,20 @@ export default function HomePage() {
                       {/* Shield Body */}
                       <path
                         d="M60 18L94 31V60C94 82 79 98 60 106C41 98 26 82 26 60V31L60 18Z"
-                        fill="#12090b"
+                        fill="#ffffff"
                         stroke="#ed1c24"
                         strokeWidth="3"
                       />
                       {/* Crown on Top */}
                       <path
                         d="M42 25L38 11L50 19L60 7L70 19L82 11L78 25H42Z"
-                        fill="#ffffff"
+                        fill="#ed1c24"
                         stroke="#ed1c24"
-                        strokeWidth="2"
+                        strokeWidth="1.5"
                       />
                     </svg>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pt-3 text-center">
-                      <span className="text-[13px] font-black italic tracking-tight text-paper">
+                      <span className="text-[13px] font-black italic tracking-tight text-ink">
                         ELITE
                       </span>
                       <span className="text-[12px] font-black italic tracking-tight text-brand-red">
@@ -1692,12 +1721,12 @@ export default function HomePage() {
                   </div>
 
                   <div className="min-w-0">
-                    <h3 className="text-[28px] font-extrabold uppercase italic leading-[0.98] tracking-[-0.025em] !text-paper sm:text-[34px]">
+                    <h3 className="text-[28px] font-extrabold uppercase italic leading-[0.98] tracking-[-0.025em] text-ink sm:text-[34px]">
                       ELITE ARMY
                       <br />
                       <span className="text-brand-red">GUILD</span>
                     </h3>
-                    <p className="mt-3 text-sm leading-relaxed text-paper/75">
+                    <p className="mt-3 text-sm leading-relaxed text-muted">
                       The frontline competitive roster of ELITE ಕನ್ನಡಿಗ. Scrims, official state
                       qualifiers, and clan tournaments across Karnataka.
                     </p>
@@ -1705,19 +1734,19 @@ export default function HomePage() {
                 </div>
 
                 {/* Guild Capacity Progress Bar Box */}
-                <div className="mt-6 rounded-xl border border-paper/15 bg-[#120d0f]/90 p-4">
+                <div className="mt-6 rounded-xl border border-brand-red/25 bg-white p-4 shadow-2xs">
                   <div className="flex items-center justify-between gap-3 text-xs font-extrabold sm:text-sm">
-                    <span className="inline-flex items-center gap-2 text-paper">
+                    <span className="inline-flex items-center gap-2 text-ink">
                       <Users size={15} className="text-brand-red" aria-hidden="true" />
                       <span>Guild Capacity</span>
                     </span>
-                    <span className="tabular-nums text-paper">
+                    <span className="tabular-nums text-ink">
                       <span className="text-brand-red">{guildMemberCount}</span> / {guildMaxMembers} Members
                     </span>
                   </div>
-                  <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full border border-paper/15 bg-[#1e1619]">
+                  <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full border border-brand-red/15 bg-[#EFE6E8]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#b80d14] to-brand-red shadow-[0_0_12px_rgba(237,28,36,0.65)] transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-[#b80d14] to-brand-red transition-all duration-300"
                       style={{ width: `${guildCapacityPercent}%` }}
                     />
                   </div>
@@ -1733,7 +1762,7 @@ export default function HomePage() {
                   ].map(({ label, icon: TagIcon }) => (
                     <div
                       key={label}
-                      className="flex items-center gap-2 rounded-lg border border-brand-red/35 bg-[#160b0e] px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-[0.06em] text-paper/90"
+                      className="flex items-center gap-2 rounded-lg border border-brand-red/25 bg-white px-2.5 py-2 text-[10px] font-extrabold uppercase tracking-[0.06em] text-ink shadow-2xs"
                     >
                       <TagIcon size={14} className="shrink-0 text-brand-red" aria-hidden="true" />
                       <span className="leading-tight">{label}</span>
@@ -1741,11 +1770,11 @@ export default function HomePage() {
                   ))}
                 </div>
 
-                {/* Bottom White CTA */}
+                {/* Bottom CTA */}
                 <div className="relative mt-5 flex items-center gap-3">
                   <Link
                     href="/guilds"
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-paper px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] !text-ink shadow-[0_6px_20px_rgba(0,0,0,0.35)] transition-all duration-150 hover:bg-brand-red hover:!text-paper active:scale-[0.98] sm:text-sm"
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.06em] !text-paper shadow-xs transition-all duration-150 hover:bg-brand-red active:scale-[0.98] sm:text-sm"
                   >
                     <span>View Full Guild Roster &amp; Apply</span>
                     <ArrowRight size={16} />
@@ -1756,7 +1785,7 @@ export default function HomePage() {
 
             {/* RIGHT CARD: HALL OF GLORY / RECENT CHAMPIONS */}
             <div
-              className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-brand-red/75 bg-paper shadow-[0_14px_36px_rgba(237,28,36,0.12)]"
+              className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-brand-red/75 bg-paper shadow-sm"
               data-reveal
             >
               {/* Dark Top Header Strip */}
@@ -1906,7 +1935,7 @@ export default function HomePage() {
                   />
                 </svg>
               </div>
-              <h2 className="text-[58px] font-black uppercase italic leading-[0.88] tracking-[-0.04em] text-ink sm:text-[74px] lg:text-[86px]">
+              <h2 className="display-section text-left text-ink">
                 AR<span className="text-brand-red">ENA</span>
               </h2>
             </div>

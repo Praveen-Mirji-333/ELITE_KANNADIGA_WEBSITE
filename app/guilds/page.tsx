@@ -21,6 +21,9 @@ import {
   Crosshair,
   Star,
   Dices,
+  Megaphone,
+  Users,
+  ClipboardList,
 } from 'lucide-react'
 import {
   fetchAllGuilds,
@@ -51,28 +54,17 @@ function GuildRankEmblem({ rank }: { rank: number }) {
   if (rank >= 1 && rank <= 3) {
     const palette =
       rank === 1
-        ? { stroke: '#d97706', fill: '#f59e0b', text: '#92400e' }
+        ? { stroke: '#f59e0b', fill: '#fbbf24', text: '#fef08a' }
         : rank === 2
-          ? { stroke: '#64748b', fill: '#94a3b8', text: '#334155' }
-          : { stroke: '#c2410c', fill: '#ea580c', text: '#9a3412' }
+          ? { stroke: '#94a3b8', fill: '#cbd5e1', text: '#f1f5f9' }
+          : { stroke: '#ea580c', fill: '#fb923c', text: '#fed7aa' }
 
     return (
       <div
-        className="relative flex h-7 w-9 shrink-0 items-center justify-center sm:h-8 sm:w-10"
+        className="relative flex h-8 w-9 shrink-0 items-center justify-center sm:h-10 sm:w-11"
         title={`Rank #${rank}`}
       >
-        <svg
-          viewBox="0 0 44 36"
-          className="h-full w-full"
-          aria-hidden="true"
-        >
-          {rank === 1 && (
-            <path
-              d="M16 7 L19 3 L22 6.5 L25 3 L28 7 L27 9.5 H17 Z"
-              fill={palette.fill}
-            />
-          )}
-          {/* Left laurel */}
+        <svg viewBox="0 0 44 36" className="h-full w-full" aria-hidden="true">
           <path
             d="M12 29 C6 25, 4 17, 7 10 C8 14, 9 16, 11 18 C8 19, 8 23, 12 29 Z"
             fill="none"
@@ -88,7 +80,6 @@ function GuildRankEmblem({ rank }: { rank: number }) {
             strokeWidth="2"
             strokeLinecap="round"
           />
-          {/* Right laurel */}
           <path
             d="M32 29 C38 25, 40 17, 37 10 C36 14, 35 16, 33 18 C36 19, 36 23, 32 29 Z"
             fill="none"
@@ -106,7 +97,7 @@ function GuildRankEmblem({ rank }: { rank: number }) {
           />
         </svg>
         <span
-          className="absolute inset-0 flex items-center justify-center pt-1 font-sans text-xs font-black tracking-tight sm:text-sm"
+          className="absolute inset-0 flex items-center justify-center font-sans text-xs font-black tracking-tight sm:text-sm"
           style={{ color: palette.text }}
         >
           #{rank}
@@ -116,7 +107,7 @@ function GuildRankEmblem({ rank }: { rank: number }) {
   }
 
   return (
-    <span className="inline-flex h-6 min-w-[2.15rem] shrink-0 items-center justify-center rounded-md border border-neutral-200 bg-neutral-50 px-1.5 font-sans text-[11px] font-extrabold tracking-tight text-ink sm:h-7 sm:min-w-[2.5rem] sm:text-xs">
+    <span className="inline-flex h-7 min-w-[2.15rem] shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/10 px-1.5 font-sans text-[11px] font-extrabold tracking-tight text-white sm:h-8 sm:min-w-[2.5rem] sm:text-xs">
       #{rank}
     </span>
   )
@@ -125,43 +116,43 @@ function GuildRankEmblem({ rank }: { rank: number }) {
 function getRosterCardStyle(roleRank: number, assignedRank: number) {
   if (assignedRank === 1 || roleRank === 1) {
     return {
-      card: 'border-amber-400/90 bg-gradient-to-r from-[#fff8dc] via-[#fffdf2] to-[#fff5cc] shadow-[0_2px_10px_rgba(245,158,11,0.12)]',
+      card: 'border-amber-400/90 bg-gradient-to-r from-[#1c1608] via-[#15171c] to-[#2e1a07] shadow-[0_4px_18px_rgba(245,158,11,0.2)]',
       roleBadge: 'border-transparent bg-[#e11d48] text-white',
     }
   }
   if (assignedRank === 2 || roleRank === 2) {
     return {
-      card: 'border-slate-300 bg-gradient-to-r from-[#f1f5f9] via-[#f8fafc] to-[#eef2f6] shadow-[0_2px_8px_rgba(100,116,139,0.09)]',
+      card: 'border-slate-400/80 bg-gradient-to-r from-[#15181e] via-[#191c24] to-[#252a34] shadow-[0_4px_14px_rgba(148,163,184,0.16)]',
       roleBadge: 'border-transparent bg-[#2563eb] text-white',
     }
   }
   if (assignedRank === 3 || roleRank === 3) {
     return {
-      card: 'border-orange-300 bg-gradient-to-r from-[#fff3eb] via-[#fff9f5] to-[#ffede0] shadow-[0_2px_8px_rgba(234,88,12,0.09)]',
+      card: 'border-orange-400/85 bg-gradient-to-r from-[#1f130c] via-[#17161c] to-[#2f180e] shadow-[0_4px_16px_rgba(234,88,12,0.18)]',
       roleBadge: 'border-transparent bg-[#7c3aed] text-white',
     }
   }
   if (roleRank === 4) {
     return {
-      card: 'border-neutral-200 bg-white hover:border-neutral-300 shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
-      roleBadge: 'border-neutral-400/70 bg-neutral-100 text-neutral-900',
+      card: 'border-neutral-700/80 bg-gradient-to-r from-[#14171f] to-[#1a1e28] hover:border-neutral-500',
+      roleBadge: 'border-white/20 bg-white/10 text-white',
     }
   }
   if (roleRank === 5 || roleRank === 6) {
     return {
-      card: 'border-neutral-200 bg-white hover:border-neutral-300 shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
-      roleBadge: 'border-neutral-300 bg-neutral-50 text-neutral-800',
+      card: 'border-neutral-700/80 bg-gradient-to-r from-[#14171f] to-[#1a1e28] hover:border-neutral-500',
+      roleBadge: 'border-white/15 bg-white/10 text-neutral-200',
     }
   }
   if (roleRank === 7) {
     return {
-      card: 'border-neutral-200 bg-white hover:border-neutral-300 shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
-      roleBadge: 'border-neutral-300 bg-white text-neutral-700',
+      card: 'border-neutral-700/80 bg-gradient-to-r from-[#14171f] to-[#1a1e28] hover:border-neutral-500',
+      roleBadge: 'border-white/15 bg-white/5 text-neutral-300',
     }
   }
   return {
-    card: 'border-neutral-200 bg-white hover:border-neutral-300 shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
-    roleBadge: 'border-neutral-200 bg-neutral-50 text-neutral-600',
+    card: 'border-neutral-700/80 bg-gradient-to-r from-[#14171f] to-[#1a1e28] hover:border-neutral-500',
+    roleBadge: 'border-white/10 bg-white/5 text-neutral-300',
   }
 }
 
@@ -503,32 +494,77 @@ export default function GuildsPage() {
           )}
         </div>
 
-        <div className="hidden sm:block">
-          <PageHeader
-          kicker="Official competitive squads"
-          accent="red"
-          title={
-            <>
-              Competitive <span className="text-brand-red">guilds</span>
-            </>
-          }
-          meta={
-            <>
-              <span className="badge badge-ink">{allGuilds.length} squads registered</span>
-              <span className="badge">{guildInfo?.guild?.name || 'Official Guild'}</span>
-              <span className="badge">{guildInfo?.members?.length || 0} members active</span>
-            </>
-          }
-          actions={
-            isAdmin ? (
-              <div className="flex flex-wrap items-center gap-2">
+        {/* Competitive Guilds Hero Banner (Proportional compression across Mobile & PC) */}
+        <section className="relative mb-3 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm sm:mb-4 sm:rounded-2xl">
+          {/* Right Slanted Crimson-Black Graphic + Full ELITE ARMY Artwork (anchored right so flag never clips) */}
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-[48%] overflow-hidden bg-[#0c0204] sm:w-[44%] lg:w-[42%]"
+            style={{ clipPath: 'polygon(14% 0, 100% 0, 100% 100%, 0% 100%)' }}
+          >
+            {/* Red diagonal edge highlight */}
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 z-10 w-1 bg-[#ed1c24]/90 sm:w-1.5"
+            />
+            <img
+              src="/images/guilds-hero-banner.jpg"
+              alt="ELITE ARMY Competitive Guilds"
+              className="h-full w-full object-cover object-right"
+            />
+          </div>
+
+          <div className="relative z-10 flex min-h-[92px] w-[58%] flex-col justify-center py-2.5 pl-3 pr-1 sm:min-h-[165px] sm:w-[60%] sm:py-5 sm:pl-6 sm:pr-4 lg:min-h-[210px] lg:pl-8">
+            {/* Kicker */}
+            <div className="flex items-center gap-1 sm:gap-2">
+              <span className="h-2.5 w-0.5 -skew-x-12 bg-[#d91c24] sm:h-3.5 sm:w-1" aria-hidden="true" />
+              <span className="truncate text-[7px] font-extrabold uppercase tracking-[0.08em] text-neutral-700 xs:text-[8px] sm:text-xs sm:tracking-[0.14em]">
+                Official competitive squads
+              </span>
+            </div>
+
+            {/* Title with Crown above GUILDS — stays single-line across mobile & PC */}
+            <div className="mt-1 flex flex-nowrap items-end gap-x-1 sm:mt-1.5 sm:gap-x-3">
+              <h1 className="whitespace-nowrap font-sans text-[17px] font-black italic uppercase leading-none tracking-tight text-black xs:text-[20px] sm:text-4xl lg:text-[46px]">
+                COMPETITIVE
+              </h1>
+              <div className="relative inline-flex shrink-0 flex-col items-center">
+                <Crown
+                  size={11}
+                  className="mb-0.5 text-[#d91c24] sm:h-6 sm:w-6"
+                  strokeWidth={2.5}
+                />
+                <span className="whitespace-nowrap font-sans text-[17px] font-black italic uppercase leading-none tracking-tight text-[#d91c24] xs:text-[20px] sm:text-4xl lg:text-[46px]">
+                  GUILDS
+                </span>
+              </div>
+            </div>
+
+            {/* 3 Meta Pills — single compact row on mobile & PC */}
+            <div className="mt-2 flex flex-nowrap items-center gap-1 overflow-hidden sm:mt-4 sm:flex-wrap sm:gap-2.5">
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-gradient-to-r from-[#8b0000] to-[#d91c24] px-1.5 py-0.5 text-[6.5px] font-extrabold uppercase tracking-wide text-white shadow-xs xs:text-[7.5px] sm:gap-1.5 sm:px-3.5 sm:py-1 sm:text-xs">
+                <Users size={8} className="sm:h-3 sm:w-3" />
+                {allGuilds.length} Squads
+                <span className="hidden sm:inline">Registered</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#d91c24]/60 bg-white px-1.5 py-0.5 text-[6.5px] font-extrabold uppercase tracking-wide text-black shadow-2xs xs:text-[7.5px] sm:gap-1.5 sm:border-[1.5px] sm:px-3.5 sm:py-1 sm:text-xs">
+                <Crown size={8} className="text-[#d91c24] sm:h-3 sm:w-3" />
+                {guildInfo?.guild?.name || 'ELITE ARMY'}
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#d91c24]/60 bg-white px-1.5 py-0.5 text-[6.5px] font-extrabold uppercase tracking-wide text-black shadow-2xs xs:text-[7.5px] sm:gap-1.5 sm:border-[1.5px] sm:px-3.5 sm:py-1 sm:text-xs">
+                <Users size={8} className="text-[#d91c24] sm:h-3 sm:w-3" />
+                {rankedMembers.length} Members
+                <span className="hidden sm:inline">Active</span>
+              </span>
+            </div>
+
+            {isAdmin && (
+              <div className="mt-3 hidden flex-wrap items-center gap-2 sm:flex">
                 <button
                   type="button"
                   onClick={() => setIsCreateGuildModalOpen(true)}
-                  className="btn-primary"
+                  className="btn-primary btn-sm"
                 >
-                  <Plus size={16} />
-                  Create new guild
+                  <Plus size={14} /> Create new guild
                 </button>
                 <button
                   type="button"
@@ -536,65 +572,64 @@ export default function GuildsPage() {
                     setNewRanking(String((guildInfo?.members?.length || 0) + 1))
                     setIsAddModalOpen(true)
                   }}
-                  className="btn-secondary"
+                  className="btn-secondary btn-sm"
                 >
-                  <Plus size={16} />
-                  Add member
+                  <Plus size={14} /> Add member
                 </button>
               </div>
-            ) : undefined
-          }
-          />
-        </div>
+            )}
+          </div>
+        </section>
 
-        {/* Guild Section Tab Switcher: Official Roster vs Guild Test Registration */}
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-ink bg-[#FAF6F2] p-2 sm:mb-6">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Compact Action Bar: Guild Roster | Guild Test Registration | Open Banner */}
+        <div className="mb-3 flex flex-col items-stretch overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs sm:mb-4 lg:flex-row">
+          <div className="flex items-stretch">
             <button
               type="button"
               onClick={() => setGuildPageTab('ROSTER')}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
+              className={`relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-2 text-[9px] font-extrabold uppercase tracking-wider transition-colors sm:flex-initial sm:gap-2 sm:px-5 sm:py-3 sm:text-xs ${
                 guildPageTab === 'ROSTER'
-                  ? 'bg-ink text-paper'
-                  : 'bg-paper text-ink hover:bg-[#FDF5F5]'
+                  ? 'bg-[#14171f] text-white'
+                  : 'bg-white text-neutral-800 hover:bg-neutral-50'
               }`}
             >
-              <Shield size={14} />
+              <Users size={12} className="shrink-0 sm:h-3.5 sm:w-3.5" />
               <span>Guild Roster</span>
+              {guildPageTab === 'ROSTER' && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#d91c24] sm:h-[3px]" />
+              )}
             </button>
+
             <button
               type="button"
               onClick={() => setGuildPageTab('TEST')}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
+              className={`relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-l border-neutral-200 px-2.5 py-2 text-[9px] font-extrabold uppercase tracking-wider transition-colors sm:flex-initial sm:gap-2 sm:px-5 sm:py-3 sm:text-xs ${
                 guildPageTab === 'TEST'
-                  ? 'bg-brand-red text-paper'
-                  : 'bg-paper text-ink hover:bg-[#FDF5F5]'
+                  ? 'bg-[#14171f] text-white'
+                  : 'bg-white text-neutral-900 hover:bg-neutral-50'
               }`}
             >
-              <Dices size={14} />
+              <ClipboardList size={12} className="shrink-0 text-[#d91c24] sm:h-3.5 sm:w-3.5" />
               <span>Guild Test Registration</span>
               {hasOpenGuildTest && (
-                <span
-                  className={`px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.08em] ${
-                    guildPageTab === 'TEST'
-                      ? 'bg-ink text-paper'
-                      : 'bg-brand-red text-paper'
-                  }`}
-                >
+                <span className="rounded bg-[#d91c24] px-1.5 py-0.5 text-[8px] font-black uppercase text-white sm:px-2 sm:text-[10px]">
                   Open
                 </span>
+              )}
+              {guildPageTab === 'TEST' && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#d91c24] sm:h-[3px]" />
               )}
             </button>
           </div>
 
-          {guildPageTab === 'ROSTER' && hasOpenGuildTest && (
+          {hasOpenGuildTest && (
             <button
               type="button"
               onClick={() => setGuildPageTab('TEST')}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.06em] text-brand-red hover:underline"
+              className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-[#6d070d] via-[#b40e15] to-[#7a0910] px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-wider text-white transition-all hover:brightness-110 sm:gap-2 sm:px-5 sm:py-3 sm:text-xs lg:justify-end"
             >
-              <span className="h-2 w-2 animate-pulse bg-brand-red" aria-hidden="true" />
-              Guild test registration is open — Register now →
+              <Megaphone size={12} className="shrink-0 sm:h-3.5 sm:w-3.5" />
+              <span className="truncate">Guild test registration is open — Register now →</span>
             </button>
           )}
         </div>
@@ -644,25 +679,23 @@ export default function GuildsPage() {
 
         {/* Player Roster Section */}
         <div>
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-4">
             <div>
-              <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-                <span className="inline-block h-1.5 w-1.5 bg-brand-red" />
+              <p className="mb-1 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-neutral-600">
+                <span className="inline-block h-3 w-1 -skew-x-12 bg-[#d91c24]" />
                 Official roster
               </p>
-              <h2 className="font-sans text-xl font-extrabold tracking-tight text-ink sm:text-3xl">
-                Competitive <span className="text-brand-red">Rankings</span>
+              <h2 className="font-sans text-2xl font-black italic uppercase tracking-tight text-black sm:text-3xl">
+                Competitive <span className="text-[#d91c24]">Rankings</span>
               </h2>
-              <div className="mt-1 flex items-center gap-1.5">
-                <span className="h-[3px] w-12 rounded-full bg-brand-red sm:w-16" />
-                <span className="h-[3px] w-3 rounded-full bg-brand-red/35" />
-              </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-ink shadow-xs sm:px-3 sm:text-[11px]">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.75)]" />
-                {rankedMembers.length} active
+              <span className="-skew-x-12 inline-flex items-center border-l-4 border-[#d91c24] bg-[#14171f] px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white shadow-xs">
+                <span className="flex skew-x-12 items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.85)]" />
+                  {rankedMembers.length} active
+                </span>
               </span>
               {isAdmin && (
                 <div className="sm:hidden">
@@ -682,7 +715,7 @@ export default function GuildsPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-red-400/55 bg-white/95 p-1.5 shadow-[0_6px_28px_rgba(237,28,36,0.06)] sm:p-3.5">
+          <div className="rounded-2xl border border-neutral-200 bg-white/90 p-2 shadow-xs sm:p-3.5">
             {rankedMembers.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
                 <span className="grid h-12 w-12 place-items-center rounded-xl border border-neutral-300 bg-neutral-50 text-ink">
@@ -727,15 +760,15 @@ export default function GuildsPage() {
                       key={m.id || index}
                       className={`relative flex flex-row items-center justify-between gap-2 overflow-hidden rounded-xl border px-2 py-1.5 transition-all sm:px-3.5 sm:py-2 lg:gap-4 lg:px-6 lg:py-4 ${cardStyle.card}`}
                     >
-                      {assignedRank === 1 && (
+                      {(assignedRank >= 1 && assignedRank <= 3) && (
                         <Crown
                           size={44}
-                          className="pointer-events-none absolute left-[52%] top-1/2 hidden -translate-y-1/2 text-amber-400/20 sm:block lg:scale-125"
+                          className="pointer-events-none absolute left-[52%] top-1/2 hidden -translate-y-1/2 text-amber-300/15 sm:block lg:scale-125"
                         />
                       )}
 
                       <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3 lg:gap-5">
-                        <div className="shrink-0 lg:scale-125 lg:px-1">
+                        <div className="shrink-0 lg:scale-110 lg:px-1">
                           <GuildRankEmblem rank={assignedRank} />
                         </div>
 
@@ -744,12 +777,12 @@ export default function GuildsPage() {
                           name={m.player_name || m.profiles?.ign}
                           size="sm"
                           fallbackToneClass="!bg-[#cc182b] !text-white font-bold"
-                          className="!h-7 !w-7 shrink-0 !rounded-lg !border-neutral-200 shadow-xs sm:!h-9 sm:!w-9 lg:!h-14 lg:!w-14"
+                          className="!h-7 !w-7 shrink-0 !rounded-lg !border-white/20 shadow-xs sm:!h-9 sm:!w-9 lg:!h-12 lg:!w-12"
                         />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 lg:gap-2.5">
-                            <h3 className="min-w-0 truncate text-xs font-extrabold leading-tight text-ink sm:text-[13px] lg:text-[26px]">
+                            <h3 className="min-w-0 truncate text-xs font-black italic leading-tight !text-white sm:text-[14px] lg:text-[22px]">
                               {m.player_name || m.profiles?.ign || 'ELITE PLAYER'}
                             </h3>
                             <span
@@ -758,7 +791,7 @@ export default function GuildsPage() {
                               {role}
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[10px] leading-tight text-neutral-500 sm:text-[11px] lg:mt-1 lg:text-sm">
+                          <p className="mt-0.5 truncate text-[10px] leading-tight text-neutral-300 sm:text-[11px] lg:mt-1 lg:text-sm">
                             <span className="hidden sm:inline">ID {m.profiles?.player_id || 'N/A'} · </span>
                             UID {m.profiles?.free_fire_uid || m.free_fire_uid || 'N/A'}
                             <span className="hidden sm:inline"> · Level {m.profiles?.level || 1}</span>
@@ -768,36 +801,36 @@ export default function GuildsPage() {
 
                       <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-3 lg:gap-5">
                         <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-3.5 lg:gap-6">
-                          <div className="order-2 border-neutral-200 text-right sm:order-1 sm:border-l sm:pl-3.5 lg:pl-5">
-                            <p className="flex items-center justify-end gap-1 text-[11px] font-extrabold leading-tight text-ink tabular-nums sm:text-xs lg:gap-1.5 lg:text-lg">
-                              <Crosshair size={11} className="text-[#e11d48] lg:h-4 lg:w-4" />
+                          <div className="order-2 border-white/15 text-right sm:order-1 sm:border-l sm:pl-3.5 lg:pl-5">
+                            <p className="flex items-center justify-end gap-1 text-[11px] font-extrabold leading-tight text-white tabular-nums sm:text-xs lg:gap-1.5 lg:text-lg">
+                              <Crosshair size={11} className="text-[#ff4d5a] lg:h-4 lg:w-4" />
                               {(m.kills || 0).toLocaleString()}
                             </p>
-                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500 sm:block lg:text-[11px]">
+                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-400 sm:block lg:text-[11px]">
                               Kills
                             </p>
                           </div>
 
-                          <div className="order-1 border-neutral-200 text-right sm:order-2 sm:min-w-[4.5rem] sm:border-l sm:pl-3.5 lg:min-w-[6.5rem] lg:pl-5">
-                            <p className="flex items-center justify-end gap-1 text-xs font-extrabold leading-tight text-ink tabular-nums sm:text-xs lg:gap-1.5 lg:text-lg">
-                              <span className="hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-600 sm:inline-flex lg:h-5 lg:w-5">
+                          <div className="order-1 border-white/15 text-right sm:order-2 sm:min-w-[4.5rem] sm:border-l sm:pl-3.5 lg:min-w-[6.5rem] lg:pl-5">
+                            <p className="flex items-center justify-end gap-1 text-xs font-extrabold leading-tight text-white tabular-nums sm:text-xs lg:gap-1.5 lg:text-lg">
+                              <span className="hidden h-4 w-4 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-400 text-amber-950 sm:inline-flex lg:h-5 lg:w-5">
                                 <Star size={9} className="fill-current" />
                               </span>
                               {(m.glory_contributed ?? 0).toLocaleString()}
-                              <span className="ml-0.5 text-[9px] font-semibold text-neutral-500 sm:hidden">GP</span>
+                              <span className="ml-0.5 text-[9px] font-semibold text-neutral-300 sm:hidden">GP</span>
                             </p>
-                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500 sm:block lg:text-[11px]">
+                            <p className="hidden text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-400 sm:block lg:text-[11px]">
                               Glory
                             </p>
                           </div>
                         </div>
 
                         {isAdmin && (
-                          <div className="flex items-center gap-1 border-l border-neutral-200 pl-1.5 sm:gap-1.5 sm:pl-3 lg:gap-2 lg:pl-5">
+                          <div className="flex items-center gap-1 border-l border-white/15 pl-1.5 sm:gap-1.5 sm:pl-3 lg:gap-2 lg:pl-5">
                             <button
                               type="button"
                               onClick={() => setEditingMember(m)}
-                              className="grid h-7 w-7 place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-neutral-400 hover:bg-neutral-50 hover:text-ink sm:h-8 sm:w-8 lg:h-10 lg:w-10"
+                              className="grid h-7 w-7 place-items-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors hover:border-white/40 hover:bg-white/20 sm:h-8 sm:w-8 lg:h-10 lg:w-10"
                               title="Edit ranking, kills and role"
                               aria-label={`Edit ${m.player_name || m.profiles?.ign}`}
                             >
@@ -806,7 +839,7 @@ export default function GuildsPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteGuildPlayer(m.id, m.user_id)}
-                              className="grid h-7 w-7 place-items-center rounded-lg border border-neutral-200 bg-white text-neutral-600 transition-colors hover:border-brand-red hover:bg-brand-red hover:text-white sm:h-8 sm:w-8 lg:h-10 lg:w-10"
+                              className="grid h-7 w-7 place-items-center rounded-lg border border-red-400/30 bg-red-500/15 text-red-300 transition-colors hover:border-brand-red hover:bg-brand-red hover:text-white sm:h-8 sm:w-8 lg:h-10 lg:w-10"
                               title="Remove member from guild"
                               aria-label={`Remove ${m.player_name || m.profiles?.ign}`}
                             >
