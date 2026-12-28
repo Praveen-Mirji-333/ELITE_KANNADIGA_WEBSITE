@@ -279,7 +279,7 @@ export function EliteHallOfFameSection({
         style={{ background: 'radial-gradient(circle, #ED1C24 0%, transparent 70%)' }}
       />
 
-      <div className="relative p-5 sm:p-7 lg:p-8">
+      <div className="relative p-3 sm:p-7 lg:p-8">
         {/* Header */}
         <div className="mb-6 flex flex-col justify-between gap-4 border-b border-white/15 pb-5 sm:flex-row sm:items-end">
           <div className="flex items-start gap-3.5 sm:items-center">
@@ -490,21 +490,21 @@ export function EliteHallOfFameSection({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:gap-5">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {entries.map((entry, idx) => (
               <article
                 key={entry.id}
-                className="group relative flex flex-col overflow-hidden border-2 border-white/15 bg-black transition-all duration-200 hover:-translate-y-1 hover:border-[#ED1C24] hover:shadow-[0_12px_28px_rgba(237,28,36,0.28)]"
+                className="group relative flex flex-col overflow-hidden border border-white/15 bg-black transition-all duration-200 hover:-translate-y-1 hover:border-[#ED1C24] hover:shadow-[0_12px_28px_rgba(237,28,36,0.28)] sm:border-2"
               >
                 {/* Top-left rank corner tag */}
-                <span className="absolute left-3 top-3 z-20 inline-flex items-center gap-1 border border-white/25 bg-black/80 px-2 py-0.5 font-mono text-[10px] font-extrabold tracking-widest text-white backdrop-blur-xs">
-                  <Crown size={10} className="text-[#ED1C24]" />
+                <span className="absolute left-1 top-1 z-20 inline-flex items-center gap-0.5 border border-white/25 bg-black/80 px-1 py-[1px] font-mono text-[7px] font-extrabold leading-none tracking-wider !text-white backdrop-blur-xs sm:left-3 sm:top-3 sm:gap-1 sm:px-2 sm:py-0.5 sm:text-[10px] sm:tracking-widest">
+                  <Crown size={7} className="text-[#ED1C24] sm:h-[10px] sm:w-[10px]" />
                   #{String(idx + 1).padStart(2, '0')}
                 </span>
 
                 {/* Sharp red corner bevel accent */}
                 <span
-                  className="pointer-events-none absolute right-0 top-0 z-20 h-0 w-0 border-l-[24px] border-t-[24px] border-l-transparent border-t-[#ED1C24]"
+                  className="pointer-events-none absolute right-0 top-0 z-20 h-0 w-0 border-l-[10px] border-t-[10px] border-l-transparent border-t-[#ED1C24] sm:border-l-[24px] sm:border-t-[24px]"
                   aria-hidden="true"
                 />
 
@@ -519,29 +519,31 @@ export function EliteHallOfFameSection({
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1A0507] via-[#0B0B10] to-black">
-                      <span className="grid h-20 w-20 place-items-center border-2 border-[#ED1C24] bg-[#ED1C24]/15 font-display text-3xl tracking-wider text-white">
+                      <span className="grid h-9 w-9 place-items-center border border-[#ED1C24] bg-[#ED1C24]/15 font-display text-sm tracking-wider !text-white sm:h-20 sm:w-20 sm:border-2 sm:text-3xl">
                         {entry.ign.slice(0, 2).toUpperCase()}
                       </span>
                     </div>
                   )}
 
                   {/* Deep scrim for razor-sharp white IGN contrast */}
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black via-black/85 to-transparent" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black via-black/85 to-transparent sm:h-36" />
 
-                  {/* Bottom Player Identity Overlay */}
-                  <div className="absolute inset-x-0 bottom-0 z-10 p-4">
-                    <span className="inline-flex items-center gap-1 bg-[#ED1C24] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-white shadow-sm">
-                      <Award size={10} />
+                  {/* Bottom Player Identity Overlay on Image (Tag, Name & UID) */}
+                  <div className="absolute inset-x-0 bottom-0 z-10 p-1.5 sm:p-4">
+                    <span className="inline-flex items-center gap-0.5 bg-[#ED1C24] px-1 py-[1px] text-[6px] font-extrabold uppercase leading-none tracking-[0.06em] !text-white shadow-sm sm:gap-1 sm:px-2.5 sm:py-1 sm:text-[10px] sm:tracking-[0.14em]">
+                      <Award size={10} className="hidden sm:inline" />
                       {entry.tag}
                     </span>
-                    <h3 className="mt-2 truncate font-sans text-xl font-extrabold uppercase leading-tight tracking-tight text-white">
-                      {entry.ign}
-                    </h3>
-                    {entry.free_fire_uid && (
-                      <p className="mt-0.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-400">
-                        UID {entry.free_fire_uid}
-                      </p>
-                    )}
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1 gap-y-0 sm:mt-2 sm:gap-x-2">
+                      <h3 className="truncate font-sans text-[8px] font-extrabold uppercase leading-tight tracking-tight !text-white sm:text-xl">
+                        {entry.ign}
+                      </h3>
+                      {entry.free_fire_uid && (
+                        <span className="truncate font-mono text-[6px] font-semibold leading-none tracking-wider text-zinc-300 sm:text-[10px] sm:text-zinc-400">
+                          UID {entry.free_fire_uid}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 

@@ -4319,7 +4319,38 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                           </div>
                         </div>
 
-                        {/* ELITE HALL OF FAME Management */}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* ============================================================ */}
+                {/* 5. ACHIEVEMENTS TAB */}
+                {/* ============================================================ */}
+                {activeTab === 'ACHIEVEMENTS' && (
+                  <div className="space-y-6">
+                    {/* ELITE HALL OF FAME Management (Managed in Achievements Section) */}
+                    {allGuilds.length > 0 && (
+                      <div className="space-y-3">
+                        {allGuilds.length > 1 && (
+                          <div className="flex flex-wrap items-center justify-between gap-2 border border-ink bg-surface px-4 py-3">
+                            <span className="text-xs font-extrabold uppercase tracking-wider text-ink">
+                              Select Guild for Hall of Fame
+                            </span>
+                            <select
+                              value={guildInfo?.id || selectedGuildId}
+                              onChange={(e) => handleSelectGuild(e.target.value)}
+                              className="field w-auto min-w-[220px] text-xs font-bold"
+                              aria-label="Select guild for Hall of Fame"
+                            >
+                              {allGuilds.map((g) => (
+                                <option key={g.id} value={g.id}>
+                                  {g.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
                         {guildInfo && (
                           <GuildHallOfFameManager
                             variant="inline"
@@ -4334,16 +4365,8 @@ export function AdminDashboard({ isOpen, onClose }: AdminDashboardProps) {
                             notify={showNotification}
                           />
                         )}
-                      </>
+                      </div>
                     )}
-                  </div>
-                )}
-
-                {/* ============================================================ */}
-                {/* 5. ACHIEVEMENTS TAB */}
-                {/* ============================================================ */}
-                {activeTab === 'ACHIEVEMENTS' && (
-                  <div className="space-y-6">
                     <form onSubmit={handleAddAchievement} className="space-y-4 border border-ink bg-surface p-5">
                       <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-ink">
                         <Plus size={14} className="text-brand-red" /> Add new achievement card

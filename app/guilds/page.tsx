@@ -33,16 +33,13 @@ import {
   addOrRegisterGuildMember,
   updateGuildMemberDetails,
   deleteGuildMember,
-  fetchGuildHallOfFame,
   fetchGuildTests,
   GUILD_ROLES,
   normalizeGuildRole,
 } from '../../lib/supabase'
 import { UserAvatar } from '../../components/ui/UserAvatar'
 import { GuildTestSection } from '../../components/guilds/GuildTestSection'
-import { EliteHallOfFameSection } from '../../components/guilds/EliteHallOfFameSection'
-import { GuildHallOfFameManager } from '../../components/admin/GuildHallOfFameManager'
-import { Profile, Guild, GuildMember, GuildHallOfFameEntry } from '../../lib/types'
+import { Profile, Guild, GuildMember } from '../../lib/types'
 import {
   GUILD_RANK_TIERS,
   getGuildRoleRank,
@@ -178,8 +175,6 @@ export default function GuildsPage() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [currentUserProfile, setCurrentUserProfile] = useState<Profile | null>(null)
   const [registeredPlayers, setRegisteredPlayers] = useState<Profile[]>([])
-  const [hallOfFameEntries, setHallOfFameEntries] = useState<GuildHallOfFameEntry[]>([])
-  const [isHofModalOpen, setIsHofModalOpen] = useState(false)
   const [guildPageTab, setGuildPageTab] = useState<'ROSTER' | 'TEST'>('ROSTER')
   const [hasOpenGuildTest, setHasOpenGuildTest] = useState(false)
 
@@ -211,12 +206,8 @@ export default function GuildsPage() {
     setSelectedGuildId(targetId)
     setLoadingGuild(true)
     try {
-      const [guildData, hofList] = await Promise.all([
-        fetchGuildWithMembers(targetId),
-        fetchGuildHallOfFame(targetId),
-      ])
+      const guildData = await fetchGuildWithMembers(targetId)
       setGuildInfo(guildData)
-      setHallOfFameEntries(hofList || [])
       setNewRanking(String((guildData?.members?.length || 0) + 1))
     } finally {
       setLoadingGuild(false)
@@ -244,12 +235,8 @@ export default function GuildsPage() {
         : (guildsList[0]?.id || '')
       setSelectedGuildId(activeGId)
 
-      const [guildData, hofList] = await Promise.all([
-        fetchGuildWithMembers(activeGId),
-        fetchGuildHallOfFame(activeGId),
-      ])
+      const guildData = await fetchGuildWithMembers(activeGId)
       setGuildInfo(guildData)
-      setHallOfFameEntries(hofList || [])
       setNewRanking(String((guildData?.members?.length || 0) + 1))
       setLoading(false)
     } catch (err) {
@@ -266,13 +253,11 @@ export default function GuildsPage() {
 
     if (typeof window !== 'undefined') {
       window.addEventListener('site_settings_updated', handleUpdate)
-      window.addEventListener('guild_hall_of_fame_updated', handleUpdate)
     }
 
     return () => {
       if (typeof window !== 'undefined') {
         window.removeEventListener('site_settings_updated', handleUpdate)
-        window.removeEventListener('guild_hall_of_fame_updated', handleUpdate)
       }
     }
   }, [])
@@ -479,13 +464,6 @@ export default function GuildsPage() {
 
   const memberPositions = getMemberPositionMap(rankedMembers)
 
-  const refreshHallOfFame = async () => {
-    const targetId = guildInfo?.guild?.id || selectedGuildId
-    if (!targetId) return
-    const list = await fetchGuildHallOfFame(targetId)
-    setHallOfFameEntries(list || [])
-  }
-
   return (
     <SitePage>
       {notification && (
@@ -568,18 +546,6 @@ export default function GuildsPage() {
           }
           />
         </div>
-
-        {/* Permanent ELITE Hall of Fame Showcase (Top of Guild Page, Separate from Roster) */}
-        <EliteHallOfFameSection
-          guildId={guildInfo?.guild?.id || selectedGuildId}
-          guildName={guildInfo?.guild?.name || 'ELITE ARMY'}
-          entries={hallOfFameEntries}
-          guildMembers={guildInfo?.members || []}
-          currentUserProfile={currentUserProfile}
-          isAdmin={isAdmin}
-          onManage={() => setIsHofModalOpen(true)}
-          onUpdated={refreshHallOfFame}
-        />
 
         {/* Guild Section Tab Switcher: Official Roster vs Guild Test Registration */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-ink bg-[#FAF6F2] p-2 sm:mb-6">
@@ -1177,20 +1143,6 @@ export default function GuildsPage() {
             </form>
           </div>
         </div>
-      )}
-
-      {/* Admin: Manage ELITE Hall of Fame Modal */}
-      {isHofModalOpen && isAdmin && guildInfo?.guild && (
-        <GuildHallOfFameManager
-          variant="modal"
-          guildId={guildInfo.guild.id}
-          guildName={guildInfo.guild.name}
-          members={rankedMembers}
-          entries={hallOfFameEntries}
-          onUpdated={refreshHallOfFame}
-          notify={showNotification}
-          onClose={() => setIsHofModalOpen(false)}
-        />
       )}
 
       {/* Admin: Create Guild Modal */}

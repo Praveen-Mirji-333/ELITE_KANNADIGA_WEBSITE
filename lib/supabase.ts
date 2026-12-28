@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { cachedFetch, invalidateCacheKeys } from './client-cache'
 import type {
   Profile,
   AdminPlayerRecord,
@@ -719,6 +720,12 @@ export async function deleteHomeCard(cardId: string) {
   try {
     const { error } = await supabase.from('home_cards').delete().eq('id', cardId)
     if (error) return { success: false, error: error.message }
+    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+      'home_banners:',
+      'hero_showcase:',
+      'hall_of_fame:',
+      'guild:members:',
+    ])
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -730,6 +737,19 @@ export async function deleteHomeCard(cardId: string) {
 // ==========================================
 
 export async function fetchTournaments(): Promise<Tournament[]> {
+  return cachedFetch(
+    'tournaments:all',
+    async () => {
+      return await fetchTournamentsUncached()
+    },
+    {
+      ttlMs: 30_000,
+      extractImages: (list) => list.map((t) => t.banner_url),
+    }
+  )
+}
+
+async function fetchTournamentsUncached(): Promise<Tournament[]> {
   try {
     const [{ data, error }, archives] = await Promise.all([
       supabase
@@ -1223,6 +1243,12 @@ export async function deleteTournamentRegistration(registrationId: string) {
       .eq('id', registrationId)
 
     if (error) return { success: false, error: error.message }
+    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+      'home_banners:',
+      'hero_showcase:',
+      'hall_of_fame:',
+      'guild:members:',
+    ])
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -3137,6 +3163,12 @@ export async function updateSiteSettingJson(key: string, value: any): Promise<{ 
       )
 
     if (error) return { success: false, error: error.message }
+    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+      'home_banners:',
+      'hero_showcase:',
+      'hall_of_fame:',
+      'guild:members:',
+    ])
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -3381,6 +3413,19 @@ const DEFAULT_FALLBACK_GUILD: Guild = {
 }
 
 export async function fetchAllGuilds(): Promise<Guild[]> {
+  return cachedFetch(
+    'guilds:all',
+    async () => {
+      return await fetchAllGuildsUncached()
+    },
+    {
+      ttlMs: 60_000,
+      extractImages: (list) => list.flatMap((g) => [g.logo_url, g.banner_url]),
+    }
+  )
+}
+
+async function fetchAllGuildsUncached(): Promise<Guild[]> {
   try {
     const { data: dbGuilds } = await supabase
       .from('guilds')
@@ -3452,6 +3497,19 @@ export async function fetchAllGuilds(): Promise<Guild[]> {
 }
 
 export async function fetchGuildWithMembers(guildId?: string): Promise<{ guild: Guild | null; members: GuildMember[] }> {
+  return cachedFetch(
+    `guild:members:${guildId || 'default'}`,
+    async () => {
+      return await fetchGuildWithMembersUncached(guildId)
+    },
+    {
+      ttlMs: 45_000,
+      extractImages: (res) => res.members.map((m) => m.profiles?.avatar_url),
+    }
+  )
+}
+
+async function fetchGuildWithMembersUncached(guildId?: string): Promise<{ guild: Guild | null; members: GuildMember[] }> {
   try {
     const all = await fetchAllGuilds()
     if (all.length === 0) {
@@ -4510,6 +4568,12 @@ export async function deleteAchievement(id: string) {
   try {
     const { error } = await supabase.from('achievements').delete().eq('id', id)
     if (error) return { success: false, error: error.message }
+    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+      'home_banners:',
+      'hero_showcase:',
+      'hall_of_fame:',
+      'guild:members:',
+    ])
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message }
@@ -5182,6 +5246,19 @@ export async function updateHomeBannersConfig(config: {
 }
 
 export async function fetchHomeBanners(includeInactive = false): Promise<HomeBanner[]> {
+  return cachedFetch(
+    `home_banners:${includeInactive ? 'all' : 'active'}`,
+    async () => {
+      return await fetchHomeBannersUncached(includeInactive)
+    },
+    {
+      ttlMs: 120_000,
+      extractImages: (list) => list.flatMap((b) => [b.image_url, b.mobile_image_url]),
+    }
+  )
+}
+
+async function fetchHomeBannersUncached(includeInactive = false): Promise<HomeBanner[]> {
   try {
     if (await hasHomeBannersTable()) {
       let query = supabase
@@ -5848,6 +5925,21 @@ export async function updateHeroShowcaseConfig(config: {
 export async function fetchHeroShowcaseSlides(
   includeInactive = false
 ): Promise<HeroShowcaseSlide[]> {
+  return cachedFetch(
+    `hero_showcase:${includeInactive ? 'all' : 'active'}`,
+    async () => {
+      return await fetchHeroShowcaseSlidesUncached(includeInactive)
+    },
+    {
+      ttlMs: 120_000,
+      extractImages: (list) => list.map((s) => s.image_url),
+    }
+  )
+}
+
+async function fetchHeroShowcaseSlidesUncached(
+  includeInactive = false
+): Promise<HeroShowcaseSlide[]> {
   try {
     if (await hasHeroShowcaseTable()) {
       let query = supabase
@@ -6097,6 +6189,19 @@ function dispatchHallOfFameUpdated() {
 }
 
 export async function fetchGuildHallOfFame(guildId?: string): Promise<GuildHallOfFameEntry[]> {
+  return cachedFetch(
+    `hall_of_fame:${guildId || 'all'}`,
+    async () => {
+      return await fetchGuildHallOfFameUncached(guildId)
+    },
+    {
+      ttlMs: 120_000,
+      extractImages: (list) => list.map((e) => e.image_url),
+    }
+  )
+}
+
+async function fetchGuildHallOfFameUncached(guildId?: string): Promise<GuildHallOfFameEntry[]> {
   try {
     const raw = await fetchSiteSettingJson<GuildHallOfFameEntry[]>(GUILD_HALL_OF_FAME_KEY, [])
     const list = Array.isArray(raw) ? raw : []
@@ -6112,6 +6217,7 @@ export async function saveGuildHallOfFame(
 ): Promise<{ success: boolean; error?: string }> {
   const res = await updateSiteSettingJson(GUILD_HALL_OF_FAME_KEY, entries)
   if (res.success) {
+    invalidateCacheKeys([], ['hall_of_fame:'])
     dispatchHallOfFameUpdated()
   }
   return res
@@ -6305,6 +6411,19 @@ export interface FeaturedArenaSlide {
 const FEATURED_ARENA_SETTINGS_KEY = 'featured_arena_slides'
 
 export async function fetchFeaturedArenaSlides(): Promise<FeaturedArenaSlide[]> {
+  return cachedFetch(
+    'featured_arena:all',
+    async () => {
+      return await fetchFeaturedArenaSlidesUncached()
+    },
+    {
+      ttlMs: 120_000,
+      extractImages: (list) => list.map((s) => s.image_url),
+    }
+  )
+}
+
+async function fetchFeaturedArenaSlidesUncached(): Promise<FeaturedArenaSlide[]> {
   try {
     const list = await fetchSiteSettingJson<FeaturedArenaSlide[]>(FEATURED_ARENA_SETTINGS_KEY, [])
     return Array.isArray(list) ? list.filter((item) => Boolean(item?.image_url)) : []
@@ -6321,6 +6440,7 @@ export async function saveFeaturedArenaSlides(
     if (!res.success) {
       return { success: false, error: res.error || 'Failed to save Featured Arena slides.' }
     }
+    invalidateCacheKeys(['featured_arena:all'])
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('featured_arena_updated'))
       window.dispatchEvent(new CustomEvent('site_settings_updated'))

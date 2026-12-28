@@ -1,27 +1,77 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Shield, Sparkles, Trophy } from 'lucide-react'
 import { SitePage } from '../../components/layout/SitePage'
 import { PageHeader } from '../../components/layout/PageHeader'
-import { fetchAchievements } from '../../lib/supabase'
-import type { Achievement } from '../../lib/types'
+import {
+  fetchAchievements,
+  fetchAllGuilds,
+  fetchGuildHallOfFame,
+  fetchGuildWithMembers,
+  getUserProfile,
+} from '../../lib/supabase'
+import type {
+  Achievement,
+  Guild,
+  GuildHallOfFameEntry,
+  GuildMember,
+  Profile,
+} from '../../lib/types'
 import { UserAvatar } from '../../components/ui/UserAvatar'
+import { EliteHallOfFameSection } from '../../components/guilds/EliteHallOfFameSection'
 
 export default function AchievementsPage() {
   const [achievements, setAchievements] = useState<Achievement[]>([])
   const [loading, setLoading] = useState(true)
+  const [allGuilds, setAllGuilds] = useState<Guild[]>([])
+  const [selectedGuildId, setSelectedGuildId] = useState('')
+  const [selectedGuildName, setSelectedGuildName] = useState('ELITE ARMY')
+  const [guildMembers, setGuildMembers] = useState<GuildMember[]>([])
+  const [hallOfFameEntries, setHallOfFameEntries] = useState<GuildHallOfFameEntry[]>([])
+  const [currentUserProfile, setCurrentUserProfile] = useState<Profile | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  const loadHallOfFame = useCallback(async (guildId: string) => {
+    if (!guildId) return
+    const [guildData, hofList] = await Promise.all([
+      fetchGuildWithMembers(guildId),
+      fetchGuildHallOfFame(guildId),
+    ])
+    setSelectedGuildName(guildData?.guild?.name || 'ELITE ARMY')
+    setGuildMembers(guildData?.members || [])
+    setHallOfFameEntries(hofList || [])
+  }, [])
 
   useEffect(() => {
     async function load() {
       try {
-        setAchievements(await fetchAchievements())
+        const [achList, prof, guildsList] = await Promise.all([
+          fetchAchievements(),
+          getUserProfile(),
+          fetchAllGuilds(),
+        ])
+        setAchievements(achList)
+        setCurrentUserProfile(prof)
+        setIsAdmin(prof?.role === 'admin')
+        setAllGuilds(guildsList || [])
+
+        const initialGuildId = guildsList?.[0]?.id || ''
+        if (initialGuildId) {
+          setSelectedGuildId(initialGuildId)
+          await loadHallOfFame(initialGuildId)
+        }
       } finally {
         setLoading(false)
       }
     }
     load()
-  }, [])
+  }, [loadHallOfFame])
+
+  const handleSelectGuild = async (nextGuildId: string) => {
+    setSelectedGuildId(nextGuildId)
+    await loadHallOfFame(nextGuildId)
+  }
 
   return (
     <SitePage>
@@ -44,6 +94,37 @@ export default function AchievementsPage() {
               <span className="badge">Verified unlocks</span>
             </>
           }
+        />
+
+        {/* Guild Switcher (if multiple guilds exist) + ELITE Hall of Fame Showcase */}
+        {allGuilds.length > 1 && (
+          <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-muted">
+              Hall of Fame Guild:
+            </label>
+            <select
+              value={selectedGuildId}
+              onChange={(e) => handleSelectGuild(e.target.value)}
+              className="field w-auto min-w-[200px] text-xs font-bold"
+              aria-label="Select guild for Hall of Fame"
+            >
+              {allGuilds.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <EliteHallOfFameSection
+          guildId={selectedGuildId}
+          guildName={selectedGuildName}
+          entries={hallOfFameEntries}
+          guildMembers={guildMembers}
+          currentUserProfile={currentUserProfile}
+          isAdmin={isAdmin}
+          onUpdated={() => loadHallOfFame(selectedGuildId)}
         />
 
         {loading ? (
