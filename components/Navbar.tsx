@@ -199,68 +199,65 @@ export function Navbar() {
       <header className="fixed inset-x-0 top-0 z-[99] border-b-2 border-brand-red bg-gradient-to-r from-[#0c080a] via-[#130b0e] to-[#0c080a] shadow-[0_6px_24px_rgba(237,28,36,0.22)]">
         {/* Mobile & Tablet Bar (< 1024px): single 64px dark bar */}
         <div className="lg:hidden">
-          <div className="site-container flex h-16 items-center justify-between gap-3">
+          <div className="site-container flex h-14 items-center justify-between gap-2 sm:h-16 sm:gap-3">
             <Link
               href="/"
-              className="flex min-w-0 items-center gap-2.5"
+              className="flex min-w-0 items-center gap-1.5 sm:gap-2.5"
               aria-label="ELITE ಕನ್ನಡಿಗ home"
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-brand-red/70 bg-brand-red/15 text-brand-red">
-                <svg viewBox="0 0 28 24" fill="none" className="h-4 w-5" aria-hidden="true">
-                  <path
-                    d="M3 18L1 6L9 12L14 3L19 12L27 6L25 18H3ZM3 21H25"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="square"
-                  />
-                </svg>
+              <span className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-brand-red/70 bg-black sm:h-9 sm:w-9">
+                <img
+                  src="/navbar-logo.jpg"
+                  alt="ELITE ಕನ್ನಡಿಗ"
+                  className="h-full w-full object-cover"
+                />
               </span>
-              <span className="flex items-baseline gap-1.5 leading-none">
-                <span className="text-[16px] font-black italic tracking-tight !text-paper">
+              <span className="flex min-w-0 items-baseline gap-1 whitespace-nowrap leading-none sm:gap-1.5">
+                <span className="text-[14px] font-black italic tracking-tight !text-paper sm:text-[16px]">
                   ELITE
                 </span>
-                <span className="font-kannada text-[15px] font-extrabold text-brand-red">
+                <span className="font-kannada text-[13px] font-extrabold text-brand-red sm:text-[15px]">
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
             </Link>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-grid h-10 w-10 place-items-center rounded-md border border-paper/20 bg-paper/5 text-paper transition-colors duration-150 hover:border-brand-red hover:text-brand-red"
+                className="inline-grid h-8 w-8 place-items-center rounded-md border border-paper/20 bg-paper/5 text-paper transition-colors duration-150 hover:border-brand-red hover:text-brand-red sm:h-10 sm:w-10"
                 aria-label="Search"
               >
-                <Search size={17} />
+                <Search className="h-3.5 w-3.5 sm:h-[17px] sm:w-[17px]" />
               </button>
 
               {userProfile ? (
                 <button
                   type="button"
                   onClick={handleProfileClick}
-                  className="inline-flex h-10 items-center gap-2 rounded-md border border-paper/25 bg-paper/10 px-2.5 text-sm font-bold text-paper transition-colors duration-150 hover:border-brand-red"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-paper/25 bg-paper/10 px-1.5 text-xs font-bold text-paper transition-colors duration-150 hover:border-brand-red sm:h-10 sm:gap-2 sm:px-2.5 sm:text-sm"
                   aria-label={`${userProfile.ign || userProfile.username} profile`}
                 >
                   <UserAvatar
                     src={userProfile.avatar_url}
                     name={userProfile.ign || userProfile.username}
                     size="xs"
-                    className="h-6 w-6"
+                    className="h-5 w-5 sm:h-6 sm:w-6"
                   />
                   <span className="hidden max-w-[90px] truncate sm:inline">
                     {userProfile.ign || userProfile.username}
                   </span>
                 </button>
               ) : authLoading ? (
-                <span className="h-10 w-10 rounded-md border border-paper/15 bg-paper/5" />
+                <span className="h-8 w-8 rounded-md border border-paper/15 bg-paper/5 sm:h-10 sm:w-10" />
               ) : (
                 <button
                   type="button"
                   onClick={() => setAuthModalOpen(true)}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-md bg-brand-red px-3.5 text-xs font-extrabold uppercase tracking-[0.06em] !text-paper shadow-[0_2px_10px_rgba(237,28,36,0.4)] transition-colors duration-150 hover:bg-paper hover:!text-ink"
+                  className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md bg-brand-red px-2 text-[10px] font-extrabold uppercase tracking-[0.04em] !text-paper shadow-[0_2px_10px_rgba(237,28,36,0.4)] transition-colors duration-150 hover:bg-paper hover:!text-ink sm:h-10 sm:gap-1.5 sm:px-3.5 sm:text-xs sm:tracking-[0.06em]"
                 >
-                  <User size={14} />
+                  <User className="h-3 w-3 sm:h-[14px] sm:w-[14px]" />
                   <span>Sign in</span>
                 </button>
               )}
@@ -268,12 +265,12 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
-                className="inline-grid h-10 w-10 place-items-center rounded-md border border-paper/25 bg-paper/5 text-paper transition-colors duration-150 hover:border-brand-red hover:bg-brand-red"
+                className="inline-grid h-8 w-8 place-items-center rounded-md border border-paper/25 bg-paper/5 text-paper transition-colors duration-150 hover:border-brand-red hover:bg-brand-red sm:h-10 sm:w-10"
                 aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
                 aria-expanded={menuOpen}
                 aria-controls="mobile-navigation"
               >
-                {menuOpen ? <X size={19} /> : <Menu size={19} />}
+                {menuOpen ? <X className="h-4 w-4 sm:h-[19px] sm:w-[19px]" /> : <Menu className="h-4 w-4 sm:h-[19px] sm:w-[19px]" />}
               </button>
             </div>
           </div>
@@ -287,15 +284,12 @@ export function Navbar() {
               className="group flex h-10 shrink-0 items-center gap-2.5"
               aria-label="ELITE ಕನ್ನಡಿಗ home"
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-brand-red/75 bg-brand-red/15 text-brand-red transition-transform duration-150 group-hover:scale-105">
-                <svg viewBox="0 0 28 24" fill="none" className="h-4 w-5" aria-hidden="true">
-                  <path
-                    d="M3 18L1 6L9 12L14 3L19 12L27 6L25 18H3ZM3 21H25"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="square"
-                  />
-                </svg>
+              <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-brand-red/75 bg-black transition-transform duration-150 group-hover:scale-105">
+                <img
+                  src="/navbar-logo.jpg"
+                  alt="ELITE ಕನ್ನಡಿಗ"
+                  className="h-full w-full object-cover"
+                />
               </span>
               <span className="flex items-baseline gap-1.5 leading-none">
                 <span className="text-[18px] font-black italic tracking-[-0.02em] !text-paper xl:text-[20px]">
