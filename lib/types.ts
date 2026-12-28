@@ -317,6 +317,27 @@ export interface GuildHallOfFameEntry {
   updated_at?: string
 }
 
+export interface GuildHallOfFameApplication {
+  id: string
+  guild_id: string
+  cycle_key: string
+  member_id?: string | null
+  user_id?: string | null
+  ign: string
+  tag: string
+  image_url: string
+  free_fire_uid?: string | null
+  note?: string | null
+  status: 'pending' | 'inducted' | 'rejected'
+  created_at: string
+}
+
+export interface GuildHallOfFameCycleVotes {
+  voter_keys: string[]
+  tallies: Record<string, number>
+  window_override?: boolean
+}
+
 export interface GuildTest {
   id: string
   title: string

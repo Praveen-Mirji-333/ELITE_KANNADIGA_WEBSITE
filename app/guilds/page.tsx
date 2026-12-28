@@ -571,10 +571,14 @@ export default function GuildsPage() {
 
         {/* Permanent ELITE Hall of Fame Showcase (Top of Guild Page, Separate from Roster) */}
         <EliteHallOfFameSection
+          guildId={guildInfo?.guild?.id || selectedGuildId}
           guildName={guildInfo?.guild?.name || 'ELITE ARMY'}
           entries={hallOfFameEntries}
+          guildMembers={guildInfo?.members || []}
+          currentUserProfile={currentUserProfile}
           isAdmin={isAdmin}
           onManage={() => setIsHofModalOpen(true)}
+          onUpdated={refreshHallOfFame}
         />
 
         {/* Guild Section Tab Switcher: Official Roster vs Guild Test Registration */}

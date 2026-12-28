@@ -11,6 +11,8 @@ import type {
   GuildChallenge,
   GuildChallengeStatus,
   GuildHallOfFameEntry,
+  GuildHallOfFameApplication,
+  GuildHallOfFameCycleVotes,
   GuildTest,
   GuildTestRegistration,
   GuildTestRegistrationStatus,
@@ -6333,3 +6335,242 @@ export async function saveFeaturedArenaSlides(
 
 
 
+
+// ============================================================================
+// ELITE HALL OF FAME — MONTHLY APPLICATIONS & CONFIDENTIAL VOTING
+// Stored in site_settings (`guild_hall_of_fame_applications`, `guild_hall_of_fame_votes`)
+// ============================================================================
+
+const HOF_APPLICATIONS_KEY = 'guild_hall_of_fame_applications'
+const HOF_VOTES_KEY = 'guild_hall_of_fame_votes'
+
+export function getCurrentHofCycle() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const monthIdx = now.getMonth()
+  const dayOfMonth = now.getDate()
+  const cycleKey = `${year}-${String(monthIdx + 1).padStart(2, '0')}`
+  const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  return {
+    cycleKey,
+    dayOfMonth,
+    isFirstOfMonth: dayOfMonth === 1,
+    monthLabel,
+  }
+}
+
+export async function fetchHallOfFameApplications(
+  guildId: string,
+  cycleKey?: string
+): Promise<GuildHallOfFameApplication[]> {
+  try {
+    const raw = await fetchSiteSettingJson<GuildHallOfFameApplication[]>(HOF_APPLICATIONS_KEY, [])
+    const list = Array.isArray(raw) ? raw : []
+    return list
+      .filter((a) => a.guild_id === guildId && (!cycleKey || a.cycle_key === cycleKey))
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+  } catch {
+    return []
+  }
+}
+
+export async function submitHallOfFameApplication(input: {
+  guild_id: string
+  cycle_key: string
+  member_id?: string | null
+  user_id?: string | null
+  ign: string
+  tag: string
+  image_url: string
+  free_fire_uid?: string | null
+  note?: string | null
+}): Promise<{ success: boolean; application?: GuildHallOfFameApplication; error?: string }> {
+  try {
+    const cleanIgn = input.ign.trim()
+    const cleanTag = input.tag.trim().toUpperCase()
+    const cleanImg = input.image_url.trim()
+    if (!cleanIgn) return { success: false, error: 'Player IGN is required.' }
+    if (!cleanTag) return { success: false, error: 'Tag/Title is required.' }
+    if (!cleanImg) return { success: false, error: 'Profile photo is required.' }
+
+    const raw = await fetchSiteSettingJson<GuildHallOfFameApplication[]>(HOF_APPLICATIONS_KEY, [])
+    const current = Array.isArray(raw) ? raw : []
+
+    const duplicate = current.find(
+      (a) =>
+        a.guild_id === input.guild_id &&
+        a.cycle_key === input.cycle_key &&
+        ((input.user_id && a.user_id === input.user_id) ||
+          (input.free_fire_uid && a.free_fire_uid === input.free_fire_uid) ||
+          a.ign.toLowerCase() === cleanIgn.toLowerCase())
+    )
+    if (duplicate) {
+      return { success: false, error: 'You have already applied for Hall of Fame this month.' }
+    }
+
+    const newId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `hof_app_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+
+    const created: GuildHallOfFameApplication = {
+      id: newId,
+      guild_id: input.guild_id,
+      cycle_key: input.cycle_key,
+      member_id: input.member_id ?? null,
+      user_id: input.user_id ?? null,
+      ign: cleanIgn,
+      tag: cleanTag,
+      image_url: cleanImg,
+      free_fire_uid: input.free_fire_uid?.trim() || null,
+      note: input.note?.trim() || null,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    }
+
+    const res = await updateSiteSettingJson(HOF_APPLICATIONS_KEY, [...current, created])
+    if (!res.success) return { success: false, error: res.error || 'Failed to submit application.' }
+    dispatchHallOfFameUpdated()
+    return { success: true, application: created }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to submit application.' }
+  }
+}
+
+export async function fetchHallOfFameVoteState(
+  guildId: string,
+  cycleKey: string,
+  voterKey?: string
+): Promise<{
+  hasVoted: boolean
+  tallies: Record<string, number>
+  totalVotes: number
+  windowOverride: boolean
+}> {
+  try {
+    const raw = await fetchSiteSettingJson<Record<string, GuildHallOfFameCycleVotes>>(HOF_VOTES_KEY, {})
+    const map = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+    const cycleData = map[`${guildId}:${cycleKey}`]
+    const voterKeys = Array.isArray(cycleData?.voter_keys) ? cycleData.voter_keys : []
+    const tallies =
+      cycleData?.tallies && typeof cycleData.tallies === 'object' ? cycleData.tallies : {}
+    const totalVotes = Object.values(tallies).reduce((sum, n) => sum + (Number(n) || 0), 0)
+    return {
+      hasVoted: Boolean(voterKey && voterKeys.includes(voterKey)),
+      tallies,
+      totalVotes,
+      windowOverride: Boolean(cycleData?.window_override),
+    }
+  } catch {
+    return { hasVoted: false, tallies: {}, totalVotes: 0, windowOverride: false }
+  }
+}
+
+export async function castHallOfFameVote(input: {
+  guildId: string
+  cycleKey: string
+  voterKey: string
+  applicationId: string
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    if (!input.voterKey) return { success: false, error: 'Sign in required to vote.' }
+    if (!input.applicationId) return { success: false, error: 'Please select a participant to vote.' }
+
+    const raw = await fetchSiteSettingJson<Record<string, GuildHallOfFameCycleVotes>>(HOF_VOTES_KEY, {})
+    const map = raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...raw } : {}
+    const key = `${input.guildId}:${input.cycleKey}`
+    const existing = map[key] || { voter_keys: [], tallies: {}, window_override: false }
+    const voterKeys = Array.isArray(existing.voter_keys) ? [...existing.voter_keys] : []
+
+    if (voterKeys.includes(input.voterKey)) {
+      return { success: false, error: 'You have already voted this month.' }
+    }
+
+    // Store voter key and anonymous ballot tally separately so votes remain confidential
+    voterKeys.push(input.voterKey)
+    const nextTallies = { ...(existing.tallies || {}) }
+    nextTallies[input.applicationId] = (Number(nextTallies[input.applicationId]) || 0) + 1
+
+    map[key] = {
+      ...existing,
+      voter_keys: voterKeys,
+      tallies: nextTallies,
+    }
+
+    const res = await updateSiteSettingJson(HOF_VOTES_KEY, map)
+    if (!res.success) return { success: false, error: res.error || 'Failed to record vote.' }
+    dispatchHallOfFameUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to record vote.' }
+  }
+}
+
+export async function setHallOfFameWindowOverride(
+  guildId: string,
+  cycleKey: string,
+  open: boolean
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const raw = await fetchSiteSettingJson<Record<string, GuildHallOfFameCycleVotes>>(HOF_VOTES_KEY, {})
+    const map = raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...raw } : {}
+    const key = `${guildId}:${cycleKey}`
+    const existing = map[key] || { voter_keys: [], tallies: {}, window_override: false }
+    map[key] = {
+      ...existing,
+      window_override: open,
+    }
+    const res = await updateSiteSettingJson(HOF_VOTES_KEY, map)
+    if (!res.success) return { success: false, error: res.error || 'Failed to update window.' }
+    dispatchHallOfFameUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update window.' }
+  }
+}
+
+export async function inductHallOfFameApplicant(
+  application: GuildHallOfFameApplication
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const addRes = await upsertGuildHallOfFameEntry({
+      guild_id: application.guild_id,
+      member_id: application.member_id ?? null,
+      user_id: application.user_id ?? null,
+      ign: application.ign,
+      tag: application.tag,
+      image_url: application.image_url,
+      free_fire_uid: application.free_fire_uid ?? null,
+    })
+    if (!addRes.success) return { success: false, error: addRes.error }
+
+    const raw = await fetchSiteSettingJson<GuildHallOfFameApplication[]>(HOF_APPLICATIONS_KEY, [])
+    const current = Array.isArray(raw) ? raw : []
+    const next = current.map((a) =>
+      a.id === application.id ? { ...a, status: 'inducted' as const } : a
+    )
+    await updateSiteSettingJson(HOF_APPLICATIONS_KEY, next)
+    dispatchHallOfFameUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to induct player.' }
+  }
+}
+
+export async function rejectHallOfFameApplicant(
+  applicationId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const raw = await fetchSiteSettingJson<GuildHallOfFameApplication[]>(HOF_APPLICATIONS_KEY, [])
+    const current = Array.isArray(raw) ? raw : []
+    const next = current.map((a) =>
+      a.id === applicationId ? { ...a, status: 'rejected' as const } : a
+    )
+    const res = await updateSiteSettingJson(HOF_APPLICATIONS_KEY, next)
+    if (!res.success) return { success: false, error: res.error }
+    dispatchHallOfFameUpdated()
+    return { success: true }
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to update application.' }
+  }
+}

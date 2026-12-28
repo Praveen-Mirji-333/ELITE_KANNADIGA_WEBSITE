@@ -1,24 +1,35 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
   Award,
+  Calendar,
   Check,
   Crown,
   Edit2,
   Image as ImageIcon,
+  Lock,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Trash2,
   Upload,
+  Vote,
   X,
 } from 'lucide-react'
-import type { GuildHallOfFameEntry, GuildMember } from '../../lib/types'
+import type { GuildHallOfFameApplication, GuildHallOfFameEntry, GuildMember } from '../../lib/types'
 import {
+  castHallOfFameVote,
   deleteGuildHallOfFameEntry,
+  fetchHallOfFameApplications,
+  fetchHallOfFameVoteState,
+  getCurrentHofCycle,
+  inductHallOfFameApplicant,
+  rejectHallOfFameApplicant,
   reorderGuildHallOfFameEntries,
+  setHallOfFameWindowOverride,
   uploadHallOfFameImage,
   upsertGuildHallOfFameEntry,
 } from '../../lib/supabase'
@@ -65,6 +76,34 @@ export function GuildHallOfFameManager({
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  // Monthly Applications & Confidential Voting (Admin View)
+  const cycle = getCurrentHofCycle()
+  const [applications, setApplications] = useState<GuildHallOfFameApplication[]>([])
+  const [voteTallies, setVoteTallies] = useState<Record<string, number>>({})
+  const [totalVotes, setTotalVotes] = useState(0)
+  const [adminHasVoted, setAdminHasVoted] = useState(false)
+  const [windowOverride, setWindowOverride] = useState(false)
+  const [selectedVoteAppId, setSelectedVoteAppId] = useState('')
+  const [confirmVoteApp, setConfirmVoteApp] = useState<GuildHallOfFameApplication | null>(null)
+  const [votingBusy, setVotingBusy] = useState(false)
+
+  const loadMonthlyVoting = useCallback(async () => {
+    if (!guildId) return
+    const [apps, vState] = await Promise.all([
+      fetchHallOfFameApplications(guildId, cycle.cycleKey),
+      fetchHallOfFameVoteState(guildId, cycle.cycleKey, 'admin:elite_kannadiga'),
+    ])
+    setApplications(apps)
+    setVoteTallies(vState.tallies)
+    setTotalVotes(vState.totalVotes)
+    setAdminHasVoted(vState.hasVoted)
+    setWindowOverride(vState.windowOverride)
+  }, [guildId, cycle.cycleKey])
+
+  useEffect(() => {
+    loadMonthlyVoting()
+  }, [loadMonthlyVoting])
 
   const resetForm = () => {
     setEditingId(null)
@@ -123,12 +162,20 @@ export function GuildHallOfFameManager({
       notify('Select a guild first.', 'error')
       return
     }
+    if (!editingId && !selectedMemberId) {
+      notify('Please select a guild player from the dropdown.', 'error')
+      return
+    }
     if (!ign.trim()) {
-      notify('Please select a guild player or enter their IGN.', 'error')
+      notify('Please select a guild player from the dropdown.', 'error')
       return
     }
     if (!tag.trim()) {
       notify('Please enter a custom tag/title (e.g. OG MEMBER, LEGEND).', 'error')
+      return
+    }
+    if (!imageUrl.trim()) {
+      notify('Player photo is required. Please upload or provide a photo URL.', 'error')
       return
     }
 
@@ -140,7 +187,7 @@ export function GuildHallOfFameManager({
       user_id: userId,
       ign: ign.trim(),
       tag: tag.trim().toUpperCase(),
-      image_url: imageUrl.trim() || null,
+      image_url: imageUrl.trim(),
       free_fire_uid: freeFireUid.trim() || null,
     })
     setSaving(false)
@@ -153,6 +200,63 @@ export function GuildHallOfFameManager({
     notify(editingId ? `"${ign.trim()}" updated in Hall of Fame!` : `"${ign.trim()}" added to ELITE Hall of Fame!`)
     resetForm()
     await onUpdated()
+  }
+
+  const handleToggleWindowOverride = async () => {
+    const next = !windowOverride
+    const res = await setHallOfFameWindowOverride(guildId, cycle.cycleKey, next)
+    if (!res.success) {
+      notify(res.error || 'Failed to update monthly window.', 'error')
+      return
+    }
+    setWindowOverride(next)
+    notify(next ? '1st-of-month Hall of Fame window opened!' : 'Monthly window override closed.')
+  }
+
+  const handleConfirmAdminVote = async () => {
+    if (!confirmVoteApp) return
+    setVotingBusy(true)
+    const res = await castHallOfFameVote({
+      guildId,
+      cycleKey: cycle.cycleKey,
+      voterKey: 'admin:elite_kannadiga',
+      applicationId: confirmVoteApp.id,
+    })
+    setVotingBusy(false)
+    setConfirmVoteApp(null)
+    if (!res.success) {
+      notify(res.error || 'Failed to submit vote.', 'error')
+      return
+    }
+    setSelectedVoteAppId('')
+    notify('Your confidential Admin vote has been locked.')
+    await loadMonthlyVoting()
+  }
+
+  const handleInduct = async (app: GuildHallOfFameApplication) => {
+    if (!confirm(`Induct "${app.ign}" into the permanent ELITE Hall of Fame?`)) return
+    setBusyId(app.id)
+    const res = await inductHallOfFameApplicant(app)
+    setBusyId(null)
+    if (!res.success) {
+      notify(res.error || 'Failed to induct player.', 'error')
+      return
+    }
+    notify(`"${app.ign}" has been inducted into the Hall of Fame!`)
+    await Promise.all([onUpdated(), loadMonthlyVoting()])
+  }
+
+  const handleRejectApp = async (app: GuildHallOfFameApplication) => {
+    if (!confirm(`Mark "${app.ign}"'s application as not selected?`)) return
+    setBusyId(app.id)
+    const res = await rejectHallOfFameApplicant(app.id)
+    setBusyId(null)
+    if (!res.success) {
+      notify(res.error || 'Failed to update application.', 'error')
+      return
+    }
+    notify(`Application for "${app.ign}" updated.`)
+    await loadMonthlyVoting()
   }
 
   const handleRemove = async (entry: GuildHallOfFameEntry) => {
@@ -248,12 +352,13 @@ export function GuildHallOfFameManager({
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_180px]">
           <div className="space-y-3.5">
-            {/* Step 1: Select Guild Player */}
+            {/* Step 1: Select Guild Player (Required — Guild Only) */}
             <div>
               <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
-                1. Select Existing Guild Player
+                1. Select Guild Player (Guild Members Only) *
               </label>
               <select
+                required={!editingId}
                 value={selectedMemberId}
                 onChange={(e) => handleSelectMember(e.target.value)}
                 className="field !border-ink text-xs font-bold"
@@ -262,28 +367,36 @@ export function GuildHallOfFameManager({
                 {members.map((m) => {
                   const name = m.player_name || m.profiles?.ign || 'Player'
                   const uid = m.free_fire_uid || m.profiles?.free_fire_uid || 'N/A'
+                  const alreadyInHof =
+                    !editingId &&
+                    entries.some(
+                      (e) =>
+                        e.member_id === m.id ||
+                        (m.user_id && e.user_id === m.user_id) ||
+                        e.ign.toLowerCase() === name.toLowerCase()
+                    )
                   return (
-                    <option key={m.id} value={m.id}>
-                      #{m.ranking ?? '-'} {name} (UID: {uid})
+                    <option key={m.id} value={m.id} disabled={alreadyInHof}>
+                      #{m.ranking ?? '-'} {name} (UID: {uid}){alreadyInHof ? ' — Already in Hall of Fame' : ''}
                     </option>
                   )
                 })}
               </select>
             </div>
 
-            {/* Step 2: IGN & Custom Tag */}
+            {/* Step 2: IGN (auto-filled from guild) & Custom Tag */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
-                  2. Display IGN *
+                  2. Guild Player IGN (Auto-filled) *
                 </label>
                 <input
                   type="text"
                   required
+                  readOnly
                   value={ign}
-                  onChange={(e) => setIgn(e.target.value)}
-                  placeholder="Player IGN"
-                  className="field !border-ink text-xs font-bold"
+                  placeholder="Select a player from dropdown above"
+                  className="field !border-ink bg-surface text-xs font-bold text-ink"
                 />
               </div>
 
@@ -322,10 +435,10 @@ export function GuildHallOfFameManager({
               ))}
             </div>
 
-            {/* Step 3: Upload Custom Image */}
+            {/* Step 3: Upload Custom 1:1 Image (Required — Taken by Admin) */}
             <div className="space-y-2 border-t border-rule pt-3">
               <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
-                4. Custom Player Image (Upload or URL)
+                4. Player Photo (1:1 Square · Taken by Admin) *
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -367,12 +480,12 @@ export function GuildHallOfFameManager({
             </div>
           </div>
 
-          {/* Live Mini Card Preview */}
+          {/* Live Mini Card Preview (1:1) */}
           <div className="flex flex-col">
             <span className="mb-1 text-[10px] font-extrabold uppercase tracking-widest text-muted">
-              Card Preview
+              Card Preview (1:1)
             </span>
-            <div className="relative flex aspect-[4/5] w-full flex-col justify-end overflow-hidden border-2 border-[#ED1C24] bg-[#0B0B10] text-white">
+            <div className="relative flex aspect-square w-full flex-col justify-end overflow-hidden border-2 border-[#ED1C24] bg-[#0B0B10] text-white">
               {imageUrl ? (
                 <img
                   src={imageUrl}
@@ -511,6 +624,206 @@ export function GuildHallOfFameManager({
           </div>
         )}
       </div>
+
+      {/* Monthly Hall of Fame Applications & Confidential Voting (1st of Every Month) */}
+      <div className="space-y-4 border-2 border-ink bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
+          <div>
+            <p className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#ED1C24]">
+              <Calendar size={12} /> Monthly Cycle · {cycle.monthLabel}
+            </p>
+            <h5 className="mt-0.5 text-sm font-extrabold uppercase tracking-wider text-ink">
+              Monthly Applications &amp; Confidential Voting ({applications.filter((a) => a.status === 'pending').length} Pending)
+            </h5>
+            <p className="text-[11px] text-muted">
+              On the 1st of every month, non-HoF guild members can apply. Existing Hall of Fame members &amp; Admin (ELITE ಕನ್ನಡಿಗ) cast 1 confidential vote.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="border border-ink bg-surface px-2.5 py-1 font-mono text-[11px] font-bold text-ink">
+              Total Ballots: {totalVotes}
+            </span>
+            <button
+              type="button"
+              onClick={handleToggleWindowOverride}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider transition-colors ${
+                windowOverride || cycle.isFirstOfMonth
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'border border-ink bg-white text-ink hover:bg-ink hover:text-white'
+              }`}
+            >
+              <Vote size={13} />
+              {cycle.isFirstOfMonth
+                ? '1st of Month Active'
+                : windowOverride
+                  ? 'Window Open (Override) · Close'
+                  : 'Open Window Now'}
+            </button>
+          </div>
+        </div>
+
+        {adminHasVoted && (
+          <div className="flex items-center gap-2 border border-emerald-600/40 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-800">
+            <Lock size={14} className="shrink-0" />
+            <span>
+              You have already voted for {cycle.monthLabel}. Your vote is confidential and cannot be changed.
+            </span>
+          </div>
+        )}
+
+        {applications.length === 0 ? (
+          <div className="border border-dashed border-rule bg-surface p-6 text-center text-xs text-muted">
+            No guild member applications submitted yet for {cycle.monthLabel}.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {applications.map((app) => {
+              const votes = voteTallies[app.id] || 0
+              const isSelected = selectedVoteAppId === app.id
+              const isPending = app.status === 'pending'
+              return (
+                <div
+                  key={app.id}
+                  className={`flex flex-wrap items-center justify-between gap-3 border p-3 ${
+                    isSelected
+                      ? 'border-2 border-[#ED1C24] bg-red-50/40'
+                      : 'border-rule bg-surface'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <img
+                      src={app.image_url}
+                      alt={app.ign}
+                      className="h-12 w-12 shrink-0 border border-ink object-cover object-top"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-sm font-extrabold uppercase text-ink">
+                          {app.ign}
+                        </span>
+                        <span className="bg-[#ED1C24] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">
+                          {app.tag}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
+                            app.status === 'inducted'
+                              ? 'bg-emerald-600 text-white'
+                              : app.status === 'rejected'
+                                ? 'bg-zinc-400 text-white'
+                                : 'border border-ink bg-white text-ink'
+                          }`}
+                        >
+                          {app.status}
+                        </span>
+                      </div>
+                      {app.free_fire_uid && (
+                        <p className="font-mono text-[11px] text-muted">UID {app.free_fire_uid}</p>
+                      )}
+                      {app.note && (
+                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">&ldquo;{app.note}&rdquo;</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="border border-ink bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-ink">
+                      {votes} {votes === 1 ? 'Vote' : 'Votes'}
+                    </span>
+
+                    {isPending && !adminHasVoted && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedVoteAppId(app.id)}
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
+                          isSelected
+                            ? 'bg-[#ED1C24] text-white'
+                            : 'border border-ink bg-white text-ink hover:bg-ink hover:text-white'
+                        }`}
+                      >
+                        <Check size={12} />
+                        {isSelected ? 'Selected (Eligible)' : 'Eligible'}
+                      </button>
+                    )}
+
+                    {isPending && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={busyId === app.id}
+                          onClick={() => handleInduct(app)}
+                          className="inline-flex items-center gap-1 bg-emerald-600 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          <ShieldCheck size={12} /> Induct
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === app.id}
+                          onClick={() => handleRejectApp(app)}
+                          className="border border-red-300 bg-white px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50"
+                        >
+                          Dismiss
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+
+            {!adminHasVoted && selectedVoteAppId && (
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const found = applications.find((a) => a.id === selectedVoteAppId) || null
+                    setConfirmVoteApp(found)
+                  }}
+                  className="inline-flex items-center gap-2 bg-[#ED1C24] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-black"
+                >
+                  <Vote size={14} /> Submit Confidential Admin Vote
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Confirm Vote Popup */}
+      {confirmVoteApp && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm confidential vote">
+          <div className="modal-panel max-w-md space-y-4 p-5">
+            <div className="flex items-center gap-2 text-[#ED1C24]">
+              <Lock size={18} />
+              <h5 className="text-sm font-extrabold uppercase tracking-wider text-ink">
+                Confirm Confidential Vote
+              </h5>
+            </div>
+            <p className="text-xs leading-relaxed text-muted">
+              You are voting for <strong className="text-ink">{confirmVoteApp.ign}</strong> ({confirmVoteApp.tag}).
+              Once confirmed, your vote is <strong className="text-[#ED1C24]">final and cannot be reverted</strong>, and you cannot vote again this month. Your choice remains strictly confidential.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmVoteApp(null)}
+                className="btn-secondary btn-sm"
+                disabled={votingBusy}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmAdminVote}
+                disabled={votingBusy}
+                className="btn-brand btn-sm"
+              >
+                {votingBusy ? 'Locking Vote...' : 'Confirm & Lock Vote'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 
