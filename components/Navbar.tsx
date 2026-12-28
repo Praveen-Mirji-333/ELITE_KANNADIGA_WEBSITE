@@ -197,15 +197,15 @@ export function Navbar() {
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-[99] border-b-2 border-brand-red bg-gradient-to-r from-[#0c080a] via-[#130b0e] to-[#0c080a] shadow-[0_6px_24px_rgba(237,28,36,0.22)]">
-        {/* Mobile & Tablet Bar (< 1024px): single 64px dark bar */}
+        {/* Mobile & Tablet Bar (< 1024px): single dark bar */}
         <div className="lg:hidden">
-          <div className="site-container flex h-14 items-center justify-between gap-2 sm:h-16 sm:gap-3">
+          <div className="site-container flex h-[72px] items-center justify-between gap-2 sm:h-20 sm:gap-3">
             <Link
               href="/"
-              className="flex min-w-0 items-center gap-1.5 sm:gap-2.5"
+              className="flex min-w-0 items-center gap-2 sm:gap-3"
               aria-label="ELITE ಕನ್ನಡಿಗ home"
             >
-              <span className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-brand-red/70 bg-black sm:h-9 sm:w-9">
+              <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-brand-red/80 bg-black min-[375px]:h-11 min-[375px]:w-11 min-[420px]:h-12 min-[420px]:w-12 sm:h-14 sm:w-14">
                 <img
                   src="/navbar-logo.jpg"
                   alt="ELITE ಕನ್ನಡಿಗ"
@@ -213,10 +213,10 @@ export function Navbar() {
                 />
               </span>
               <span className="flex min-w-0 items-baseline gap-1 whitespace-nowrap leading-none sm:gap-1.5">
-                <span className="text-[14px] font-black italic tracking-tight !text-paper sm:text-[16px]">
+                <span className="text-[20px] font-black italic tracking-tight !text-paper min-[375px]:text-[22px] min-[420px]:text-[24px] sm:text-[26px]">
                   ELITE
                 </span>
-                <span className="font-kannada text-[13px] font-extrabold text-brand-red sm:text-[15px]">
+                <span className="font-kannada text-[18px] font-extrabold text-brand-red min-[375px]:text-[20px] min-[420px]:text-[22px] sm:text-[24px]">
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
@@ -278,31 +278,31 @@ export function Navbar() {
 
         {/* Desktop Unified Dark Esports Bar (>= 1024px) */}
         <div className="hidden lg:block">
-          <div className="site-container flex h-16 items-center justify-between gap-4">
+          <div className="site-container flex h-20 items-center justify-between gap-3 xl:h-[84px] xl:gap-4">
             <Link
               href="/"
-              className="group flex h-10 shrink-0 items-center gap-2.5"
+              className="group flex h-14 shrink-0 items-center gap-2.5 xl:gap-3"
               aria-label="ELITE ಕನ್ನಡಿಗ home"
             >
-              <span className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-brand-red/75 bg-black transition-transform duration-150 group-hover:scale-105">
+              <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-brand-red/80 bg-black transition-transform duration-150 group-hover:scale-105 xl:h-14 xl:w-14">
                 <img
                   src="/navbar-logo.jpg"
                   alt="ELITE ಕನ್ನಡಿಗ"
                   className="h-full w-full object-cover"
                 />
               </span>
-              <span className="flex items-baseline gap-1.5 leading-none">
-                <span className="text-[18px] font-black italic tracking-[-0.02em] !text-paper xl:text-[20px]">
+              <span className="flex items-baseline gap-1.5 whitespace-nowrap leading-none">
+                <span className="text-[24px] font-black italic tracking-[-0.02em] !text-paper xl:text-[28px]">
                   ELITE
                 </span>
-                <span className="font-kannada text-[16px] font-extrabold text-brand-red xl:text-[18px]">
+                <span className="font-kannada text-[22px] font-extrabold text-brand-red xl:text-[25px]">
                   ಕನ್ನಡಿಗ
                 </span>
               </span>
             </Link>
 
             <nav
-              className="flex items-center gap-1.5 xl:gap-2.5"
+              className="flex items-center gap-1 xl:gap-2"
               aria-label="Primary"
             >
               {navItems.map((item) => {
@@ -313,14 +313,14 @@ export function Navbar() {
                     key={item.name}
                     href={item.path}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] font-bold whitespace-nowrap transition-all duration-150 xl:px-3.5 xl:text-[14px] ${
+                    className={`inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 text-[15px] font-bold whitespace-nowrap transition-all duration-150 xl:px-3.5 xl:text-[17px] ${
                       isActive
                         ? 'border border-brand-red/80 bg-brand-red/20 !text-paper shadow-[0_0_12px_rgba(237,28,36,0.3)]'
                         : 'border border-transparent !text-paper/80 hover:bg-paper/5 hover:!text-paper'
                     }`}
                   >
                     {item.isLive && (
-                      <Radio size={13} className="shrink-0 text-brand-red animate-pulse" aria-hidden="true" />
+                      <Radio size={15} className="shrink-0 text-brand-red animate-pulse" aria-hidden="true" />
                     )}
                     <span>{item.name}</span>
                   </Link>
@@ -328,11 +328,11 @@ export function Navbar() {
               })}
             </nav>
 
-            <div className="flex h-10 shrink-0 items-center gap-2.5">
+            <div className="flex h-10 shrink-0 items-center gap-2 xl:gap-2.5">
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-paper/20 bg-paper/5 px-3 text-xs font-medium text-paper/70 transition-colors duration-150 hover:border-brand-red/70 hover:text-paper xl:w-[210px] xl:justify-start"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-paper/20 bg-paper/5 px-3 text-xs font-medium text-paper/70 transition-colors duration-150 hover:border-brand-red/70 hover:text-paper xl:w-[165px] xl:justify-start"
                 aria-label="Search site"
               >
                 <Search size={14} className="shrink-0 text-paper/65" />
