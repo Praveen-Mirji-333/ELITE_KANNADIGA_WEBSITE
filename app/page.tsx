@@ -274,10 +274,18 @@ export default function HomePage() {
         ])
 
         setAllTournaments(fetchedTournaments || [])
-        const upcomingOrActive = (fetchedTournaments || []).filter(
+        const byNewest = (a: Tournament, b: Tournament) =>
+          new Date(b.created_at || b.tournament_start || 0).getTime() -
+          new Date(a.created_at || a.tournament_start || 0).getTime()
+        const sortedAll = [...(fetchedTournaments || [])].sort(byNewest)
+        const upcomingOrActive = sortedAll.filter(
           (t) => t.status !== 'completed' && t.status !== 'cancelled'
         )
-        setDbTournaments((upcomingOrActive.length > 0 ? upcomingOrActive : fetchedTournaments || []).slice(0, 3))
+        const combined = [
+          ...upcomingOrActive,
+          ...sortedAll.filter((t) => t.status === 'completed' || t.status === 'cancelled'),
+        ]
+        setDbTournaments(combined.slice(0, 4))
         setRankings(fetchedRankings || [])
         setGuildSummary(fetchedGuild || { guild: null, members: [] })
 
@@ -1102,7 +1110,7 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
               {filteredTournaments.map((tournament) => (
                 <TournamentCard
                   key={tournament.id}
