@@ -76,6 +76,7 @@ export function GuildHallOfFameManager({
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const formRef = useRef<HTMLFormElement | null>(null)
 
   // Monthly Applications & Confidential Voting (Admin View)
   const cycle = getCurrentHofCycle()
@@ -154,6 +155,7 @@ export function GuildHallOfFameManager({
     setFreeFireUid(entry.free_fire_uid || '')
     setUserId(entry.user_id || null)
     setImageUrl(entry.image_url || '')
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -162,12 +164,12 @@ export function GuildHallOfFameManager({
       notify('Select a guild first.', 'error')
       return
     }
-    if (!editingId && !selectedMemberId) {
+    if (!editingId && !selectedMemberId && !ign.trim()) {
       notify('Please select a guild player from the dropdown.', 'error')
       return
     }
     if (!ign.trim()) {
-      notify('Please select a guild player from the dropdown.', 'error')
+      notify('Player name / IGN is required.', 'error')
       return
     }
     if (!tag.trim()) {
@@ -333,7 +335,7 @@ export function GuildHallOfFameManager({
       </div>
 
       {/* Add / Edit Form */}
-      <form onSubmit={handleSubmit} className="space-y-4 border-2 border-ink bg-white p-4 sm:p-5">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 border-2 border-ink bg-white p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2 border-b border-rule pb-2.5">
           <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-ink">
             {editingId ? <Edit2 size={14} className="text-[#ED1C24]" /> : <Plus size={14} className="text-[#ED1C24]" />}
@@ -384,25 +386,38 @@ export function GuildHallOfFameManager({
               </select>
             </div>
 
-            {/* Step 2: IGN (auto-filled from guild) & Custom Tag */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Step 2: IGN, UID & Custom Tag */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
-                  2. Guild Player IGN (Auto-filled) *
+                  2. Player IGN *
                 </label>
                 <input
                   type="text"
                   required
-                  readOnly
                   value={ign}
-                  placeholder="Select a player from dropdown above"
-                  className="field !border-ink bg-surface text-xs font-bold text-ink"
+                  onChange={(e) => setIgn(e.target.value)}
+                  placeholder="Player IGN"
+                  className="field !border-ink text-xs font-bold text-ink"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
-                  3. Custom Tag / Title *
+                  3. Free Fire UID
+                </label>
+                <input
+                  type="text"
+                  value={freeFireUid}
+                  onChange={(e) => setFreeFireUid(e.target.value)}
+                  placeholder="e.g. 1815862221"
+                  className="field !border-ink font-mono text-xs font-bold text-ink"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
+                  4. Custom Tag / Title *
                 </label>
                 <input
                   type="text"
@@ -438,7 +453,7 @@ export function GuildHallOfFameManager({
             {/* Step 3: Upload Custom 1:1 Image (Required — Taken by Admin) */}
             <div className="space-y-2 border-t border-rule pt-3">
               <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink">
-                4. Player Photo (1:1 Square · Taken by Admin) *
+                5. Player Photo (1:1 Square · Taken by Admin) *
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -471,10 +486,10 @@ export function GuildHallOfFameManager({
                 )}
               </div>
               <input
-                type="url"
+                type="text"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Or paste direct image URL (https://...)"
+                placeholder="Or paste direct image URL (https://... or /...)"
                 className="field text-xs"
               />
             </div>
@@ -506,6 +521,11 @@ export function GuildHallOfFameManager({
                 <p className="mt-1 truncate font-sans text-sm font-extrabold uppercase text-white">
                   {ign || 'PLAYER IGN'}
                 </p>
+                {freeFireUid && (
+                  <p className="mt-0.5 truncate font-mono text-[10px] font-bold text-zinc-300">
+                    UID {freeFireUid}
+                  </p>
+                )}
               </div>
             </div>
           </div>
