@@ -68,6 +68,17 @@ export default function AchievementsPage() {
     load()
   }, [loadHallOfFame])
 
+  useEffect(() => {
+    if (!selectedGuildId || typeof window === 'undefined') return
+    const handleRefresh = () => {
+      void loadHallOfFame(selectedGuildId)
+    }
+    window.addEventListener('guild_hall_of_fame_updated', handleRefresh)
+    return () => {
+      window.removeEventListener('guild_hall_of_fame_updated', handleRefresh)
+    }
+  }, [selectedGuildId, loadHallOfFame])
+
   const handleSelectGuild = async (nextGuildId: string) => {
     setSelectedGuildId(nextGuildId)
     await loadHallOfFame(nextGuildId)

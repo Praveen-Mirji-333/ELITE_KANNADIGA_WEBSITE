@@ -60,7 +60,9 @@ function writeLocalCache<T>(key: string, data: T, ttlMs: number) {
 async function fetchFromServerCache<T>(key: string): Promise<T | null> {
   if (typeof window === 'undefined') return null
   try {
-    const res = await fetch(`/api/cache?key=${encodeURIComponent(key)}`)
+    const res = await fetch(`/api/cache?key=${encodeURIComponent(key)}`, {
+      cache: 'no-store',
+    })
     if (!res.ok) return null
     const json = (await res.json()) as { hit?: boolean; data?: T }
     return json.hit && json.data !== undefined ? json.data : null
@@ -142,7 +144,7 @@ export async function cachedFetch<T>(
   return refresh()
 }
 
-export function invalidateCacheKeys(keys: string[], prefixes: string[] = []) {
+function clearLocalCache(keys: string[], prefixes: string[] = []) {
   for (const k of keys) {
     memoryStore.delete(k)
     if (typeof window !== 'undefined') {
@@ -173,12 +175,32 @@ export function invalidateCacheKeys(keys: string[], prefixes: string[] = []) {
       }
     }
   }
+}
 
-  if (typeof window !== 'undefined') {
+export function invalidateCacheKeys(keys: string[], prefixes: string[] = []) {
+  clearLocalCache(keys, prefixes)
+
+  if (typeof window !== 'undefined' && (keys.length > 0 || prefixes.length > 0)) {
     void fetch('/api/cache', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'invalidate', keys, prefixes }),
     }).catch(() => {})
+  }
+}
+
+export async function invalidateCacheKeysAsync(keys: string[], prefixes: string[] = []): Promise<void> {
+  clearLocalCache(keys, prefixes)
+
+  if (typeof window !== 'undefined' && (keys.length > 0 || prefixes.length > 0)) {
+    try {
+      await fetch('/api/cache', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'invalidate', keys, prefixes }),
+      })
+    } catch {
+      // Ignore
+    }
   }
 }

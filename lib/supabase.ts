@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { cachedFetch, invalidateCacheKeys } from './client-cache'
+import { cachedFetch, invalidateCacheKeys, invalidateCacheKeysAsync } from './client-cache'
 import type {
   Profile,
   AdminPlayerRecord,
@@ -720,7 +720,7 @@ export async function deleteHomeCard(cardId: string) {
   try {
     const { error } = await supabase.from('home_cards').delete().eq('id', cardId)
     if (error) return { success: false, error: error.message }
-    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+    await invalidateCacheKeysAsync(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
       'home_banners:',
       'hero_showcase:',
       'hall_of_fame:',
@@ -1243,7 +1243,7 @@ export async function deleteTournamentRegistration(registrationId: string) {
       .eq('id', registrationId)
 
     if (error) return { success: false, error: error.message }
-    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+    await invalidateCacheKeysAsync(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
       'home_banners:',
       'hero_showcase:',
       'hall_of_fame:',
@@ -3163,7 +3163,7 @@ export async function updateSiteSettingJson(key: string, value: any): Promise<{ 
       )
 
     if (error) return { success: false, error: error.message }
-    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+    await invalidateCacheKeysAsync(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
       'home_banners:',
       'hero_showcase:',
       'hall_of_fame:',
@@ -4568,7 +4568,7 @@ export async function deleteAchievement(id: string) {
   try {
     const { error } = await supabase.from('achievements').delete().eq('id', id)
     if (error) return { success: false, error: error.message }
-    invalidateCacheKeys(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
+    await invalidateCacheKeysAsync(['guilds:all', 'tournaments:all', 'featured_arena:all'], [
       'home_banners:',
       'hero_showcase:',
       'hall_of_fame:',
@@ -6217,7 +6217,7 @@ export async function saveGuildHallOfFame(
 ): Promise<{ success: boolean; error?: string }> {
   const res = await updateSiteSettingJson(GUILD_HALL_OF_FAME_KEY, entries)
   if (res.success) {
-    invalidateCacheKeys([], ['hall_of_fame:'])
+    await invalidateCacheKeysAsync([], ['hall_of_fame:'])
     dispatchHallOfFameUpdated()
   }
   return res
@@ -6240,7 +6240,7 @@ export async function upsertGuildHallOfFameEntry(input: {
     if (!cleanIgn) return { success: false, error: 'Player IGN is required.' }
     if (!cleanTag) return { success: false, error: 'Custom tag/title is required.' }
 
-    const current = await fetchGuildHallOfFame()
+    const current = await fetchGuildHallOfFameUncached()
     const now = new Date().toISOString()
 
     if (input.id) {
@@ -6299,7 +6299,7 @@ export async function deleteGuildHallOfFameEntry(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const current = await fetchGuildHallOfFame()
+    const current = await fetchGuildHallOfFameUncached()
     const next = current.filter((e) => e.id !== id)
     return await saveGuildHallOfFame(next)
   } catch (err: any) {
@@ -6312,7 +6312,7 @@ export async function reorderGuildHallOfFameEntries(
   orderedIds: string[]
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const current = await fetchGuildHallOfFame()
+    const current = await fetchGuildHallOfFameUncached()
     const now = new Date().toISOString()
     const orderMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]))
     const next = current.map((entry) => {
