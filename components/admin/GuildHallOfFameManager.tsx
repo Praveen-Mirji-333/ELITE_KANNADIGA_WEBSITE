@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -19,15 +19,12 @@ import {
   Vote,
   X,
 } from 'lucide-react'
-import type { GuildHallOfFameApplication, GuildHallOfFameEntry, GuildMember } from '../../lib/types'
+import type { GuildHallOfFameEntry, GuildMember } from '../../lib/types'
 import {
   castHallOfFameVote,
   deleteGuildHallOfFameEntry,
-  fetchHallOfFameApplications,
   fetchHallOfFameVoteState,
   getCurrentHofCycle,
-  inductHallOfFameApplicant,
-  rejectHallOfFameApplicant,
   reorderGuildHallOfFameEntries,
   setHallOfFameWindowOverride,
   uploadHallOfFameImage,
@@ -78,29 +75,45 @@ export function GuildHallOfFameManager({
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
 
-  // Monthly Applications & Confidential Voting (Admin View)
+  // Monthly Confidential Voting (Admin View — Non-HoF Guild Members)
   const cycle = getCurrentHofCycle()
-  const [applications, setApplications] = useState<GuildHallOfFameApplication[]>([])
   const [voteTallies, setVoteTallies] = useState<Record<string, number>>({})
   const [totalVotes, setTotalVotes] = useState(0)
   const [adminHasVoted, setAdminHasVoted] = useState(false)
   const [windowOverride, setWindowOverride] = useState(false)
-  const [selectedVoteAppId, setSelectedVoteAppId] = useState('')
-  const [confirmVoteApp, setConfirmVoteApp] = useState<GuildHallOfFameApplication | null>(null)
+  const [selectedVoteMemberId, setSelectedVoteMemberId] = useState('')
+  const [confirmVoteMember, setConfirmVoteMember] = useState<GuildMember | null>(null)
   const [votingBusy, setVotingBusy] = useState(false)
 
   const loadMonthlyVoting = useCallback(async () => {
     if (!guildId) return
-    const [apps, vState] = await Promise.all([
-      fetchHallOfFameApplications(guildId, cycle.cycleKey),
-      fetchHallOfFameVoteState(guildId, cycle.cycleKey, 'admin:elite_kannadiga'),
-    ])
-    setApplications(apps)
+    const vState = await fetchHallOfFameVoteState(guildId, cycle.cycleKey, 'admin:elite_kannadiga')
     setVoteTallies(vState.tallies)
     setTotalVotes(vState.totalVotes)
     setAdminHasVoted(vState.hasVoted)
     setWindowOverride(vState.windowOverride)
   }, [guildId, cycle.cycleKey])
+
+  const nonHofMembers = useMemo(() => {
+    return members
+      .filter((m) => {
+        const mUid = (m.free_fire_uid || m.profiles?.free_fire_uid || '').trim().toLowerCase()
+        const mIgn = (m.player_name || m.profiles?.ign || '').trim().toLowerCase()
+        return !entries.some((e) => {
+          if (e.member_id && e.member_id === m.id) return true
+          if (m.user_id && e.user_id && e.user_id === m.user_id) return true
+          if (mUid && e.free_fire_uid && e.free_fire_uid.trim().toLowerCase() === mUid) return true
+          if (mIgn && e.ign && e.ign.trim().toLowerCase() === mIgn) return true
+          return false
+        })
+      })
+      .sort((a, b) => {
+        const va = voteTallies[a.id] || 0
+        const vb = voteTallies[b.id] || 0
+        if (vb !== va) return vb - va
+        return (a.ranking ?? 999) - (b.ranking ?? 999)
+      })
+  }, [members, entries, voteTallies])
 
   useEffect(() => {
     loadMonthlyVoting()
@@ -216,49 +229,45 @@ export function GuildHallOfFameManager({
   }
 
   const handleConfirmAdminVote = async () => {
-    if (!confirmVoteApp) return
+    if (!confirmVoteMember) return
     setVotingBusy(true)
     const res = await castHallOfFameVote({
       guildId,
       cycleKey: cycle.cycleKey,
       voterKey: 'admin:elite_kannadiga',
-      applicationId: confirmVoteApp.id,
+      applicationId: confirmVoteMember.id,
     })
     setVotingBusy(false)
-    setConfirmVoteApp(null)
+    setConfirmVoteMember(null)
     if (!res.success) {
       notify(res.error || 'Failed to submit vote.', 'error')
       return
     }
-    setSelectedVoteAppId('')
+    setSelectedVoteMemberId('')
     notify('Your confidential Admin vote has been locked.')
     await loadMonthlyVoting()
   }
 
-  const handleInduct = async (app: GuildHallOfFameApplication) => {
-    if (!confirm(`Induct "${app.ign}" into the permanent ELITE Hall of Fame?`)) return
-    setBusyId(app.id)
-    const res = await inductHallOfFameApplicant(app)
+  const handleInductMember = async (member: GuildMember) => {
+    const playerName = member.player_name || member.profiles?.ign || 'Player'
+    if (!confirm(`Induct "${playerName}" into the permanent ELITE Hall of Fame?`)) return
+    setBusyId(member.id)
+    const res = await upsertGuildHallOfFameEntry({
+      guild_id: guildId,
+      member_id: member.id,
+      user_id: member.user_id ?? null,
+      ign: playerName,
+      tag: 'HALL OF FAME',
+      image_url: member.profiles?.avatar_url || null,
+      free_fire_uid: member.free_fire_uid || member.profiles?.free_fire_uid || null,
+    })
     setBusyId(null)
     if (!res.success) {
       notify(res.error || 'Failed to induct player.', 'error')
       return
     }
-    notify(`"${app.ign}" has been inducted into the Hall of Fame!`)
+    notify(`"${playerName}" has been inducted into the Hall of Fame!`)
     await Promise.all([onUpdated(), loadMonthlyVoting()])
-  }
-
-  const handleRejectApp = async (app: GuildHallOfFameApplication) => {
-    if (!confirm(`Mark "${app.ign}"'s application as not selected?`)) return
-    setBusyId(app.id)
-    const res = await rejectHallOfFameApplicant(app.id)
-    setBusyId(null)
-    if (!res.success) {
-      notify(res.error || 'Failed to update application.', 'error')
-      return
-    }
-    notify(`Application for "${app.ign}" updated.`)
-    await loadMonthlyVoting()
   }
 
   const handleRemove = async (entry: GuildHallOfFameEntry) => {
@@ -645,7 +654,7 @@ export function GuildHallOfFameManager({
         )}
       </div>
 
-      {/* Monthly Hall of Fame Applications & Confidential Voting (1st of Every Month) */}
+      {/* Monthly Hall of Fame Voting — Non-HoF Guild Members (1st of Every Month) */}
       <div className="space-y-4 border-2 border-ink bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
           <div>
@@ -653,10 +662,10 @@ export function GuildHallOfFameManager({
               <Calendar size={12} /> Monthly Cycle · {cycle.monthLabel}
             </p>
             <h5 className="mt-0.5 text-sm font-extrabold uppercase tracking-wider text-ink">
-              Monthly Applications &amp; Confidential Voting ({applications.filter((a) => a.status === 'pending').length} Pending)
+              1st-of-Month Hall of Fame Voting ({nonHofMembers.length} Non-HoF Guild Players)
             </h5>
             <p className="text-[11px] text-muted">
-              On the 1st of every month, non-HoF guild members can apply. Existing Hall of Fame members &amp; Admin (ELITE ಕನ್ನಡಿಗ) cast 1 confidential vote.
+              On the 1st of every month, existing Hall of Fame members &amp; Admin (ELITE ಕನ್ನಡಿಗ) see all non-HoF guild players below the Hall of Fame section and cast 1 confidential vote.
             </p>
           </div>
 
@@ -692,19 +701,21 @@ export function GuildHallOfFameManager({
           </div>
         )}
 
-        {applications.length === 0 ? (
+        {nonHofMembers.length === 0 ? (
           <div className="border border-dashed border-rule bg-surface p-6 text-center text-xs text-muted">
-            No guild member applications submitted yet for {cycle.monthLabel}.
+            All guild members are already in the Hall of Fame.
           </div>
         ) : (
           <div className="space-y-2.5">
-            {applications.map((app) => {
-              const votes = voteTallies[app.id] || 0
-              const isSelected = selectedVoteAppId === app.id
-              const isPending = app.status === 'pending'
+            {nonHofMembers.map((member) => {
+              const votes = voteTallies[member.id] || 0
+              const isSelected = selectedVoteMemberId === member.id
+              const playerName = member.player_name || member.profiles?.ign || 'Player'
+              const playerUid = member.free_fire_uid || member.profiles?.free_fire_uid
+              const avatarUrl = member.profiles?.avatar_url
               return (
                 <div
-                  key={app.id}
+                  key={member.id}
                   className={`flex flex-wrap items-center justify-between gap-3 border p-3 ${
                     isSelected
                       ? 'border-2 border-[#ED1C24] bg-red-50/40'
@@ -712,36 +723,28 @@ export function GuildHallOfFameManager({
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <img
-                      src={app.image_url}
-                      alt={app.ign}
-                      className="h-12 w-12 shrink-0 border border-ink object-cover object-top"
-                    />
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt={playerName}
+                        className="h-12 w-12 shrink-0 border border-ink object-cover object-top"
+                      />
+                    ) : (
+                      <span className="grid h-12 w-12 shrink-0 place-items-center border border-ink bg-[#0B0B10] font-display text-sm font-bold text-[#ED1C24]">
+                        {playerName.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-extrabold uppercase text-ink">
-                          {app.ign}
+                          {playerName}
                         </span>
-                        <span className="bg-[#ED1C24] px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">
-                          {app.tag}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
-                            app.status === 'inducted'
-                              ? 'bg-emerald-600 text-white'
-                              : app.status === 'rejected'
-                                ? 'bg-zinc-400 text-white'
-                                : 'border border-ink bg-white text-ink'
-                          }`}
-                        >
-                          {app.status}
+                        <span className="border border-ink bg-white px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-ink">
+                          {member.guild_role || 'MEMBER'}
                         </span>
                       </div>
-                      {app.free_fire_uid && (
-                        <p className="font-mono text-[11px] text-muted">UID {app.free_fire_uid}</p>
-                      )}
-                      {app.note && (
-                        <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">&ldquo;{app.note}&rdquo;</p>
+                      {playerUid && (
+                        <p className="font-mono text-[11px] text-muted">UID {playerUid}</p>
                       )}
                     </div>
                   </div>
@@ -751,10 +754,10 @@ export function GuildHallOfFameManager({
                       {votes} {votes === 1 ? 'Vote' : 'Votes'}
                     </span>
 
-                    {isPending && !adminHasVoted && (
+                    {!adminHasVoted && (
                       <button
                         type="button"
-                        onClick={() => setSelectedVoteAppId(app.id)}
+                        onClick={() => setSelectedVoteMemberId(member.id)}
                         className={`inline-flex items-center gap-1 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider transition-colors ${
                           isSelected
                             ? 'bg-[#ED1C24] text-white'
@@ -762,42 +765,30 @@ export function GuildHallOfFameManager({
                         }`}
                       >
                         <Check size={12} />
-                        {isSelected ? 'Selected (Eligible)' : 'Eligible'}
+                        {isSelected ? 'Selected' : 'Vote'}
                       </button>
                     )}
 
-                    {isPending && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busyId === app.id}
-                          onClick={() => handleInduct(app)}
-                          className="inline-flex items-center gap-1 bg-emerald-600 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          <ShieldCheck size={12} /> Induct
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === app.id}
-                          onClick={() => handleRejectApp(app)}
-                          className="border border-red-300 bg-white px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-red-600 hover:bg-red-600 hover:text-white disabled:opacity-50"
-                        >
-                          Dismiss
-                        </button>
-                      </>
-                    )}
+                    <button
+                      type="button"
+                      disabled={busyId === member.id}
+                      onClick={() => handleInductMember(member)}
+                      className="inline-flex items-center gap-1 bg-emerald-600 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      <ShieldCheck size={12} /> Induct
+                    </button>
                   </div>
                 </div>
               )
             })}
 
-            {!adminHasVoted && selectedVoteAppId && (
+            {!adminHasVoted && selectedVoteMemberId && (
               <div className="flex justify-end pt-2">
                 <button
                   type="button"
                   onClick={() => {
-                    const found = applications.find((a) => a.id === selectedVoteAppId) || null
-                    setConfirmVoteApp(found)
+                    const found = nonHofMembers.find((m) => m.id === selectedVoteMemberId) || null
+                    setConfirmVoteMember(found)
                   }}
                   className="inline-flex items-center gap-2 bg-[#ED1C24] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-black"
                 >
@@ -810,7 +801,7 @@ export function GuildHallOfFameManager({
       </div>
 
       {/* Confirm Vote Popup */}
-      {confirmVoteApp && (
+      {confirmVoteMember && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm confidential vote">
           <div className="modal-panel max-w-md space-y-4 p-5">
             <div className="flex items-center gap-2 text-[#ED1C24]">
@@ -820,13 +811,16 @@ export function GuildHallOfFameManager({
               </h5>
             </div>
             <p className="text-xs leading-relaxed text-muted">
-              You are voting for <strong className="text-ink">{confirmVoteApp.ign}</strong> ({confirmVoteApp.tag}).
+              You are voting for{' '}
+              <strong className="text-ink">
+                {confirmVoteMember.player_name || confirmVoteMember.profiles?.ign || 'this player'}
+              </strong>.
               Once confirmed, your vote is <strong className="text-[#ED1C24]">final and cannot be reverted</strong>, and you cannot vote again this month. Your choice remains strictly confidential.
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => setConfirmVoteApp(null)}
+                onClick={() => setConfirmVoteMember(null)}
                 className="btn-secondary btn-sm"
                 disabled={votingBusy}
               >
