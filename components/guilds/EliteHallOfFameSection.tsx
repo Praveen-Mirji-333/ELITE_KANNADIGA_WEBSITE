@@ -48,6 +48,8 @@ export function EliteHallOfFameSection({
 
   const [hasVoted, setHasVoted] = useState(false)
   const [windowOverride, setWindowOverride] = useState(false)
+  const [voteTallies, setVoteTallies] = useState<Record<string, number>>({})
+  const [totalVotes, setTotalVotes] = useState(0)
   const [statusMsg, setStatusMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
 
   // Confidential Voting State (for existing HoF members & Admin on 1st of month)
@@ -98,6 +100,8 @@ export function EliteHallOfFameSection({
     const vState = await fetchHallOfFameVoteState(guildId, cycle.cycleKey, voterKey || undefined)
     setHasVoted(vState.hasVoted)
     setWindowOverride(vState.windowOverride)
+    setVoteTallies(vState.tallies)
+    setTotalVotes(vState.totalVotes)
   }, [guildId, cycle.cycleKey, voterKey])
 
   useEffect(() => {
@@ -133,6 +137,15 @@ export function EliteHallOfFameSection({
       })
       .sort((a, b) => (a.ranking ?? 999) - (b.ranking ?? 999))
   }, [guildMembers, entries])
+
+  const nonHofGuildMembersByVotes = useMemo(() => {
+    return [...nonHofGuildMembers].sort((a, b) => {
+      const va = voteTallies[a.id] || 0
+      const vb = voteTallies[b.id] || 0
+      if (vb !== va) return vb - va
+      return (a.ranking ?? 999) - (b.ranking ?? 999)
+    })
+  }, [nonHofGuildMembers, voteTallies])
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setStatusMsg({ text, type })
@@ -439,6 +452,88 @@ export function EliteHallOfFameSection({
                     </button>
                   </div>
                 )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Admin-Only Confidential Voting Results BELOW Hall of Fame Section */}
+        {isAdmin && (canVote || totalVotes > 0) && (
+          <div className="mt-6 border-t-2 border-white/15 bg-black/50 p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <div>
+                <p className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#ED1C24]">
+                  <Shield size={12} /> Admin Only · Confidential Results · {cycle.monthLabel}
+                </p>
+                <h3 className="mt-0.5 text-sm font-extrabold uppercase tracking-wider text-white sm:text-base">
+                  Hall of Fame Voting Results
+                </h3>
+              </div>
+              <span className="inline-flex items-center gap-1.5 border border-[#ED1C24]/50 bg-[#ED1C24]/15 px-3 py-1.5 font-mono text-xs font-extrabold uppercase tracking-wider text-white">
+                <Users size={13} className="text-[#ED1C24]" />
+                Total Voted: {totalVotes}
+              </span>
+            </div>
+
+            {nonHofGuildMembersByVotes.length === 0 ? (
+              <p className="text-xs text-zinc-400">
+                All guild players are already in the Hall of Fame.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {nonHofGuildMembersByVotes.map((member, idx) => {
+                  const votes = voteTallies[member.id] || 0
+                  const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0
+                  const playerName = member.player_name || member.profiles?.ign || 'Player'
+                  const playerUid = member.free_fire_uid || member.profiles?.free_fire_uid
+                  const avatarUrl = member.profiles?.avatar_url
+                  return (
+                    <div
+                      key={member.id}
+                      className={`border p-3 ${
+                        votes > 0 && idx === 0
+                          ? 'border-[#ED1C24] bg-[#ED1C24]/10'
+                          : 'border-white/15 bg-black/70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {avatarUrl ? (
+                            <img
+                              src={avatarUrl}
+                              alt={playerName}
+                              className="h-9 w-9 shrink-0 border border-white/20 object-cover object-top"
+                            />
+                          ) : (
+                            <span className="grid h-9 w-9 shrink-0 place-items-center border border-white/20 bg-zinc-900 font-display text-xs font-bold text-[#ED1C24]">
+                              {playerName.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-extrabold uppercase text-white">
+                              {playerName}
+                            </p>
+                            <p className="truncate font-mono text-[10px] text-zinc-400">
+                              {member.guild_role || 'MEMBER'}
+                              {playerUid ? ` · UID ${playerUid}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="shrink-0 border border-white/20 bg-black px-2.5 py-1 font-mono text-xs font-extrabold text-white">
+                          {votes} {votes === 1 ? 'Vote' : 'Votes'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 h-1.5 w-full overflow-hidden bg-white/10">
+                        <div
+                          className="h-full bg-[#ED1C24] transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>
